@@ -21,11 +21,16 @@ export interface StravaConnection {
   token_expires_at: string | null;
   scope?: string | null;
   last_synced_at?: string | null;
+  /** Every activity older than the sync window has been imported. */
+  history_complete?: boolean | null;
+  /** When the Strava profile (weight, FTP) was last read. */
+  profile_synced_at?: string | null;
 }
 
 const TOKEN_FIELDS = ['access_token', 'refresh_token'] as const;
 const CONNECTION_COLUMNS =
-  'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope,last_synced_at';
+  'user_id,external_athlete_id,access_token,refresh_token,token_expires_at,scope,last_synced_at,' +
+  'history_complete,profile_synced_at';
 
 export class SupabaseAdmin {
   constructor(private readonly env: ConfiguredEnv) {}
