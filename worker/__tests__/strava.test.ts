@@ -265,8 +265,15 @@ describe('history import', () => {
     );
 
   /** Strava with `history` activities older than the sync window; `oldest` is the oldest stored start. */
-  function stubHistory(opts: { oldest: string | null; history: number }) {
+  function stubHistory(opts: {
+    oldest: string | null;
+    history: number;
+    historyComplete?: boolean;
+    profileSyncedAt?: string | null;
+  }) {
     const listed: URL[] = [];
+    const patches: Record<string, unknown>[] = [];
+    let profileReads = 0;
     let upserted = 0;
     const connection = {
       user_id: 'user-1',
@@ -274,12 +281,19 @@ describe('history import', () => {
       access_token: 'at',
       refresh_token: 'rt',
       token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      scope: 'read,activity:read_all,profile:read_all',
       last_synced_at: null,
+      history_complete: opts.historyComplete ?? false,
+      profile_synced_at: opts.profileSyncedAt ?? null,
     };
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method || 'GET';
       if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+      if (url === 'https://www.strava.com/api/v3/athlete') {
+        profileReads++;
+        return Response.json({ weight: 70, ftp: 250 });
+      }
       if (url.startsWith('https://www.strava.com/api/v3/athlete/activities')) {
         const u = new URL(url);
         listed.push(u);
@@ -309,10 +323,20 @@ describe('history import', () => {
         upserted += (JSON.parse(String(init?.body)) as unknown[]).length;
         return new Response(null, { status: 201 });
       }
+      if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'PATCH') {
+        patches.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: 204 });
+      }
       if (url.startsWith('https://db.example/rest/v1/')) return new Response(null, { status: 201 });
       throw new Error(`unexpected fetch ${method} ${url}`);
     });
-    return { listed, upserted: () => upserted };
+    return {
+      listed,
+      patches,
+      profileReads: () => profileReads,
+      upserted: () => upserted,
+      saved: () => Object.assign({}, ...patches) as Record<string, unknown>,
+    };
   }
 
   const historyCalls = (listed: URL[]) => listed.filter((u) => u.searchParams.has('before'));
@@ -344,6 +368,46 @@ describe('history import', () => {
     expect(calls.map((u) => u.searchParams.get('page'))).toEqual(['1', '2', '3', '4', '5']);
     expect(calls.every((u) => u.searchParams.get('per_page') === '200')).toBe(true);
     expect(stub.upserted()).toBe(1000);
+    expect(stub.saved().history_complete).toBeUndefined();
+  });
+
+  it('marks the history complete once Strava returns a short page', async () => {
+    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 145 });
+    expect((await sync()).status).toBe(200);
+    expect(stub.saved().history_complete).toBe(true);
+  });
+
+  it('asks Strava for no history once it is complete: one call for the recent window', async () => {
+    const stub = stubHistory({
+      oldest: '2018-06-27T09:58:34+00:00',
+      history: 0,
+      historyComplete: true,
+      profileSyncedAt: new Date(Date.now() - 3600_000).toISOString(),
+    });
+    expect((await sync()).status).toBe(200);
+    expect(historyCalls(stub.listed)).toHaveLength(0);
+    expect(stub.listed).toHaveLength(1);
+    expect(stub.profileReads()).toBe(0);
+  });
+
+  it('reads the profile again once a day has passed, and records when', async () => {
+    const stub = stubHistory({
+      oldest: null,
+      history: 0,
+      historyComplete: true,
+      profileSyncedAt: new Date(Date.now() - 25 * 3600_000).toISOString(),
+    });
+    const before = Date.now();
+    expect((await sync()).status).toBe(200);
+    expect(stub.profileReads()).toBe(1);
+    expect(stub.saved().athlete_profile).toEqual({ weight_kg: 70, ftp: 250 });
+    expect(Date.parse(String(stub.saved().profile_synced_at))).toBeGreaterThanOrEqual(before);
+  });
+
+  it('reads the profile when it was never read', async () => {
+    const stub = stubHistory({ oldest: null, history: 0, historyComplete: true });
+    expect((await sync()).status).toBe(200);
+    expect(stub.profileReads()).toBe(1);
   });
 });
 
