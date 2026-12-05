@@ -1116,6 +1116,7 @@ export const it: Record<string, string> = {
   "Send the link": "Invia il link",
   "Back to sign in": "Torna all'accesso",
   "Choose a new password": "Scegli una nuova password",
+  "The link to choose a new password is expired or was opened in another browser. No password was changed. To change the password of another account, sign out, ask for a new link and open it on this device.": "Il link per la nuova password è scaduto o è stato aperto in un altro browser. Nessuna password è stata cambiata. Per cambiare la password di un altro account, esci, chiedi un nuovo link e aprilo su questo dispositivo.",
   "Password changed. Use it the next time you sign in.": "Password cambiata. Usala al prossimo accesso.",
   "Continue": "Continua",
   "New password": "Nuova password",

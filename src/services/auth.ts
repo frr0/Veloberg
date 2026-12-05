@@ -96,10 +96,30 @@ export async function updatePassword(password: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Calls `listener` when a password reset link has just signed the user in. */
-export function onPasswordRecovery(listener: () => void): () => void {
-  const { data } = requireAuth().onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') listener();
+/**
+ * The account a password reset link signed in. Supabase reads the link while
+ * the client starts, before the app subscribes, so the event is caught here,
+ * as soon as this module loads.
+ */
+let recoveryUserId: string | null = null;
+supabase?.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session?.user) recoveryUserId = session.user.id;
+});
+
+/**
+ * After a password reset link: the id of the account the link signed in, or
+ * null when the link did not work (expired, already used, or opened in another
+ * browser). Waits until Supabase has read the link.
+ */
+export async function passwordResetLinkUser(): Promise<string | null> {
+  await requireAuth().initialize();
+  return recoveryUserId;
+}
+
+/** Calls `listener` with the account a password reset link has just signed in. */
+export function onPasswordRecovery(listener: (userId: string) => void): () => void {
+  const { data } = requireAuth().onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session?.user) listener(session.user.id);
   });
   return () => data.subscription.unsubscribe();
 }
