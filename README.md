@@ -295,57 +295,36 @@ To build it yourself instead, `Veloberg-iOS.zip` holds the Xcode project: open
 ## Development
 
 <details>
-<summary>Prerequisites, local server, Docker and native builds</summary>
+<summary>Prerequisites, local server and native builds</summary>
 
 ### Prerequisites
-* **Node.js** 22+ (required by the Capacitor 8 CLI) and npm
+* **Node.js** 22+ (`.nvmrc`; required by the Capacitor 8 CLI) and npm
 * **JDK 21** for the Android APK (`JAVA_HOME=~/.local/jdk21`)
 * **Xcode 16+** for the iOS app (macOS only)
 
-### Install and run
+### Try it locally
 ```bash
 git clone https://github.com/frr0/Veloberg.git
 cd Veloberg
 npm install
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in Chrome, Edge, or Chromium. Without
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs locally with an Intervals.icu API key or demo data.
+Open [http://localhost:5173](http://localhost:5173). With `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` in `.env.local` you sign in with your real account: the app
+calls the deployed Worker (app.veloberg.cc) for Strava and the other `/api/*` routes.
+Without them it runs with an Intervals.icu API key or demo data.
+
+* **Changing the interface** (almost always): `npm run dev` is all you need.
+* **Changing `worker/`**: also run `npx wrangler dev` (secrets in `.dev.vars`) and start
+  the app with `VITE_DEV_API_TARGET=http://localhost:8787 npm run dev`. Or open the
+  pull request and try its preview.
+
+Every pull request also gets a preview with the real data, linked in a comment
+([preview.yml](.github/workflows/preview.yml)); its Worker secrets are set once with
+`npx wrangler preview base-config secret put <NAME>`. Connecting Strava works only on
+app.veloberg.cc, the address registered with Strava.
+
 Backend setup (Supabase, Cloudflare Worker, Strava): [docs/SUPABASE_CLOUDFLARE_SETUP.md](docs/SUPABASE_CLOUDFLARE_SETUP.md).
-
-### Real data in previews and local dev
-* **Locally.** With the Supabase values in `.env.local`, `npm run dev` sends every
-  `/api/*` call to the deployed Worker (app.veloberg.cc), so sign-in, Intervals.icu,
-  Strava data and saved recordings work as in production, with hot reload. To try
-  Worker changes too, run `npx wrangler dev` (secrets in `.dev.vars`) and set
-  `VITE_DEV_API_TARGET=http://localhost:8787`.
-* **Online.** Every pull request gets its own copy of the app, Worker included,
-  at `https://pr-<number>-velopulse.velopulse-app.workers.dev`
-  ([preview.yml](.github/workflows/preview.yml)): the link is commented on the pull
-  request and the copy is deleted when it closes. It needs the Worker secrets once,
-  as Preview base secrets:
-  `npx wrangler preview base-config secret put SUPABASE_URL` (and the same for
-  `SUPABASE_SERVICE_ROLE_KEY`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`,
-  `STRAVA_STATE_SECRET`, `STRAVA_TOKEN_KEY`).
-
-Both use the production data: try changes with your own account. Connecting Strava
-works only on app.veloberg.cc, the address registered with Strava.
-
-### Run with Docker (Recommended for Local Dev)
-Copy `.env.example` to `.env.local` (add your `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`), then:
-```bash
-# Start local dev server with hot-reload (http://localhost:5173)
-make up        # or: docker compose up
-
-# Rebuild image and start dev server (e.g. after package.json changes)
-make build     # or: docker compose up --build
-
-# Build and preview production bundle via nginx (http://localhost:8080)
-make prod      # or: docker compose --profile prod up --build
-
-# Stop containers
-make down      # or: docker compose --profile prod down
-```
 
 ### Build
 ```bash
@@ -405,10 +384,7 @@ Veloberg/
 │   │   └── intervals/           # Intervals.icu integration and demo data
 │   └── utils/                   # Zones, critical power, polyline decoder, formatters
 ├── worker/                      # Cloudflare Worker: serves the app and the Strava backend (/api/*)
-├── supabase/                    # Database migrations
-├── Dockerfile                   # Dev (Vite HMR) and prod (nginx) images
-├── docker-compose.yml           # Local dev and production preview
-└── Makefile                     # make up, make build, make prod, make down
+└── supabase/                    # Database migrations
 ```
 
 </details>
