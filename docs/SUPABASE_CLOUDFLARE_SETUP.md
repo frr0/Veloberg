@@ -63,9 +63,9 @@ This guide walks through configuring the authenticated **Veloberg** webapp on **
    VITE_SUPABASE_URL=https://xxxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=sb_publishable_...
    ```
-3. Start the webapp (directly or via Docker):
+3. Start the webapp:
    ```bash
-   npm run dev   # or: make up
+   npm run dev
    ```
 4. Open `http://localhost:5173` to sign up / sign in, then go to **Profile → Data Sources (Supabase DB)** to connect **Intervals.icu** or import **Garmin `.FIT`** files.
 
