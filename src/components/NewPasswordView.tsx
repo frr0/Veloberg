@@ -9,9 +9,15 @@ const INPUT =
 
 /**
  * After the password reset link: the user is signed in and chooses a new
- * password before going on to the app.
+ * password before going on to the app. With `linkFailed` the link did not sign
+ * anyone in, while another account is signed in here: only the explanation is
+ * shown, never the form.
  */
-export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> = ({ email, onDone }) => {
+export const NewPasswordView: React.FC<{ email?: string; linkFailed?: boolean; onDone: () => void }> = ({
+  email,
+  linkFailed = false,
+  onDone,
+}) => {
   useDarkBrowserBar();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -48,7 +54,21 @@ export const NewPasswordView: React.FC<{ email?: string; onDone: () => void }> =
         <h2 className="text-3xl font-extrabold tracking-tight text-white">{t('Choose a new password')}</h2>
         {email && <p className="mt-2 text-sm text-v-muted">{email}</p>}
 
-        {saved ? (
+        {linkFailed ? (
+          <div className="mt-8 space-y-6">
+            <p className="text-sm text-v-muted border-l-2 border-red-400 pl-3">
+              {t('The link to choose a new password is expired or was opened in another browser. No password was changed. To change the password of another account, sign out, ask for a new link and open it on this device.')}
+            </p>
+            <button
+              type="button"
+              onClick={onDone}
+              className="w-full flex items-center justify-between bg-v-mint hover:bg-v-mint-hi2 text-v-on-mint font-bold text-sm py-3.5 px-5 rounded-full"
+            >
+              <span>{t('Continue')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : saved ? (
           <div className="mt-8 space-y-6">
             <p className="text-sm text-v-mint border-l-2 border-v-mint pl-3">
               {t('Password changed. Use it the next time you sign in.')}

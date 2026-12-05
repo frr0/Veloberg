@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, startTransition, useState, useEffect, useRef } from 'react';
 import { LoginView } from './components/LoginView';
 import { NewPasswordView } from './components/NewPasswordView';
-import { isAuthConfigured, onPasswordRecovery } from './services/auth';
+import { isAuthConfigured, onPasswordRecovery, passwordResetLinkUser } from './services/auth';
+import { passwordResetScreen, type ResetLink } from './utils/passwordReset';
 import { getInitialAuthMode } from './utils/authMode';
 import { Navbar, NavTab } from './components/Navbar';
 import type { AnalyticsTab } from './components/views/FitnessView';
@@ -70,12 +71,22 @@ function MainApp() {
   const { authUser, credentials, athlete, isLoading, useImperial, accountBikeWeightKg, saveBikeWeight } = useApp();
   const hasSession = Boolean(authUser || credentials);
 
-  // Password reset link: the user arrives signed in and chooses a new password.
-  const [recoveringPassword, setRecoveringPassword] = useState(() => getInitialAuthMode() === 'reset');
+  // Password reset link: the link signs its account in, which then chooses a
+  // new password. Another account already signed in here is never offered one.
+  const [resetLink, setResetLink] = useState<ResetLink>(() =>
+    getInitialAuthMode() === 'reset' ? { state: 'pending' } : { state: 'none' }
+  );
   useEffect(() => {
     if (!isAuthConfigured) return;
-    return onPasswordRecovery(() => setRecoveringPassword(true));
+    if (getInitialAuthMode() === 'reset') {
+      passwordResetLinkUser()
+        .then((userId) => setResetLink(userId ? { state: 'ok', userId } : { state: 'failed' }))
+        .catch(() => setResetLink({ state: 'failed' }));
+    }
+    return onPasswordRecovery((userId) => setResetLink({ state: 'ok', userId }));
   }, []);
+  const resetScreen = passwordResetScreen(resetLink, authUser?.id ?? null);
+  const endPasswordReset = () => setResetLink({ state: 'none' });
 
   useEffect(() => {
     if (!hasSession) return;
@@ -266,11 +277,14 @@ function MainApp() {
     setCurrentTab('ride');
   };
 
-  if (recoveringPassword && authUser) {
-    return <NewPasswordView email={authUser.email} onDone={() => setRecoveringPassword(false)} />;
+  if (resetScreen === 'form' && authUser) {
+    return <NewPasswordView email={authUser.email} onDone={endPasswordReset} />;
+  }
+  if (resetScreen === 'failed-signed-in') {
+    return <NewPasswordView linkFailed onDone={endPasswordReset} />;
   }
 
-  if (isLoading) {
+  if (isLoading || resetScreen === 'loading') {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-v-page gap-3">
         <div className="w-9 h-9 border-3 border-v-mint border-t-transparent rounded-full animate-spin" />
@@ -280,7 +294,7 @@ function MainApp() {
   }
 
   if (!credentials) {
-    return <LoginView resetLinkFailed={recoveringPassword} />;
+    return <LoginView resetLinkFailed={resetScreen === 'failed-signed-out'} />;
   }
 
   return (
