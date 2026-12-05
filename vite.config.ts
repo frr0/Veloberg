@@ -42,6 +42,12 @@ function cspMeta(apiBaseUrl: string | undefined, supabaseUrl: string | undefined
   };
 }
 
+/** Worker that answers /api/* on the dev server: the deployed one unless set. */
+function devApiTarget(value: string | undefined): string {
+  const target = (value || DEFAULT_API_ORIGIN).trim();
+  return new URL(target).origin;
+}
+
 // https://vitejs.dev/config/
 // Library groups kept in their own bundle file. Matched against the module id,
 // so each entry is a directory name under node_modules.
@@ -124,6 +130,16 @@ export default defineConfig(({ mode }) => {
       // must never be forwarded to a third party.
       '/api/v1': {
         target: 'https://intervals.icu',
+        changeOrigin: true,
+        secure: true,
+      },
+      // Every other /api/* route goes to a Veloberg Worker, as in production
+      // where the Worker serves the app: the deployed one by default, or the one
+      // in VITE_DEV_API_TARGET (http://localhost:8787 for `wrangler dev`).
+      // The session token travels in the Authorization header, so the deployed
+      // Worker accepts these calls as if they came from app.veloberg.cc.
+      '/api': {
+        target: devApiTarget(env.VITE_DEV_API_TARGET),
         changeOrigin: true,
         secure: true,
       },

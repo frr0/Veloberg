@@ -79,8 +79,60 @@ namespace_id = "1004"
 [observability]
 enabled = true
 
-# Required by `wrangler preview` (Cloudflare Workers Builds runs it for non-production branches).
+# Previews: one per pull request, built and published by .github/workflows/preview.yml
+# at https://pr-<number>-velopulse.velopulse-app.workers.dev and deleted when the
+# pull request closes. Previews get none of the bindings above unless repeated
+# here, and none of the production secrets: they read the Preview base secrets
+# (`npx wrangler preview base-config secret put <NAME>`, same names as below).
+# For now they use the production data (same Supabase project and bucket), as
+# the app itself does: try changes with your own account.
 [previews]
+
+[[previews.r2_buckets]]
+binding = "STREAMS"
+bucket_name = "veloberg-streams"
+jurisdiction = "eu"
+
+# Own namespaces: trying a preview does not use up the production limits.
+[[previews.ratelimits]]
+name = "WEBHOOK_LIMITER"
+namespace_id = "2001"
+
+  [previews.ratelimits.simple]
+  limit = 30
+  period = 60
+
+[[previews.ratelimits]]
+name = "API_LIMITER"
+namespace_id = "2002"
+
+  [previews.ratelimits.simple]
+  limit = 10
+  period = 60
+
+[[previews.ratelimits]]
+name = "INTERVALS_LIMITER"
+namespace_id = "2003"
+
+  [previews.ratelimits.simple]
+  limit = 300
+  period = 60
+
+[[previews.ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "2004"
+
+  [previews.ratelimits.simple]
+  limit = 600
+  period = 60
+
+[[previews.ratelimits]]
+name = "STREAMS_LIMITER"
+namespace_id = "2005"
+
+  [previews.ratelimits.simple]
+  limit = 120
+  period = 60
 
 # Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_STATE_SECRET, STRAVA_TOKEN_KEY,
