@@ -313,7 +313,7 @@ Open [http://localhost:5173](http://localhost:5173) in Chrome, Edge, or Chromium
 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` the app runs locally with an Intervals.icu API key or demo data.
 Backend setup (Supabase, Cloudflare Worker, Strava): [docs/SUPABASE_CLOUDFLARE_SETUP.md](docs/SUPABASE_CLOUDFLARE_SETUP.md).
 
-### Try a change before merging
+### Real data in previews and local dev
 * **Locally.** With the Supabase values in `.env.local`, `npm run dev` sends every
   `/api/*` call to the deployed Worker (app.veloberg.cc), so sign-in, Intervals.icu,
   Strava data and saved recordings work as in production, with hot reload. To try
