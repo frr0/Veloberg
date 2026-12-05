@@ -68,7 +68,7 @@ export const DataSourcesCard: React.FC = () => {
     const messages: Record<string, string> = {
       connected: 'Strava connected. Press "Sync Strava" to import your activities, then import your Strava archive below to have every recording at once.',
       cancelled: 'Strava authorization was cancelled.',
-      missing_scope: 'Strava needs permission to read your activities. Please try again and keep that box ticked.',
+      missing_scope: 'Strava was not connected: the box "View data about your private activities" was unticked. Strava asks for that box to read any activity, public ones included. Connect again and leave it ticked; the box for your complete profile is optional. If Strava was already connected, it stays connected as before.',
       invalid_state: 'The Strava authorization link expired or was opened in another browser. Please try again.',
       already_linked: 'This Strava account is already connected to another account.',
     };
