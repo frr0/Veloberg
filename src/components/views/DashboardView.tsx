@@ -53,6 +53,18 @@ interface DashboardViewProps {
   onRideWorkout?: (event: CalendarEvent) => void;
 }
 
+/** The Fitness chart each extra biometric row opens. */
+const BIOMETRIC_TAB: Record<string, AnalyticsTab> = {
+  eftp: 'power',
+  sleepingHr: 'sleep',
+  weight: 'weight',
+  bodyFat: 'weight',
+  spO2: 'spo2',
+  respiration: 'respiration',
+  pressure: 'pressure',
+  steps: 'steps',
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectActivity,
   onNavigateTab,
@@ -302,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     ...extraBiometrics.map((item) => ({
       ...item,
-      tab: (item.key === 'eftp' ? 'power' : item.key === 'sleepingHr' ? 'sleep' : 'body') as AnalyticsTab,
+      tab: BIOMETRIC_TAB[item.key] ?? 'all',
     })),
   ];
 

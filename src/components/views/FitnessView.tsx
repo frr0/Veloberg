@@ -3,12 +3,16 @@ import {
   Award,
   Bookmark,
   Check,
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
+  Droplet,
   Flame,
   Footprints,
   Heart,
   Info,
   Layers,
+  RotateCcw,
   Moon,
   TrendingUp,
   Trophy,
@@ -17,6 +21,9 @@ import {
   CalendarClock,
   CalendarDays,
   Gauge,
+  HeartPulse,
+  Scale,
+  Wind,
 } from 'lucide-react';
 import { latestEftp, profileValues } from '../../utils/athleteProfile';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -34,7 +41,7 @@ import { SavedSectionsPanel, SectionFocus } from '../SavedSections';
 import { StatStrip } from '../StatStrip';
 import { RecordsPanel } from '../RecordsPanel';
 import { HrvChart } from '../charts/HrvChart';
-import { BodyTrends, EftpTrendChart, hasBodyTrends } from '../charts/HealthTrends';
+import { availableBodyTrends, BodyTrendChart, BodyTrendKey, EftpTrendChart } from '../charts/HealthTrends';
 import { PowerCurveChart } from '../charts/PowerCurveChart';
 import { RestingHrChart } from '../charts/RestingHrChart';
 import { SleepChart } from '../charts/SleepChart';
@@ -57,7 +64,7 @@ export type AnalyticsTab =
   | 'resting_hr'
   | 'sleep'
   | 'vo2max'
-  | 'body'
+  | BodyTrendKey
   | 'records'
   | 'stretches';
 
@@ -67,13 +74,27 @@ type SectionId = Exclude<AnalyticsTab, 'all' | 'records' | 'stretches'>;
 
 const FILTER_KEY = 'velopulse_fitness_filter';
 const PART_KEY = 'velopulse_fitness_part';
+const ORDER_KEY = 'velopulse_fitness_order';
+const LEGACY_BODY: BodyTrendKey[] = ['weight', 'spo2', 'steps', 'ramp', 'respiration', 'pressure'];
+
+/** Menu entry of each body chart, in the order they appear. */
+const BODY_SECTIONS: { id: BodyTrendKey; label: string; icon: React.ElementType; color: string }[] = [
+  { id: 'weight', label: 'Weight', icon: Scale, color: '#FBBF24' },
+  { id: 'spo2', label: 'Blood oxygen (SpO2)', icon: Droplet, color: '#38BDF8' },
+  { id: 'steps', label: 'Steps', icon: Footprints, color: '#00E5A3' },
+  { id: 'ramp', label: 'Ramp rate', icon: Flame, color: '#5B8CFF' },
+  { id: 'respiration', label: 'Respiration rate', icon: Wind, color: '#A855F7' },
+  { id: 'pressure', label: 'Blood pressure', icon: HeartPulse, color: '#EF4444' },
+];
 
 /** null: every chart; an empty list: none. */
 function loadFilter(): SectionId[] | null {
   try {
     const raw = localStorage.getItem(FILTER_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? (parsed as SectionId[]) : null;
+    if (!Array.isArray(parsed)) return null;
+    // The body charts used to share one entry, 'body': a saved filter with it keeps all of them.
+    return (parsed as string[]).flatMap((id) => (id === 'body' ? LEGACY_BODY : [id])) as SectionId[];
   } catch {
     return null;
   }
@@ -85,6 +106,26 @@ function saveFilter(filter: SectionId[] | null) {
     else localStorage.removeItem(FILTER_KEY);
   } catch {
     // storage unavailable: the filter just lasts for this visit
+  }
+}
+
+/** The chart order the athlete picked; null: the default order. */
+function loadOrder(): SectionId[] | null {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? (parsed as SectionId[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveOrder(order: SectionId[] | null) {
+  try {
+    if (order) localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+    else localStorage.removeItem(ORDER_KEY);
+  } catch {
+    // storage unavailable: the order just lasts for this visit
   }
 }
 
@@ -149,9 +190,15 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     focusPart === 'charts' && focus !== 'all' ? [focus as SectionId] : focus === 'all' ? null : loadFilter()
   );
 
+  // null: the default order.
+  const [order, setOrder] = useState<SectionId[] | null>(loadOrder);
+
   useEffect(() => {
     saveFilter(filter);
   }, [filter]);
+  useEffect(() => {
+    saveOrder(order);
+  }, [order]);
   useEffect(() => {
     try {
       localStorage.setItem(PART_KEY, view);
@@ -188,7 +235,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
   // eFTP is the estimate of Intervals.icu from the rides, not the FTP typed in the profile.
   const eftp = useMemo(() => latestEftp(wellness), [wellness]);
 
-  const showBody = useMemo(() => hasBodyTrends(wellness), [wellness]);
+  const bodyKeys = useMemo(() => availableBodyTrends(wellness), [wellness]);
+  const bodySections = BODY_SECTIONS.filter((s) => bodyKeys.includes(s.id));
 
   const sections: { id: SectionId; label: string; icon: React.ElementType; color: string }[] = [
     { id: 'fitness', label: t('Fitness & Form'), icon: TrendingUp, color: '#38BDF8' },
@@ -202,10 +250,26 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     { id: 'resting_hr', label: t('Resting HR'), icon: Activity, color: '#00B4D8' },
     { id: 'sleep', label: t('Sleep & Debt'), icon: Moon, color: '#818CF8' },
     { id: 'vo2max', label: t('VO2 Max'), icon: Award, color: '#A855F7' },
-    ...(showBody
-      ? [{ id: 'body' as const, label: t('Activity & Body'), icon: Footprints, color: '#00E5A3' }]
-      : []),
+    ...bodySections.map((s) => ({ ...s, label: t(s.label) })),
   ];
+
+  // Picked order first; charts not in it (new, or with data only now) keep their default place at the end.
+  const orderedSections = order
+    ? [
+        ...order.flatMap((id) => sections.filter((s) => s.id === id)),
+        ...sections.filter((s) => !order.includes(s.id)),
+      ]
+    : sections;
+
+  // Moves a chart one place up or down among the ones on the page. Charts with no data now keep their saved place.
+  const move = (id: SectionId, step: -1 | 1) => {
+    const ids = orderedSections.map((s) => s.id);
+    const from = ids.indexOf(id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    setOrder([...ids, ...(order ?? []).filter((x) => !ids.includes(x))]);
+  };
 
   // A remembered filter may name a block that is not there any more (no body data).
   const available = sections.map((s) => s.id);
@@ -259,6 +323,294 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     : t('{n} of {total} shown', { n: shown.length, total: sections.length });
   const FilterIcon = !isAll && shown.length === 1 ? shown[0].icon : Layers;
   const filterColor = !isAll && shown.length === 1 ? shown[0].color : '#00E5A3';
+
+  // Every chart block, by id: the page lays them out in the order the athlete picked.
+  const chartBlocks: Partial<Record<SectionId, React.ReactNode>> = {
+    fitness: (
+      <section className="space-y-8">
+        <FitnessChart data={wellness} />
+
+        <StatStrip
+          items={[
+            {
+              label: t('Fitness (CTL)'),
+              value: ctl !== null ? Math.round(ctl) : '--',
+              sub: t('42-day rolling base'),
+              icon: <TrendingUp className="w-4 h-4" />,
+              valueColor: '#38BDF8',
+              color: '#38BDF8',
+            },
+            {
+              label: t('Fatigue (ATL)'),
+              value: atl !== null ? Math.round(atl) : '--',
+              sub: t('7-day acute stress'),
+              icon: <Flame className="w-4 h-4" />,
+              valueColor: '#A855F7',
+              color: '#A855F7',
+            },
+            {
+              label: t('Form (TSB)'),
+              value: tsb === null ? '--' : tsb > 0 ? `+${tsb.toFixed(1)}` : tsb.toFixed(1),
+              sub: formStatus?.label ?? t('No data'),
+              icon: <Zap className="w-4 h-4" />,
+              valueColor: formStatus?.color ?? '#94A3B8',
+              color: formStatus?.color ?? '#94A3B8',
+            },
+            {
+              label: eftp ? t('eFTP') : t('FTP'),
+              value: eftp ? Math.round(eftp.value) : ftp ?? '--',
+              unit: eftp || ftp ? 'W' : undefined,
+              sub: eftp
+                ? ftp
+                  ? t('Profile FTP {n} W', { n: Math.round(ftp) })
+                  : formatDateShort(eftp.day)
+                : t('Profile threshold'),
+              icon: <Activity className="w-4 h-4" />,
+              valueColor: '#FC5200',
+              color: '#FC5200',
+            },
+          ]}
+        />
+
+        <Guide title={t('Form Zones Reference (TSB = CTL − ATL)')} color="#00B4D8" bordered>
+        <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
+          {t('Form measures the balance between chronic fitness and acute fatigue. It guides training volume and peaking for races:')}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
+            <span className="inline-block text-[10px] font-black text-v-mint uppercase tracking-wider mb-1">
+              {t('+5 to +25 TSB')}
+            </span>
+            <strong className="text-white block font-bold">{t('Fresh & Race Ready')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Supercompensation peak. Ideal for target events and races.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-sky/70">
+            <span className="inline-block text-[10px] font-black text-v-sky uppercase tracking-wider mb-1">
+              {t('-10 to -30 TSB')}
+            </span>
+            <strong className="text-white block font-bold">{t('Optimal Training')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Productive training stimulus building durable fitness base.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-amber/70">
+            <span className="inline-block text-[10px] font-black text-v-amber uppercase tracking-wider mb-1">
+              {t('-30 to -40 TSB')}
+            </span>
+            <strong className="text-white block font-bold">{t('High Fatigue')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Heavy stress on capacity. Plan recovery days and nutrition.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-[#EF4444]/70">
+            <span className="inline-block text-[10px] font-black text-[#EF4444] uppercase tracking-wider mb-1">
+              {t('< -40 TSB')}
+            </span>
+            <strong className="text-white block font-bold">{t('Overreaching Risk')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Danger of illness or burnout. Rest days strongly advised.')}
+            </span>
+          </div>
+        </div>
+        </Guide>
+      </section>
+    ),
+
+    forecast: <LazyMount minHeight={420}><FormForecastChart /></LazyMount>,
+    volume: <LazyMount minHeight={420}><WeeklyVolumeChart /></LazyMount>,
+    zones: <LazyMount minHeight={420}><WeeklyZonesChart /></LazyMount>,
+    calendar: <LazyMount minHeight={300}><TrainingCalendar onSelectActivity={onSelectActivity} /></LazyMount>,
+
+    power: (
+      <LazyMount minHeight={520}>
+      <section className="space-y-8">
+        <PowerCurveChart
+          data={powerCurve}
+          ftp={ftp}
+          isLoading={isPowerCurveLoading}
+          onSelectActivity={onSelectActivity}
+        />
+
+        <PowerCurveCompareChart />
+        <EftpTrendChart wellness={wellness} />
+        <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
+        <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
+          {t('Your Mean Maximal Power (MMP) curve reveals physiological strengths and opportunities across metabolic systems:')}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+          <div className="pl-3.5 border-l-2 border-[#FC5200]/70">
+            <strong className="text-[#FC5200] block font-bold">{t('5s - 15s Neuromuscular')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Phosphocreatine system for maximum sprinting, attacks, and town-sign sprints.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-sky/70">
+            <strong className="text-v-sky block font-bold">{t('30s - 2m Anaerobic Capacity')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Glycolytic capacity for punching up short steep bergs and closing race gaps.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-purple/70">
+            <strong className="text-v-purple block font-bold">{t('3m - 8m Maximal Aerobic (VO2)')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Cardiac stroke volume and oxygen uptake limit. Prime benchmark of pure aerobic engine.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
+            <strong className="text-v-mint block font-bold">{t('20m - 60m Functional Threshold')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Maximal lactate steady state (MLSS). The critical benchmark for TT and long climbs.')}
+            </span>
+          </div>
+        </div>
+        </Guide>
+      </section>
+      </LazyMount>
+    ),
+
+    efficiency: <LazyMount minHeight={420}><EfficiencyChart onSelectActivity={onSelectActivity} /></LazyMount>,
+
+    hrv: (
+      <LazyMount minHeight={520}>
+      <section className="space-y-8">
+        <HrvChart data={wellness} />
+        <Guide title={t('Interpreting Heart Rate Variability (rMSSD)')} color="#00E5A3">
+        <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
+          {t('HRV measures time micro-variations between heartbeats. Higher variability reflects healthy parasympathetic (rest & digest) dominance, while lower values reflect sympathetic (fight or flight) stress:')}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
+            <strong className="text-v-mint block font-bold">{t('Balanced Inside Baseline')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Nervous system is responsive and recovered. Full capacity for hard intervals or heavy volume.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-amber/70">
+            <strong className="text-v-amber block font-bold">{t('Suppressed Below Baseline')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Accumulated fatigue, poor sleep, travel, or immune defense. Scale back intensity to Zone 1/2.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-sky/70">
+            <strong className="text-v-sky block font-bold">{t('Atypically Elevated')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Hyper-recovery response often following extreme strain or taper. Pair with subjective feel.')}
+            </span>
+          </div>
+        </div>
+        </Guide>
+      </section>
+      </LazyMount>
+    ),
+
+    resting_hr: (
+      <LazyMount minHeight={520}>
+      <section className="space-y-8">
+        <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
+        <Guide title={t('Resting Pulse as a Biomarker')} color="#00B4D8">
+        <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-v-cyan/60 max-w-3xl">
+          {t('Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.')}
+        </p>
+        </Guide>
+      </section>
+      </LazyMount>
+    ),
+
+    sleep: (
+      <LazyMount minHeight={520}>
+      <section className="space-y-8">
+        <SleepChart data={wellness} />
+        <Guide title={t('Sleep Debt & Athletic Restoration')} color="#818CF8">
+        <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
+          {t('During deep slow-wave sleep, human growth hormone (HGH) releases to rebuild muscle fibers and clear neural metabolic waste:')}
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
+          <div className="pl-3.5 border-l-2 border-v-indigo/70">
+            <strong className="text-white block font-bold">7h 30m - 9h 00m</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Target duration for endurance athletes maintaining high training loads.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
+            <strong className="text-white block font-bold">{t('Consistent Bedtimes')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Regular circadian rhythm improves sleep efficiency by up to 18%.')}
+            </span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-sky/70">
+            <strong className="text-white block font-bold">{t('Sleep Debt Elimination')}</strong>
+            <span className="text-slate-400 text-[11px] block mt-1">
+              {t('Keep weekly deficit under 60 minutes to maintain peak cognitive and physical reaction time.')}
+            </span>
+          </div>
+        </div>
+        </Guide>
+      </section>
+      </LazyMount>
+    ),
+
+    vo2max: (
+      <section className="space-y-8">
+        <Vo2MaxChart data={wellness} currentVo2Max={vo2max} />
+        <Guide title={t('Aerobic Capacity Classification (ml/kg/min)')} color="#A855F7">
+        <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
+          {t('VO2 Max measures the maximum milliliters of oxygen your body can utilize per kilogram of body weight per minute:')}
+        </p>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
+          <div className="pl-3.5 border-l-2 border-v-purple/70">
+            <span className="text-v-purple font-black block">{t('56+ ml/kg/min')}</span>
+            <strong className="text-white block font-bold mt-1">{t('Superior')}</strong>
+            <span className="text-slate-400 text-[10px] block mt-0.5">{t('Top 5% competitive tier')}</span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-mint/70">
+            <span className="text-v-mint font-black block">{t('50 - 55 ml/kg/min')}</span>
+            <strong className="text-white block font-bold mt-1">{t('Excellent')}</strong>
+            <span className="text-slate-400 text-[10px] block mt-0.5">{t('High amateur endurance')}</span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-sky/70">
+            <span className="text-v-sky font-black block">{t('44 - 49 ml/kg/min')}</span>
+            <strong className="text-white block font-bold mt-1">{t('Good')}</strong>
+            <span className="text-slate-400 text-[10px] block mt-0.5">{t('Above average athlete')}</span>
+          </div>
+
+          <div className="pl-3.5 border-l-2 border-v-amber/70">
+            <span className="text-v-amber font-black block">{t('< 44 ml/kg/min')}</span>
+            <strong className="text-white block font-bold mt-1">{t('Fair')}</strong>
+            <span className="text-slate-400 text-[10px] block mt-0.5">{t('Baseline aerobic fitness')}</span>
+          </div>
+        </div>
+        </Guide>
+      </section>
+    ),
+
+    ...Object.fromEntries(
+      bodySections.map((s) => [
+        s.id,
+        <section className="space-y-8">
+          <BodyTrendChart wellness={wellness} trend={s.id} />
+        </section>,
+      ])
+    ),
+  };
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -326,9 +678,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                   <span className="text-white">{t('All charts')}</span>
                 </button>
                 <div className="my-1 border-t border-white/10" />
-                {sections.map((section) => {
+                {orderedSections.map((section, index) => {
                   const Icon = section.icon;
                   const on = ticked(section.id);
+                  const first = index === 0;
+                  const last = index === orderedSections.length - 1;
                   return (
                     <div key={section.id} className="flex items-center rounded-xl hover:bg-white/[0.05] group">
                       <button
@@ -359,9 +713,42 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                       >
                         {t('Only')}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => move(section.id, -1)}
+                        disabled={first}
+                        aria-label={t('Move {name} up', { name: section.label })}
+                        title={t('Move up')}
+                        className="shrink-0 p-1.5 text-slate-500 hover:text-white disabled:opacity-25 disabled:hover:text-slate-500"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(section.id, 1)}
+                        disabled={last}
+                        aria-label={t('Move {name} down', { name: section.label })}
+                        title={t('Move down')}
+                        className="shrink-0 p-1.5 pr-2 text-slate-500 hover:text-white disabled:opacity-25 disabled:hover:text-slate-500"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   );
                 })}
+                {order && (
+                  <>
+                    <div className="my-1 border-t border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => setOrder(null)}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs font-semibold text-slate-400 hover:text-white hover:bg-white/[0.05]"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>{t('Reset order')}</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -375,287 +762,11 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         </div>
       </div>
 
-      {shows('fitness') && (
-        <section className="space-y-8">
-          <FitnessChart data={wellness} />
-
-          <StatStrip
-            items={[
-              {
-                label: t('Fitness (CTL)'),
-                value: ctl !== null ? Math.round(ctl) : '--',
-                sub: t('42-day rolling base'),
-                icon: <TrendingUp className="w-4 h-4" />,
-                valueColor: '#38BDF8',
-                color: '#38BDF8',
-              },
-              {
-                label: t('Fatigue (ATL)'),
-                value: atl !== null ? Math.round(atl) : '--',
-                sub: t('7-day acute stress'),
-                icon: <Flame className="w-4 h-4" />,
-                valueColor: '#A855F7',
-                color: '#A855F7',
-              },
-              {
-                label: t('Form (TSB)'),
-                value: tsb === null ? '--' : tsb > 0 ? `+${tsb.toFixed(1)}` : tsb.toFixed(1),
-                sub: formStatus?.label ?? t('No data'),
-                icon: <Zap className="w-4 h-4" />,
-                valueColor: formStatus?.color ?? '#94A3B8',
-                color: formStatus?.color ?? '#94A3B8',
-              },
-              {
-                label: eftp ? t('eFTP') : t('FTP'),
-                value: eftp ? Math.round(eftp.value) : ftp ?? '--',
-                unit: eftp || ftp ? 'W' : undefined,
-                sub: eftp
-                  ? ftp
-                    ? t('Profile FTP {n} W', { n: Math.round(ftp) })
-                    : formatDateShort(eftp.day)
-                  : t('Profile threshold'),
-                icon: <Activity className="w-4 h-4" />,
-                valueColor: '#FC5200',
-                color: '#FC5200',
-              },
-            ]}
-          />
-
-          <Guide title={t('Form Zones Reference (TSB = CTL − ATL)')} color="#00B4D8" bordered>
-          <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-            {t('Form measures the balance between chronic fitness and acute fatigue. It guides training volume and peaking for races:')}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-v-mint/70">
-              <span className="inline-block text-[10px] font-black text-v-mint uppercase tracking-wider mb-1">
-                {t('+5 to +25 TSB')}
-              </span>
-              <strong className="text-white block font-bold">{t('Fresh & Race Ready')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Supercompensation peak. Ideal for target events and races.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-sky/70">
-              <span className="inline-block text-[10px] font-black text-v-sky uppercase tracking-wider mb-1">
-                {t('-10 to -30 TSB')}
-              </span>
-              <strong className="text-white block font-bold">{t('Optimal Training')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Productive training stimulus building durable fitness base.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-amber/70">
-              <span className="inline-block text-[10px] font-black text-v-amber uppercase tracking-wider mb-1">
-                {t('-30 to -40 TSB')}
-              </span>
-              <strong className="text-white block font-bold">{t('High Fatigue')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Heavy stress on capacity. Plan recovery days and nutrition.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-[#EF4444]/70">
-              <span className="inline-block text-[10px] font-black text-[#EF4444] uppercase tracking-wider mb-1">
-                {t('< -40 TSB')}
-              </span>
-              <strong className="text-white block font-bold">{t('Overreaching Risk')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Danger of illness or burnout. Rest days strongly advised.')}
-              </span>
-            </div>
-          </div>
-          </Guide>
-        </section>
-      )}
-
-      {shows('forecast') && <LazyMount minHeight={420}><FormForecastChart /></LazyMount>}
-      {shows('volume') && <LazyMount minHeight={420}><WeeklyVolumeChart /></LazyMount>}
-      {shows('zones') && <LazyMount minHeight={420}><WeeklyZonesChart /></LazyMount>}
-      {shows('calendar') && <LazyMount minHeight={300}><TrainingCalendar onSelectActivity={onSelectActivity} /></LazyMount>}
-
-      {shows('power') && (
-        <LazyMount minHeight={520}>
-        <section className="space-y-8">
-          <PowerCurveChart
-            data={powerCurve}
-            ftp={ftp}
-            isLoading={isPowerCurveLoading}
-            onSelectActivity={onSelectActivity}
-          />
-
-          <PowerCurveCompareChart />
-          <EftpTrendChart wellness={wellness} />
-          <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
-          <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-            {t('Your Mean Maximal Power (MMP) curve reveals physiological strengths and opportunities across metabolic systems:')}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-[#FC5200]/70">
-              <strong className="text-[#FC5200] block font-bold">{t('5s - 15s Neuromuscular')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Phosphocreatine system for maximum sprinting, attacks, and town-sign sprints.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-sky/70">
-              <strong className="text-v-sky block font-bold">{t('30s - 2m Anaerobic Capacity')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Glycolytic capacity for punching up short steep bergs and closing race gaps.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-purple/70">
-              <strong className="text-v-purple block font-bold">{t('3m - 8m Maximal Aerobic (VO2)')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Cardiac stroke volume and oxygen uptake limit. Prime benchmark of pure aerobic engine.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-mint/70">
-              <strong className="text-v-mint block font-bold">{t('20m - 60m Functional Threshold')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Maximal lactate steady state (MLSS). The critical benchmark for TT and long climbs.')}
-              </span>
-            </div>
-          </div>
-          </Guide>
-        </section>
-        </LazyMount>
-      )}
-
-      {shows('efficiency') && <LazyMount minHeight={420}><EfficiencyChart onSelectActivity={onSelectActivity} /></LazyMount>}
-
-      {shows('hrv') && (
-        <LazyMount minHeight={520}>
-        <section className="space-y-8">
-          <HrvChart data={wellness} />
-          <Guide title={t('Interpreting Heart Rate Variability (rMSSD)')} color="#00E5A3">
-          <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-            {t('HRV measures time micro-variations between heartbeats. Higher variability reflects healthy parasympathetic (rest & digest) dominance, while lower values reflect sympathetic (fight or flight) stress:')}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-v-mint/70">
-              <strong className="text-v-mint block font-bold">{t('Balanced Inside Baseline')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Nervous system is responsive and recovered. Full capacity for hard intervals or heavy volume.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-amber/70">
-              <strong className="text-v-amber block font-bold">{t('Suppressed Below Baseline')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Accumulated fatigue, poor sleep, travel, or immune defense. Scale back intensity to Zone 1/2.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-sky/70">
-              <strong className="text-v-sky block font-bold">{t('Atypically Elevated')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Hyper-recovery response often following extreme strain or taper. Pair with subjective feel.')}
-              </span>
-            </div>
-          </div>
-          </Guide>
-        </section>
-        </LazyMount>
-      )}
-
-      {shows('resting_hr') && (
-        <LazyMount minHeight={520}>
-        <section className="space-y-8">
-          <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
-          <Guide title={t('Resting Pulse as a Biomarker')} color="#00B4D8">
-          <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-v-cyan/60 max-w-3xl">
-            {t('Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.')}
-          </p>
-          </Guide>
-        </section>
-        </LazyMount>
-      )}
-
-      {shows('sleep') && (
-        <LazyMount minHeight={520}>
-        <section className="space-y-8">
-          <SleepChart data={wellness} />
-          <Guide title={t('Sleep Debt & Athletic Restoration')} color="#818CF8">
-          <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-            {t('During deep slow-wave sleep, human growth hormone (HGH) releases to rebuild muscle fibers and clear neural metabolic waste:')}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-v-indigo/70">
-              <strong className="text-white block font-bold">7h 30m - 9h 00m</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Target duration for endurance athletes maintaining high training loads.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-mint/70">
-              <strong className="text-white block font-bold">{t('Consistent Bedtimes')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Regular circadian rhythm improves sleep efficiency by up to 18%.')}
-              </span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-sky/70">
-              <strong className="text-white block font-bold">{t('Sleep Debt Elimination')}</strong>
-              <span className="text-slate-400 text-[11px] block mt-1">
-                {t('Keep weekly deficit under 60 minutes to maintain peak cognitive and physical reaction time.')}
-              </span>
-            </div>
-          </div>
-          </Guide>
-        </section>
-        </LazyMount>
-      )}
-
-      {shows('vo2max') && (
-        <section className="space-y-8">
-          <Vo2MaxChart data={wellness} currentVo2Max={vo2max} />
-          <Guide title={t('Aerobic Capacity Classification (ml/kg/min)')} color="#A855F7">
-          <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
-            {t('VO2 Max measures the maximum milliliters of oxygen your body can utilize per kilogram of body weight per minute:')}
-          </p>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
-            <div className="pl-3.5 border-l-2 border-v-purple/70">
-              <span className="text-v-purple font-black block">{t('56+ ml/kg/min')}</span>
-              <strong className="text-white block font-bold mt-1">{t('Superior')}</strong>
-              <span className="text-slate-400 text-[10px] block mt-0.5">{t('Top 5% competitive tier')}</span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-mint/70">
-              <span className="text-v-mint font-black block">{t('50 - 55 ml/kg/min')}</span>
-              <strong className="text-white block font-bold mt-1">{t('Excellent')}</strong>
-              <span className="text-slate-400 text-[10px] block mt-0.5">{t('High amateur endurance')}</span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-sky/70">
-              <span className="text-v-sky font-black block">{t('44 - 49 ml/kg/min')}</span>
-              <strong className="text-white block font-bold mt-1">{t('Good')}</strong>
-              <span className="text-slate-400 text-[10px] block mt-0.5">{t('Above average athlete')}</span>
-            </div>
-
-            <div className="pl-3.5 border-l-2 border-v-amber/70">
-              <span className="text-v-amber font-black block">{t('< 44 ml/kg/min')}</span>
-              <strong className="text-white block font-bold mt-1">{t('Fair')}</strong>
-              <span className="text-slate-400 text-[10px] block mt-0.5">{t('Baseline aerobic fitness')}</span>
-            </div>
-          </div>
-          </Guide>
-        </section>
-      )}
-
-      {showBody && shows('body') && (
-        <section className="space-y-8">
-          <BodyTrends wellness={wellness} />
-        </section>
-      )}
+      {orderedSections
+        .filter((s) => shows(s.id))
+        .map((s) => (
+          <React.Fragment key={s.id}>{chartBlocks[s.id]}</React.Fragment>
+        ))}
 
       {view === 'charts' && isNone && (
         <p className="py-10 text-center text-sm text-slate-400">
