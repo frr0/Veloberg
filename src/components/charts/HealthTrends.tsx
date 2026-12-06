@@ -62,8 +62,11 @@ export const EftpTrendChart: React.FC<{ wellness: Wellness[] }> = ({ wellness })
 
 // --- Activity & body ----------------------------------------------------------
 
+/** The daily series that each get their own entry in the Fitness chart menu. */
+export type BodyTrendKey = 'ramp' | 'steps' | 'weight' | 'spo2' | 'respiration' | 'pressure';
+
 interface BodyTrend {
-  key: string;
+  key: BodyTrendKey;
   rows: TrendRow[];
   minDays: number;
   render: (rows: TrendRow[]) => React.ReactElement;
@@ -175,19 +178,13 @@ function bodyTrends(wellness: Wellness[]): BodyTrend[] {
   return all.filter((trend) => countValues(trend.rows) >= trend.minDays);
 }
 
-export function hasBodyTrends(wellness: Wellness[]): boolean {
-  return bodyTrends(wellness).length > 0;
+/** The body series the athlete records on enough days to draw a chart, in menu order. */
+export function availableBodyTrends(wellness: Wellness[]): BodyTrendKey[] {
+  return bodyTrends(wellness).map((trend) => trend.key);
 }
 
-/** Ramp rate, steps, weight and the other body series the athlete actually records. */
-export const BodyTrends: React.FC<{ wellness: Wellness[] }> = ({ wellness }) => {
-  const trends = bodyTrends(wellness);
-  if (trends.length === 0) return null;
-  return (
-    <>
-      {trends.map((trend) => (
-        <React.Fragment key={trend.key}>{trend.render(trend.rows)}</React.Fragment>
-      ))}
-    </>
-  );
+/** One body series (ramp rate, steps, weight...), or nothing when there is too little data. */
+export const BodyTrendChart: React.FC<{ wellness: Wellness[]; trend: BodyTrendKey }> = ({ wellness, trend }) => {
+  const found = bodyTrends(wellness).find((item) => item.key === trend);
+  return found ? found.render(found.rows) : null;
 };
