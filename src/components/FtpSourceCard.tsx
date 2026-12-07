@@ -2,7 +2,7 @@ import { Zap } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
-import { FTP_LIMITS, FTP_TEST_FACTOR, type FtpSource } from '../utils/ftpSource';
+import { FTP_LIMITS, FTP_TEST_FACTOR, RAMP_TEST_FACTOR, type FtpSource } from '../utils/ftpSource';
 import { NumberInput } from './NumberInput';
 
 /**
@@ -41,15 +41,27 @@ export const FtpSourceCard: React.FC = () => {
     {
       source: 'veloberg',
       title: t('Estimated by Veloberg'),
-      value: estimate ? `${estimate.watts} W` : '--',
-      note: estimate
-        ? t('{pct}% of your best 20 minutes ({watts} W, {period}). It replaces your FTP only when a ride beats it: easy rides never lower it.', {
+      value: ftpInfo.fromTest && ftpInfo.test ? `${ftpInfo.test.watts} W` : estimate ? `${estimate.watts} W` : '--',
+      note: ftpInfo.fromTest && ftpInfo.test
+        ? ftpInfo.test.kind === 'ramp'
+          ? t('Your ramp test of {date}: {pct}% of your best minute ({watts} W). A later ride that beats it raises it.', {
+              date: new Date(ftpInfo.test.date).toLocaleDateString(),
+              pct: Math.round(RAMP_TEST_FACTOR * 100),
+              watts: ftpInfo.test.effortWatts,
+            })
+          : t('Your 20-minute FTP test of {date}: {pct}% of {watts} W. A later ride that beats it raises it.', {
+              date: new Date(ftpInfo.test.date).toLocaleDateString(),
+              pct: Math.round(FTP_TEST_FACTOR * 100),
+              watts: ftpInfo.test.effortWatts,
+            })
+        : estimate
+        ? t('{pct}% of your best 20 minutes ({watts} W, {period}). It replaces your FTP only when a ride beats it: easy rides never lower it. An FTP test in the Ride Studio (20 minutes or ramp) sets it, lower too.', {
             pct: Math.round(FTP_TEST_FACTOR * 100),
             watts: estimate.twentyMinWatts,
             period: estimate.curve === 'recent' ? t('last 42 days') : t('this season'),
           })
         : t('Needs a ride with at least 20 minutes of power data.'),
-      warning: estimateLooksLow
+      warning: estimateLooksLow && !ftpInfo.test
         ? t('Well below the FTP of your connected app ({ftp} W): your best 20 minutes was probably not an all-out effort. A 20-minute test or a hard climb gives a real estimate.', {
             ftp: ftpInfo.imported ?? '',
           })

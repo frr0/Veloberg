@@ -9,6 +9,7 @@ import {
   loadState,
   powerGroups,
   powerLevels,
+  thresholdLevel,
   recoveryHours,
   shiftDay,
   trainingStatus,
@@ -147,6 +148,24 @@ describe('power levels', () => {
     const groups = powerGroups(points);
     expect(groups.map((g) => g.key)).toEqual(['sprint', 'vo2', 'threshold']);
     expect(groups.every((g) => g.score !== null)).toBe(true);
+  });
+  it('reads the threshold from 95% of the best 20 minutes', () => {
+    const samples: PowerCurveSample[] = [
+      { secs: 300, watts: 217, wkg: 3.19 },
+      { secs: 1200, watts: 168, wkg: 2.47 },
+      { secs: 3600, watts: 126, wkg: 1.85 },
+    ];
+    const threshold = thresholdLevel(samples, 'M');
+    expect(threshold?.watts).toBe(160);
+    expect(threshold?.wkg).toBeCloseTo(2.35, 2);
+    const points = powerLevels(samples, 'M');
+    // The radar keeps the real 1-hour best.
+    expect(points.find((p) => p.secs === 3600)?.watts).toBe(126);
+    expect(powerGroups(points, threshold)[2].score).toBe(threshold?.score);
+    expect(powerGroups(points, threshold)[2].score as number).toBeGreaterThan(powerGroups(points)[2].score as number);
+  });
+  it('has no threshold reading before 20 minutes', () => {
+    expect(thresholdLevel([{ secs: 600, watts: 250, wkg: 3.5 }], 'M')).toBeNull();
   });
   it('has no score without the weight', () => {
     const points = powerLevels([{ secs: 60, watts: 600, wkg: null }], null);

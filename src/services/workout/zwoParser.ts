@@ -158,14 +158,16 @@ export function parseZwoWorkout(xmlContent: string, ftp: number): ParsedWorkout 
       currentSecond += duration;
     } else if (tagName === 'freeride') {
       const duration = Math.round(parseNum('Duration', 600));
+      // Power is a guide only (Veloberg's own attribute): the trainer does not hold it.
+      const guide = parseNum('Power', 0.65);
       intervals.push(createInterval({
         id: `freeride-${nodeIdx}`,
         type: 'FreeRide',
         durationSeconds: duration,
         startSecond: currentSecond,
-        powerLow: 0.65,
-        powerHigh: 0.65,
-        power: 0.65,
+        powerLow: guide,
+        powerHigh: guide,
+        power: guide,
         ftp,
         text: 'Free Ride: ride at your own pace',
       }));
