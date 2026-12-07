@@ -47,6 +47,7 @@ import { RestingHrChart } from '../charts/RestingHrChart';
 import { SleepChart } from '../charts/SleepChart';
 import { Vo2MaxChart } from '../charts/Vo2MaxChart';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { HrvStatusBlock, PowerLevelsRadar, TrainingStatusBlock } from '../StatusPanels';
 
 import { t } from '../../i18n';
 
@@ -54,6 +55,7 @@ import { t } from '../../i18n';
 export type AnalyticsTab =
   | 'all'
   | 'fitness'
+  | 'load'
   | 'forecast'
   | 'volume'
   | 'zones'
@@ -240,6 +242,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
 
   const sections: { id: SectionId; label: string; icon: React.ElementType; color: string }[] = [
     { id: 'fitness', label: t('Fitness & Form'), icon: TrendingUp, color: '#38BDF8' },
+    { id: 'load', label: t('Training status & weekly load'), icon: Flame, color: '#FC5200' },
     { id: 'forecast', label: t('Form forecast'), icon: CalendarClock, color: '#FACC15' },
     { id: 'volume', label: t('Weekly volume'), icon: BarChart3, color: '#38BDF8' },
     { id: 'zones', label: t('Time in zones'), icon: Layers, color: '#FACC15' },
@@ -422,6 +425,18 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       </section>
     ),
 
+    load: (
+      <section className={`${phoneLayout ? 'py-4' : 'py-6'} border-y border-white/10 space-y-2`}>
+        <TrainingStatusBlock full />
+        <Guide title={t('How the training status works')} color="#FC5200" bordered>
+          <div className="space-y-3 text-xs text-slate-400 leading-relaxed max-w-3xl">
+            <p>{t('The status comes from your fitness (CTL, 42-day load), fatigue (ATL, 7-day load) and form (TSB = CTL - ATL), not from a watch model.')}</p>
+            <p>{t('The optimal weekly range goes from the load that holds your fitness (7 x CTL) to the load that raises it by about 5 CTL points in a week. Each extra CTL point a week costs about 45 load points.')}</p>
+            <p>{t('Productive: fitness rising. Maintaining: steady. Recovery: fitness easing while fatigue clears. Peaking: fresh with fitness still high. Overreaching: form below -30 or fitness rising more than 8 points a week. Detraining: fitness down more than 15% in four weeks.')}</p>
+          </div>
+        </Guide>
+      </section>
+    ),
     forecast: <LazyMount minHeight={420}><FormForecastChart /></LazyMount>,
     volume: <LazyMount minHeight={420}><WeeklyVolumeChart /></LazyMount>,
     zones: <LazyMount minHeight={420}><WeeklyZonesChart /></LazyMount>,
@@ -437,6 +452,12 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           onSelectActivity={onSelectActivity}
         />
 
+        <div className={`${phoneLayout ? 'py-4' : 'py-6'} border-y border-white/10`}>
+          <PowerLevelsRadar full />
+          <p className="text-[11px] text-v-muted leading-relaxed mt-4 max-w-3xl">
+            {t('Each axis places your best power at that duration, in W/kg, between the bottom of the untrained level (centre) and the top of the world class level (edge) of Coggan\'s power profile table.')}
+          </p>
+        </div>
         <PowerCurveCompareChart />
         <EftpTrendChart wellness={wellness} />
         <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
@@ -483,6 +504,9 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
     hrv: (
       <LazyMount minHeight={520}>
       <section className="space-y-8">
+        <div className={`${phoneLayout ? 'py-4' : 'py-6'} border-y border-white/10`}>
+          <div className="max-w-3xl"><HrvStatusBlock full /></div>
+        </div>
         <HrvChart data={wellness} />
         <Guide title={t('Interpreting Heart Rate Variability (rMSSD)')} color="#00E5A3">
         <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
@@ -615,7 +639,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Filter: every block is on the page; the menu narrows it down. */}
-      <div className="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 bg-v-page/90 backdrop-blur-md border-b border-white/10">
+      <div className="sticky top-[var(--header-h)] z-20 -mx-page px-page py-2.5 bg-v-page/90 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-v-panel" role="tablist">
