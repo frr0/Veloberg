@@ -22,6 +22,9 @@ import {
   estimateCriticalPower,
 } from '../../utils/criticalPower';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { usePowerCurveFor } from '../../hooks/usePowerCurveFor';
+import { powerCurveIdFor } from '../../services/records';
+import { YearSelect } from '../StatusPanels';
 
 import { t } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
@@ -47,6 +50,8 @@ const CP_UNAVAILABLE_TEXT: Record<CriticalPowerUnavailableReason, string> = {
 
 type PowerMetric = 'watts' | 'wkg';
 type ComparisonMode = 'recent' | 'season';
+/** Curve shown by the power duration curve (42 days, season or a year), kept on the device. */
+const CURVE_MODE_KEY = 'velopulse_power_curve_mode';
 
 interface ChartRow {
   secs: number;
@@ -94,22 +99,43 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
 }) => {
   const { activities } = useApp();
   const [metric, setMetric] = useState<PowerMetric>('watts');
-  const [mode, setMode] = useState<ComparisonMode>('recent');
+  // 42 days, season or a year: the choice is kept on this device.
+  const [mode, setModeState] = useState<ComparisonMode | number>(() => {
+    try {
+      const saved = localStorage.getItem(CURVE_MODE_KEY);
+      if (saved === 'season') return 'season';
+      const year = Number(saved);
+      return Number.isInteger(year) && year > 1990 ? year : 'recent';
+    } catch {
+      return 'recent';
+    }
+  });
+  const setMode = (next: ComparisonMode | number) => {
+    setModeState(next);
+    try {
+      localStorage.setItem(CURVE_MODE_KEY, String(next));
+    } catch {
+      // storage unavailable: kept for this visit only
+    }
+  };
+  const year = typeof mode === 'number' ? mode : null;
+  const yearCurve = usePowerCurveFor(year !== null ? powerCurveIdFor(year) : null);
+  const yearSeries: PowerCurveSeries | null = yearCurve.series
+    ? { ...yearCurve.series, label: String(year) }
+    : null;
 
   const hasRecent = data.recent !== null;
   const hasSeason = data.season !== null;
-  const hasWkg = hasWkgValues(data.recent) || hasWkgValues(data.season);
+  const hasWkg = hasWkgValues(data.recent) || hasWkgValues(data.season) || hasWkgValues(yearSeries);
 
   // The toggles never claim data that is missing: without a season curve, or
   // without a weight, the app falls back to what Intervals.icu really gave.
-  const activeMode: ComparisonMode = hasRecent
-    ? mode === 'season' && hasSeason
-      ? 'season'
-      : 'recent'
-    : 'season';
+  // A year counts as the compared curve: drawn where the season is, dashed in cyan.
+  const activeMode: ComparisonMode | 'year' =
+    year !== null ? 'year' : hasRecent ? (mode === 'season' && hasSeason ? 'season' : 'recent') : 'season';
   const activeMetric: PowerMetric = metric === 'wkg' && hasWkg ? 'wkg' : 'watts';
-  const activeSeries: PowerCurveSeries | null =
-    activeMode === 'season' ? data.season : data.recent;
+  const compareSeries: PowerCurveSeries | null = activeMode === 'year' ? yearSeries : data.season;
+  const activeSeries: PowerCurveSeries | null = activeMode === 'recent' ? data.recent : compareSeries;
 
   const chartRows = useMemo<ChartRow[]>(() => {
     const rowsBySecs = new Map<number, ChartRow>();
@@ -130,10 +156,10 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
     };
 
     addSeries(data.recent, 'recentVal');
-    addSeries(data.season, 'seasonVal');
+    addSeries(compareSeries, 'seasonVal');
 
     return Array.from(rowsBySecs.values()).sort((a, b) => a.secs - b.secs);
-  }, [data.recent, data.season, activeMetric]);
+  }, [data.recent, compareSeries, activeMetric]);
 
   const xDomain = useMemo<[number, number]>(() => {
     if (chartRows.length === 0) return [1, 3600];
@@ -165,6 +191,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
 
   const recentLabel = t(data.recent?.label ?? 'Recent');
   const seasonLabel = t(data.season?.label ?? 'Season');
+  const compareLabel = activeMode === 'year' ? String(year) : seasonLabel;
   const hasChartData = chartRows.length > 0;
 
   const emptyMessage = isLoading
@@ -281,6 +308,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
               >
                 {seasonLabel}
               </button>
+              <YearSelect value={year} onChange={(y) => setMode(y ?? 'season')} />
             </div>
           </div>
         )}
@@ -371,7 +399,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
               ? [{ label: recentLabel, value: `${formatValue(readout.point.recentVal)} ${unitLabel}`, color: '#FC5200' }]
               : []),
             ...(readout.point.seasonVal !== null
-              ? [{ label: seasonLabel, value: `${formatValue(readout.point.seasonVal)} ${unitLabel}`, color: '#38BDF8' }]
+              ? [{ label: compareLabel, value: `${formatValue(readout.point.seasonVal)} ${unitLabel}`, color: '#38BDF8' }]
               : []),
           ]}
         />
@@ -439,7 +467,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
 
               <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
 
-              {activeMode === 'season' && (
+              {activeMode !== 'recent' && (
                 <Area
                   type="monotone"
                   dataKey="seasonVal"
@@ -447,7 +475,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   fill="url(#seasonCyan)"
-                  name={seasonLabel}
+                  name={compareLabel}
                   dot={false}
                   connectNulls
                 />
@@ -529,6 +557,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
               >
                 {seasonLabel}
               </button>
+              <YearSelect value={year} onChange={(y) => setMode(y ?? 'season')} />
             </div>
           </div>
 

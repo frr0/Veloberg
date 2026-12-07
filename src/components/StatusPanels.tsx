@@ -345,7 +345,7 @@ type CurveKey = 'recent' | 'season' | 'year';
 const CURVE_COLORS: Record<CurveKey, string> = { recent: '#FC5200', season: '#A855F7', year: '#38BDF8' };
 
 /** Years with rides, this one included, newest first, to pick one on the radar (Fitness only). */
-const YearSelect: React.FC<{ value: number | null; onChange: (year: number | null) => void }> = ({ value, onChange }) => {
+export const YearSelect: React.FC<{ value: number | null; onChange: (year: number | null) => void }> = ({ value, onChange }) => {
   const { activities } = useActivityHistory();
   const thisYear = new Date().getFullYear();
   const years = useMemo(() => {
