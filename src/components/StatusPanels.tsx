@@ -7,6 +7,10 @@ import { ChevronRight, Clock, Flame, Heart, Zap } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { useActivityHistory } from '../hooks/useActivityHistory';
+import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
+import { powerCurveIdFor } from '../services/records';
+import { isRide } from '../utils/rideRecords';
 import { formatDateShort } from '../utils/formatters';
 import {
   HRV_COLORS,
@@ -337,8 +341,41 @@ export const HrvStatusBlock: React.FC<{ full?: boolean; compact?: boolean; onOpe
 // Power levels radar
 // ---------------------------------------------------------------------------
 
-type CurveKey = 'recent' | 'season';
-const CURVE_COLORS: Record<CurveKey, string> = { recent: '#FC5200', season: '#A855F7' };
+type CurveKey = 'recent' | 'season' | 'year';
+const CURVE_COLORS: Record<CurveKey, string> = { recent: '#FC5200', season: '#A855F7', year: '#38BDF8' };
+
+/** Years with rides, this one included, newest first, to pick one on the radar (Fitness only). */
+const YearSelect: React.FC<{ value: number | null; onChange: (year: number | null) => void }> = ({ value, onChange }) => {
+  const { activities } = useActivityHistory();
+  const thisYear = new Date().getFullYear();
+  const years = useMemo(() => {
+    const found = new Set<number>();
+    for (const act of activities) {
+      const y = Number(act.start_date_local?.slice(0, 4));
+      if (isRide(act.type) && y > 1990 && y <= thisYear) found.add(y);
+    }
+    return [...found].sort((a, b) => b - a);
+  }, [activities, thisYear]);
+  if (years.length === 0) return null;
+  return (
+    <select
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={t('Other years')}
+      className={`rounded-full border bg-v-panel px-2.5 py-1 text-[10px] font-bold outline-none cursor-pointer ${
+        value !== null ? 'border-[#38BDF8]/60 text-white' : 'border-white/10 text-v-muted hover:text-white'
+      }`}
+    >
+      <option value="">{t('Other years')}</option>
+      {years.map((y) => (
+        <option key={y} value={y}>
+          {y}
+        </option>
+      ))}
+    </select>
+  );
+};
 
 export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onOpen?: () => void }> = ({
   full = false,
@@ -346,16 +383,22 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
   onOpen,
 }) => {
   const { powerCurve, athlete } = useApp();
-  const [shown, setShown] = useState<CurveKey>('recent');
+  // 'recent', 'season' or a year (Fitness only). Fitness opens on the season, Today on the last 42 days.
+  const [shown, setShown] = useState<'recent' | 'season' | number>(full ? 'season' : 'recent');
   const raw = athlete?.sex;
   const sex = raw === 'M' || raw === 'F' ? raw : null;
+  const shownYear = typeof shown === 'number' ? shown : null;
+  const yearCurve = usePowerCurveFor(shownYear !== null ? powerCurveIdFor(shownYear) : null);
+  const yearPoints = useMemo(() => powerLevels(yearCurve.series?.samples, sex), [yearCurve.series, sex]);
 
   const recent = useMemo(() => powerLevels(powerCurve.recent?.samples, sex), [powerCurve.recent, sex]);
   const season = useMemo(() => powerLevels(powerCurve.season?.samples, sex), [powerCurve.season, sex]);
   const hasRecent = recent.some((p) => p.watts !== null);
   const hasSeason = season.some((p) => p.watts !== null);
-  const active = shown === 'recent' ? (hasRecent ? 'recent' : 'season') : hasSeason ? 'season' : 'recent';
-  const points = active === 'recent' ? recent : season;
+  const active: CurveKey =
+    shownYear !== null ? 'year' : shown === 'recent' ? (hasRecent ? 'recent' : 'season') : hasSeason ? 'season' : 'recent';
+  const points = active === 'year' ? yearPoints : active === 'recent' ? recent : season;
+  const yearWaiting = active === 'year' && (yearCurve.loading || !yearPoints.some((p) => p.watts !== null));
   const scored = points.some((p) => p.score !== null);
   const groups = useMemo(() => powerGroups(points), [points]);
 
@@ -366,13 +409,15 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
         watts: p.watts,
         recent: recent[i].score ?? 0,
         season: season[i].score ?? 0,
+        year: yearPoints[i]?.score ?? 0,
       })),
-    [points, recent, season]
+    [points, recent, season, yearPoints]
   );
 
   const toggle = (
-    <div className="flex rounded-full bg-white/5 p-0.5 text-[10px] font-bold" onClick={(e) => e.stopPropagation()}>
-      {(['recent', 'season'] as CurveKey[]).map((k) => (
+    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+    <div className="flex rounded-full bg-white/5 p-0.5 text-[10px] font-bold">
+      {(['recent', 'season'] as const).map((k) => (
         <button
           key={k}
           type="button"
@@ -385,6 +430,8 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
           {k === 'recent' ? t('42 days') : t('Season')}
         </button>
       ))}
+    </div>
+    {full && <YearSelect value={shownYear} onChange={(y) => setShown(y ?? 'season')} />}
     </div>
   );
 
@@ -401,7 +448,7 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
 
   // Scaled to the rider's own best score, so a low level still shows its shape;
   // the level bars below keep the absolute reading.
-  const radarTop = Math.min(100, Math.max(10, ...rows.flatMap((r) => [r.recent, r.season])) * 1.15);
+  const radarTop = Math.min(100, Math.max(10, ...rows.flatMap((r) => [r.recent, r.season, r.year])) * 1.15);
 
   const size = full ? 400 : compact ? 190 : 300;
   const AxisTick = (props: { x?: number | string; y?: number | string; cx?: number; cy?: number; payload?: { value: string; index?: number }; index?: number }) => {
@@ -431,14 +478,22 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
     <Clickable onOpen={onOpen}>
       <BlockHeader icon={<Zap />} title={t('Power levels')} color="#FC5200" onOpen={onOpen} extra={toggle} />
 
-      {scored ? (
+      {yearWaiting ? (
+        <p className="text-xs text-v-muted leading-relaxed mb-4" style={{ minHeight: size / 2 }}>
+          {yearCurve.loading
+            ? t('Loading the {year} power curve...', { year: shownYear ?? '' })
+            : yearCurve.failed
+            ? t('Could not load the {year} power curve.', { year: shownYear ?? '' })
+            : t('No power data in {year}.', { year: shownYear ?? '' })}
+        </p>
+      ) : scored ? (
         <div className="mx-auto" style={{ height: size, maxWidth: size + 120 }}>
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={rows} outerRadius={full ? '70%' : compact ? '52%' : '66%'} startAngle={90} endAngle={-270}>
               <PolarGrid stroke="rgb(var(--c-line-2))" strokeOpacity={0.6} />
               <PolarAngleAxis dataKey="name" tick={AxisTick} />
               <PolarRadiusAxis domain={[0, radarTop]} tick={false} axisLine={false} tickCount={5} />
-              {hasSeason && active === 'recent' && (
+              {hasSeason && active !== 'season' && (
                 <Radar dataKey="season" stroke={CURVE_COLORS.season} strokeOpacity={0.6} strokeDasharray="4 3" fill="none" isAnimationActive={false} />
               )}
               <Radar
@@ -458,7 +513,7 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
         </p>
       )}
 
-      {scored && (
+      {scored && !yearWaiting && (
         <div className={`grid gap-3 mt-2 ${full ? 'sm:grid-cols-3' : ''}`}>
           {groups.map((g) => (
             <div key={g.key} className="min-w-0">
@@ -483,11 +538,11 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
         </div>
       )}
 
-      {scored && hasSeason && active === 'recent' && (
+      {scored && !yearWaiting && hasSeason && active !== 'season' && (
         <div className="flex items-center gap-4 mt-3 text-[10px] text-v-muted">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CURVE_COLORS.recent }} />
-            {t('42 days')}
+            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CURVE_COLORS[active] }} />
+            {active === 'year' ? String(shownYear) : t('42 days')}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 border-t-2 border-dashed" style={{ borderColor: CURVE_COLORS.season }} />

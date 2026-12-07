@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { clearPowerCurveCache } from '../hooks/usePowerCurveFor';
 import { clearPersonalSettings, readAccountBikeWeight } from '../utils/userSettings';
+import { DEFAULT_FTP_PREFS, ftpPrefsRecord, readFtpPrefs, resolveFtp, type FtpPrefs, type ResolvedFtp } from '../utils/ftpSource';
 import { forgetAccountHistory } from '../services/records';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
@@ -117,6 +118,12 @@ interface AppContextType {
   accountBikeWeightKg: number | null | undefined;
   /** Saves the bike + gear weight in the account (signed-in users only). */
   saveBikeWeight: (kg: number) => void;
+  /** Where the FTP comes from, as chosen in the profile. `athlete.ftp` is already the resolved value. */
+  ftpPrefs: FtpPrefs;
+  /** The FTP in use, the imported one and Veloberg's estimate. */
+  ftpInfo: ResolvedFtp;
+  /** Saves the FTP choice (in the account, or on this device without one). */
+  saveFtpPrefs: (prefs: FtpPrefs) => void;
   // Legacy / non-Supabase auth
   login: (apiKey: string, athleteId?: string) => Promise<void>;
   loginDemo: () => Promise<void>;
@@ -154,6 +161,9 @@ const AUTH_APP_LINK = 'com.velopulse.app://auth-callback';
 const STRAVA_APP_NONCE_KEY = 'velopulse_strava_oauth_nonce';
 /** Window event carrying a Strava OAuth result (the same values as the web `?strava=` flag). */
 export const STRAVA_STATUS_EVENT = 'velopulse:strava-status';
+
+/** FTP choice of the athlete signed in without an account (`{ owner, ftp_source, manual_ftp }`). */
+const FTP_PREFS_KEY = 'velopulse_ftp_prefs';
 
 const STORAGE_KEYS = {
   AUTH: 'intervals_pulse_auth',
@@ -240,6 +250,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [error, setError] = useState<string | null>(null);
   const [useImperial, setUseImperial] = useState<boolean>(false);
   const [accountBikeWeightKg, setAccountBikeWeightKg] = useState<number | null | undefined>(undefined);
+  const [ftpPrefs, setFtpPrefs] = useState<FtpPrefs>(DEFAULT_FTP_PREFS);
   /** The account's rider settings as last loaded or saved: a save merges into it. */
   const riderSettingsRef = useRef<Record<string, unknown>>({});
   // The user whose data is loaded (or loading). Supabase reports the same session
@@ -266,6 +277,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       riderSettingsRef.current =
         riderSettings && typeof riderSettings === 'object' && !Array.isArray(riderSettings) ? { ...riderSettings } : {};
       setAccountBikeWeightKg(readAccountBikeWeight(riderSettingsRef.current));
+      setFtpPrefs(readFtpPrefs(riderSettingsRef.current));
     }
 
     const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
@@ -377,6 +389,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           clearPersonalSettings();
           riderSettingsRef.current = {};
           setAccountBikeWeightKg(undefined);
+          setFtpPrefs(DEFAULT_FTP_PREFS);
           setLocalDataOwner(null);
           setAuthUser(null);
           setProviderConnections([]);
@@ -787,6 +800,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearPersonalSettings();
     riderSettingsRef.current = {};
     setAccountBikeWeightKg(undefined);
+    setFtpPrefs(DEFAULT_FTP_PREFS);
+    localStorage.removeItem(FTP_PREFS_KEY);
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
@@ -877,6 +892,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     riderSettingsRef.current = next;
     setAccountBikeWeightKg(kg);
     saveRiderSettings(authUser.id, next).catch((err) => console.warn('Failed saving the bike weight:', err?.message));
+  };
+
+  const saveFtpPrefs = (prefs: FtpPrefs) => {
+    setFtpPrefs(prefs);
+    if (isSupabaseMode && authUser) {
+      const next = { ...riderSettingsRef.current, ...ftpPrefsRecord(prefs) };
+      riderSettingsRef.current = next;
+      saveRiderSettings(authUser.id, next).catch((err) => console.warn('Failed saving the FTP choice:', err?.message));
+      return;
+    }
+    if (credentials && !credentials.isDemo) {
+      localStorage.setItem(FTP_PREFS_KEY, JSON.stringify({ owner: credentials.athleteId, ...ftpPrefsRecord(prefs) }));
+    }
   };
 
   const clearError = () => setError(null);
@@ -1021,6 +1049,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshData,
     toggleUnits,
     saveBikeWeight,
+    saveFtpPrefs,
     clearError,
   });
   actionsRef.current = {
@@ -1043,6 +1072,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshData,
     toggleUnits,
     saveBikeWeight,
+    saveFtpPrefs,
     clearError,
   };
 
@@ -1070,9 +1100,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       refreshData: () => actionsRef.current.refreshData(),
       toggleUnits: () => actionsRef.current.toggleUnits(),
       saveBikeWeight: (kg: number) => actionsRef.current.saveBikeWeight(kg),
+      saveFtpPrefs: (prefs: FtpPrefs) => actionsRef.current.saveFtpPrefs(prefs),
       clearError: () => actionsRef.current.clearError(),
     }),
     []
+  );
+
+  // Signed in without an account: the FTP choice kept on this device for this athlete.
+  const deviceFtpOwner = !isSupabaseMode && credentials && !credentials.isDemo ? credentials.athleteId : null;
+  useEffect(() => {
+    if (isSupabaseMode) return;
+    if (!deviceFtpOwner) {
+      setFtpPrefs(DEFAULT_FTP_PREFS);
+      return;
+    }
+    let stored: unknown = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(FTP_PREFS_KEY) ?? 'null');
+    } catch {
+      stored = null;
+    }
+    const owner = stored && typeof stored === 'object' ? (stored as Record<string, unknown>).owner : null;
+    setFtpPrefs(owner === deviceFtpOwner ? readFtpPrefs(stored) : DEFAULT_FTP_PREFS);
+  }, [isSupabaseMode, deviceFtpOwner]);
+
+  // The FTP of the chosen source replaces the imported one everywhere `athlete.ftp` is read.
+  const ftpInfo = useMemo(() => resolveFtp(ftpPrefs, athlete?.ftp, powerCurve), [ftpPrefs, athlete?.ftp, powerCurve]);
+  const athleteWithFtp = useMemo(
+    () => (athlete && ftpInfo.watts !== null && ftpInfo.watts !== athlete.ftp ? { ...athlete, ftp: ftpInfo.watts } : athlete),
+    [athlete, ftpInfo.watts]
   );
 
   const hasOlder = Boolean(authUser) && hasOlderActivities;
@@ -1082,7 +1138,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authUser,
       providerConnections,
       credentials,
-      athlete,
+      athlete: athleteWithFtp,
       wellness,
       activities,
       hasOlderActivities: hasOlder,
@@ -1099,6 +1155,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       error,
       useImperial,
       accountBikeWeightKg,
+      ftpPrefs,
+      ftpInfo,
       ...stableActions,
     }),
     [
@@ -1106,7 +1164,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       authUser,
       providerConnections,
       credentials,
-      athlete,
+      athleteWithFtp,
       wellness,
       activities,
       hasOlder,
@@ -1123,6 +1181,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       error,
       useImperial,
       accountBikeWeightKg,
+      ftpPrefs,
+      ftpInfo,
       stableActions,
     ]
   );

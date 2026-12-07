@@ -140,7 +140,10 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const phoneLayout = useIsMobile();
   // The phone keeps only the data cockpit for a quick ride on the trainer.
   const roadAvailable = !phoneLayout;
-  const { powerCurve, credentials, saveLocalSession, authUser } = useApp();
+  const { powerCurve, credentials, saveLocalSession, authUser, ftpInfo } = useApp();
+  // The athlete's real FTP (imported, typed or estimated). null when there is none yet: the
+  // trainer targets still use the settings value, but a ride is never saved with that default.
+  const knownFtp = ftpInfo.watts;
   // The Simulate button is only for the admin account, to try worlds without a trainer.
   const canSimulate = authUser?.id === ADMIN_USER_ID;
 
@@ -682,11 +685,12 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           }
         : null;
 
+    // Without a real FTP there is no intensity or TSS: the default 250 W would invent them.
     const intensityFactor =
-      settings.ftp > 0 ? Number((normalizedPower / settings.ftp).toFixed(2)) : 0;
+      knownFtp !== null && knownFtp > 0 ? Number((normalizedPower / knownFtp).toFixed(2)) : 0;
     const trainingStressScore =
-      settings.ftp > 0 && totalTimerTime > 0
-        ? Math.round((totalTimerTime * normalizedPower * intensityFactor) / (settings.ftp * 36))
+      knownFtp !== null && knownFtp > 0 && totalTimerTime > 0
+        ? Math.round((totalTimerTime * normalizedPower * intensityFactor) / (knownFtp * 36))
         : 0;
 
     return {
@@ -735,7 +739,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     // Demo mode and Virtual Simulator rides are intentionally excluded.
     let saved: CyclingActivity | null = null;
     if (!credentials?.isDemo && !devicesState.isSimulated && summary.totalTimerTimeSeconds >= 5) {
-      saved = saveLocalSession(summary, currentWorkout?.title, settings.ftp);
+      saved = saveLocalSession(summary, currentWorkout?.title, knownFtp ?? undefined);
     }
     setSavedActivity(saved);
     isSummaryModalOpenRef.current = true;

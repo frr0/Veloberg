@@ -148,7 +148,9 @@ export async function searchDistanceRecords(
 // Whole history: the app loads only the last six months of activities
 // ---------------------------------------------------------------------------
 
-const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v3');
+const HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v4');
+/** The history saved before it kept the FTP of each ride: dropped, so it does not fill the storage. */
+const OLD_HISTORY_KEY = () => scopedStorageKey('velopulse_activity_history_v3');
 const HISTORY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 /** What the history keeps of every activity: enough for records, volume, zones and efficiency. */
@@ -162,6 +164,7 @@ const HISTORY_FIELDS = [
   'moving_time',
   'trainer',
   'icu_training_load',
+  'icu_ftp',
   'average_watts',
   'weighted_average_watts',
   'average_heartrate',
@@ -231,6 +234,11 @@ export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchCont
     }
   }
   let history: Activity[] = [];
+  try {
+    localStorage.removeItem(OLD_HISTORY_KEY());
+  } catch {
+    // storage unavailable
+  }
   const apiKey = ctx.credentials?.apiKey;
   if (apiKey && !ctx.credentials?.isDemo) {
     const owner = `${HISTORY_KEY()}|${apiKey}|${ctx.credentials?.athleteId ?? ''}`;
