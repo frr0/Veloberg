@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle, ArrowUpRight } from 'lucide-react';
+import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle, ArrowUpRight, Trash2 } from 'lucide-react';
 import { SessionSummary } from '../types';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
 import { uploadActivityFitToStrava } from '../services/supabase/database';
@@ -25,6 +25,11 @@ interface SessionSummaryModalProps {
   summary: SessionSummary | null;
   workoutTitle?: string;
   onViewActivity?: () => void;
+  /** Whether the session is kept in Veloberg: saved, not saved on its own, deleted, or never saved (demo, simulator). */
+  saveState?: 'saved' | 'skipped' | 'deleted' | 'none';
+  skippedReason?: 'short' | 'no-power' | null;
+  onSaveAnyway?: () => void;
+  onDeleteSaved?: () => Promise<void>;
 }
 
 export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
@@ -33,7 +38,16 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   summary,
   workoutTitle,
   onViewActivity,
+  saveState = 'none',
+  skippedReason = null,
+  onSaveAnyway,
+  onDeleteSaved,
 }) => {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // A session not kept in Veloberg is not sent anywhere on its own either.
+  const allowAutoUpload = saveState === 'saved' || saveState === 'none';
   const { credentials, activities, providerConnections, connectStrava, refreshData } = useApp();
   const canUploadIntervals = Boolean(credentials && !credentials.isDemo && credentials.apiKey);
   const stravaConn = !credentials?.isDemo
@@ -184,6 +198,9 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       setUploadError(null);
       setStravaUploadState('idle');
       setStravaUploadError(null);
+      setConfirmDelete(false);
+      setDeleting(false);
+      setDeleteError(null);
       void import('canvas-confetti')
         .then(({ default: confetti }) => {
           confetti({
@@ -205,6 +222,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       isOpen &&
       summary &&
       summary.totalTimerTimeSeconds >= MIN_AUTO_UPLOAD_SECONDS &&
+      allowAutoUpload &&
       autoUpload &&
       canUploadIntervals &&
       autoUploadedSummaryRef.current !== summary
@@ -212,7 +230,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       autoUploadedSummaryRef.current = summary;
       handleUploadIntervals();
     }
-  }, [isOpen, summary, autoUpload, canUploadIntervals]);
+  }, [isOpen, summary, autoUpload, canUploadIntervals, allowAutoUpload]);
 
   // Trigger automatic upload to Strava if enabled by the user (only for rides >= 60s)
   useEffect(() => {
@@ -220,6 +238,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       isOpen &&
       summary &&
       summary.totalTimerTimeSeconds >= MIN_AUTO_UPLOAD_SECONDS &&
+      allowAutoUpload &&
       autoUploadStrava &&
       canUploadStrava &&
       hasStravaWriteScope &&
@@ -228,7 +247,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       autoUploadedStravaSummaryRef.current = summary;
       handleUploadStrava();
     }
-  }, [isOpen, summary, autoUploadStrava, canUploadStrava, hasStravaWriteScope]);
+  }, [isOpen, summary, autoUploadStrava, canUploadStrava, hasStravaWriteScope, allowAutoUpload]);
 
   const powerPoints = useMemo(() => {
     if (!summary?.samples || summary.samples.length < 2) return '';
@@ -418,6 +437,76 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
 
         {/* Footer Actions */}
         <div className="pt-4 border-t border-slate-800 space-y-3">
+          {/* Kept in Veloberg or not: save a skipped session anyway, or delete a saved one. */}
+          {saveState === 'skipped' && (
+            <div className="p-3 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border bg-amber-500/10 border-amber-500/30 text-amber-200">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  {skippedReason === 'no-power'
+                    ? t('Not saved: almost no power was recorded (average below 20 W).')
+                    : t('Not saved: the session lasted less than a minute.')}
+                </span>
+              </div>
+              {onSaveAnyway && (
+                <button
+                  onClick={onSaveAnyway}
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-bold text-[11px] transition-colors"
+                >
+                  {t('Save anyway')}
+                </button>
+              )}
+            </div>
+          )}
+          {saveState === 'deleted' && (
+            <div className="p-3 rounded-xl text-xs flex items-center gap-2 border bg-white/[0.03] border-white/10 text-slate-300">
+              <Trash2 className="w-4 h-4 shrink-0" />
+              <span>{t('Ride deleted from Veloberg. Copies already uploaded to Intervals.icu or Strava stay there.')}</span>
+            </div>
+          )}
+          {saveState === 'saved' && onDeleteSaved && (
+            <div className="flex flex-wrap items-center justify-end gap-2 text-xs">
+              {deleteError && <span className="text-rose-300 mr-auto">{deleteError}</span>}
+              {confirmDelete ? (
+                <>
+                  <span className="text-slate-300">{t('Delete this ride from Veloberg?')}</span>
+                  <button
+                    onClick={async () => {
+                      setDeleting(true);
+                      setDeleteError(null);
+                      try {
+                        await onDeleteSaved();
+                        setConfirmDelete(false);
+                      } catch {
+                        setDeleteError(t('Could not delete the ride. Try again.'));
+                      } finally {
+                        setDeleting(false);
+                      }
+                    }}
+                    disabled={deleting}
+                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold transition-colors disabled:opacity-50"
+                  >
+                    {deleting ? t('Deleting...') : t('Delete')}
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white font-bold transition-colors"
+                  >
+                    {t('Cancel')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-400 hover:text-rose-300 font-bold transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {t('Delete ride')}
+                </button>
+              )}
+            </div>
+          )}
           {/* Virtual GPS Map + Auto-upload option */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">

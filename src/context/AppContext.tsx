@@ -3,6 +3,7 @@ import { clearPowerCurveCache } from '../hooks/usePowerCurveFor';
 import { clearPersonalSettings, readAccountBikeWeight } from '../utils/userSettings';
 import { DEFAULT_FTP_PREFS, ftpPrefsRecord, readFtpPrefs, resolveFtp, type FtpPrefs, type ResolvedFtp } from '../utils/ftpSource';
 import { forgetAccountHistory } from '../services/records';
+import { HIDDEN_ACTIVITIES_FIELD, readHiddenIds, withHidden, withoutHidden } from '../utils/hiddenActivities';
 import { addPlanned, loadDevicePlanned, PlannedDraft, PlannedStore, removePlanned } from '../services/plannedWorkouts';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
@@ -44,6 +45,7 @@ import {
   saveUserUnits,
   saveRiderSettings,
   saveVelobergActivityToDatabase,
+  deleteVelobergActivityFromDatabase,
   syncStravaViaBackend,
   disconnectStravaViaBackend,
   deleteAccountViaBackend,
@@ -55,6 +57,9 @@ import {
 import { DataProvider, ProviderConnection } from '../services/supabase/types';
 import {
   applyLocalLoadToWellness,
+  canDeleteActivity,
+  deleteLocalWorkoutSession,
+  removeLocalLoadFromWellness,
   dedupeActivities,
   loadLocalActivityStreams,
   mergeWithLocalActivities,
@@ -143,6 +148,15 @@ interface AppContextType {
   syncStrava: () => Promise<number>;
   importGarminFit: (file: File) => Promise<Activity>;
   saveLocalSession: (summary: SessionSummary, workoutTitle?: string, ftp?: number) => Activity | null;
+  /** Deletes a ride recorded in the Ride Studio (device, account, its day's load) or a .FIT import (account). */
+  deleteLocalSession: (activity: Activity) => Promise<void>;
+  /**
+   * Removes any activity from Veloberg: rides it owns are deleted, rides of
+   * Intervals.icu or Strava are hidden for good and stay in those services.
+   */
+  deleteActivity: (activity: Activity) => Promise<void>;
+  /** Ids of the activities removed from Veloberg only. */
+  hiddenActivityIds: ReadonlySet<string>;
   // Common actions
   logout: () => void;
   /** Permanently deletes the account and all its data, then signs out. */
@@ -164,6 +178,8 @@ export const STRAVA_STATUS_EVENT = 'velopulse:strava-status';
 
 /** FTP choice of the athlete signed in without an account (`{ owner, ftp_source, manual_ftp }`). */
 const FTP_PREFS_KEY = 'velopulse_ftp_prefs';
+/** Activities removed from Veloberg only, for an athlete signed in without an account. */
+const HIDDEN_ACTIVITIES_KEY = 'velopulse_hidden_activities';
 
 const STORAGE_KEYS = {
   AUTH: 'intervals_pulse_auth',
@@ -251,6 +267,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [useImperial, setUseImperial] = useState<boolean>(false);
   const [accountBikeWeightKg, setAccountBikeWeightKg] = useState<number | null | undefined>(undefined);
   const [ftpPrefs, setFtpPrefs] = useState<FtpPrefs>(DEFAULT_FTP_PREFS);
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   /** The account's rider settings as last loaded or saved: a save merges into it. */
   const riderSettingsRef = useRef<Record<string, unknown>>({});
   // The user whose data is loaded (or loading). Supabase reports the same session
@@ -278,6 +295,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         riderSettings && typeof riderSettings === 'object' && !Array.isArray(riderSettings) ? { ...riderSettings } : {};
       setAccountBikeWeightKg(readAccountBikeWeight(riderSettingsRef.current));
       setFtpPrefs(readFtpPrefs(riderSettingsRef.current));
+      setHiddenIds(readHiddenIds(riderSettingsRef.current));
     }
 
     const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
@@ -802,6 +820,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAccountBikeWeightKg(undefined);
     setFtpPrefs(DEFAULT_FTP_PREFS);
     localStorage.removeItem(FTP_PREFS_KEY);
+    localStorage.removeItem(HIDDEN_ACTIVITIES_KEY);
+    setHiddenIds([]);
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
@@ -967,6 +987,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved;
   };
 
+  const deleteLocalSession = async (activity: Activity): Promise<void> => {
+    const id = String(activity.id);
+    const isFitImport = activity.source === 'garmin';
+
+    // Its load leaves the day it was added to. A .FIT import never added its load
+    // to the wellness series: nothing to take back.
+    const tss = isFitImport ? 0 : activity.icu_training_load ?? 0;
+    const startTime = new Date(activity.start_date_local);
+    let nextWellness: Wellness[] | null = null;
+    let updatedDay: Wellness | null = null;
+    if (tss > 0 && Number.isFinite(startTime.getTime())) {
+      // From the current series (actionsRef keeps this closure fresh), so the day to save is known here.
+      nextWellness = removeLocalLoadFromWellness(wellness, tss, startTime);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const dayId = `${startTime.getFullYear()}-${pad(startTime.getMonth() + 1)}-${pad(startTime.getDate())}`;
+      updatedDay = nextWellness.find((w) => w.id === dayId) ?? null;
+    }
+
+    // The account first: a failure leaves everything as it was, and the stored
+    // history is read again only once the row is gone.
+    if (isSupabaseMode && authUser) {
+      await deleteVelobergActivityFromDatabase(authUser.id, id, updatedDay, isFitImport ? 'garmin' : 'manual');
+      forgetAccountHistory();
+    }
+
+    if (!isFitImport) deleteLocalWorkoutSession(id);
+    setActivities((prev) => {
+      const next = prev.filter((a) => String(a.id) !== id);
+      if (!isSupabaseMode) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ACTIVITIES, JSON.stringify(next));
+        } catch {
+          // ignore quota errors
+        }
+      }
+      return next;
+    });
+    if (nextWellness) {
+      setWellness(nextWellness);
+      if (!isSupabaseMode) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.WELLNESS, JSON.stringify(nextWellness));
+        } catch {
+          // ignore
+        }
+      }
+    }
+  };
+
+  const deleteActivity = async (activity: Activity): Promise<void> => {
+    if (canDeleteActivity(activity)) {
+      await deleteLocalSession(activity);
+      return;
+    }
+    const next = withHidden(hiddenIds, activity);
+    if (isSupabaseMode && authUser) {
+      // Saved before it disappears: a failure leaves the ride in the list.
+      const settings = { ...riderSettingsRef.current, [HIDDEN_ACTIVITIES_FIELD]: next };
+      await saveRiderSettings(authUser.id, settings);
+      riderSettingsRef.current = settings;
+    } else if (credentials && !credentials.isDemo) {
+      localStorage.setItem(HIDDEN_ACTIVITIES_KEY, JSON.stringify({ owner: credentials.athleteId, [HIDDEN_ACTIVITIES_FIELD]: next }));
+    }
+    setHiddenIds(next);
+  };
+
+  const hiddenActivityIds = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  const visibleActivities = useMemo(() => withoutHidden(activities, hiddenActivityIds), [activities, hiddenActivityIds]);
+
   const latestWellness = useMemo(() => {
     if (!wellness || wellness.length === 0) return null;
     const sorted = [...wellness].sort(
@@ -987,7 +1076,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let duration = 0;
     let dist = 0;
 
-    activities.forEach((act) => {
+    visibleActivities.forEach((act) => {
       const actTime = new Date(act.start_date_local).getTime();
       if (actTime >= sevenDaysAgo) {
         load += act.icu_training_load || 0;
@@ -1001,7 +1090,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       weeklyDurationSecs: duration,
       weeklyDistanceMeters: dist,
     };
-  }, [activities]);
+  }, [visibleActivities]);
 
   // Library workouts: in the account's calendar table, or on this device.
   const withAccount = Boolean(isSupabaseMode && authUser && !credentials?.isDemo);
@@ -1044,6 +1133,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncStrava,
     importGarminFit,
     saveLocalSession,
+    deleteLocalSession,
+    deleteActivity,
     logout,
     deleteAccount,
     refreshData,
@@ -1067,6 +1158,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     syncStrava,
     importGarminFit,
     saveLocalSession,
+    deleteLocalSession,
+    deleteActivity,
     logout,
     deleteAccount,
     refreshData,
@@ -1095,6 +1188,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       importGarminFit: (file: File) => actionsRef.current.importGarminFit(file),
       saveLocalSession: (summary: SessionSummary, workoutTitle?: string, ftp?: number) =>
         actionsRef.current.saveLocalSession(summary, workoutTitle, ftp),
+      deleteLocalSession: (activity: Activity) => actionsRef.current.deleteLocalSession(activity),
+      deleteActivity: (activity: Activity) => actionsRef.current.deleteActivity(activity),
       logout: () => actionsRef.current.logout(),
       deleteAccount: () => actionsRef.current.deleteAccount(),
       refreshData: () => actionsRef.current.refreshData(),
@@ -1124,6 +1219,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFtpPrefs(owner === deviceFtpOwner ? readFtpPrefs(stored) : DEFAULT_FTP_PREFS);
   }, [isSupabaseMode, deviceFtpOwner]);
 
+  // Signed in without an account: the activities removed from Veloberg on this device.
+  useEffect(() => {
+    if (isSupabaseMode) return;
+    let stored: unknown = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(HIDDEN_ACTIVITIES_KEY) ?? 'null');
+    } catch {
+      stored = null;
+    }
+    const owner = stored && typeof stored === 'object' ? (stored as Record<string, unknown>).owner : null;
+    setHiddenIds(deviceFtpOwner && owner === deviceFtpOwner ? readHiddenIds(stored) : []);
+  }, [isSupabaseMode, deviceFtpOwner]);
+
   // The FTP of the chosen source replaces the imported one everywhere `athlete.ftp` is read.
   const ftpInfo = useMemo(() => resolveFtp(ftpPrefs, athlete?.ftp, powerCurve), [ftpPrefs, athlete?.ftp, powerCurve]);
   const athleteWithFtp = useMemo(
@@ -1140,7 +1248,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       credentials,
       athlete: athleteWithFtp,
       wellness,
-      activities,
+      activities: visibleActivities,
+      hiddenActivityIds,
       hasOlderActivities: hasOlder,
       events: allEvents,
       powerCurve,
@@ -1166,7 +1275,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       credentials,
       athleteWithFtp,
       wellness,
-      activities,
+      visibleActivities,
+      hiddenActivityIds,
       hasOlder,
       allEvents,
       powerCurve,

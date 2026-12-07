@@ -1,5 +1,6 @@
 import { Activity as ActivityIcon, Bike, ChevronRight, Dumbbell, Footprints, Waves } from 'lucide-react';
 import React from 'react';
+import { ActivityMenu } from './ActivityMenu';
 import { Activity } from '../types/intervals';
 import {
   formatDateRelative,
@@ -13,12 +14,15 @@ interface ActivityCardProps {
   activity: Activity;
   useImperial?: boolean;
   onSelect: (activity: Activity) => void;
+  /** Removes the activity from Veloberg, from its three-dot menu. */
+  onDelete?: (activity: Activity) => Promise<void>;
 }
 
 export const ActivityCard: React.FC<ActivityCardProps> = ({
   activity,
   useImperial = false,
   onSelect,
+  onDelete,
 }) => {
   const typeLower = (activity.type || '').toLowerCase();
   const isRun = typeLower.includes('run');
@@ -68,7 +72,8 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
           </h4>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
+          {onDelete && <ActivityMenu activity={activity} onDelete={onDelete} />}
           <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-v-mint group-hover:translate-x-0.5 transition-all" />
         </div>
       </div>
