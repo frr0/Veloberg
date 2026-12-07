@@ -19,7 +19,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { profileValues } from '../../utils/athleteProfile';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { resolveCalendarWorkout } from '../WorkoutDetailPanel';
 import { MiniWorkoutSparkline } from '../WorkoutSparkline';
 import { focusCalendarWorkout } from '../../utils/calendarFocus';
@@ -65,6 +65,9 @@ const BIOMETRIC_TAB: Record<string, AnalyticsTab> = {
   pressure: 'pressure',
   steps: 'steps',
 };
+
+/** Period of the Today volume block (30 or 7 days), kept on the device. */
+const VOLUME_DAYS_KEY = 'velopulse_volume_days';
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectActivity,
@@ -115,6 +118,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (!todayEvent) return;
     focusCalendarWorkout(todayStr, String(todayEvent.id));
     onNavigateTab('plan');
+  };
+  // The volume block shows the last 30 or the last 7 days; the choice is kept on this device.
+  const [volumeDays, setVolumeDaysState] = useState<30 | 7>(() => {
+    try {
+      return localStorage.getItem(VOLUME_DAYS_KEY) === '7' ? 7 : 30;
+    } catch {
+      return 30;
+    }
+  });
+  const setVolumeDays = (days: 30 | 7) => {
+    setVolumeDaysState(days);
+    try {
+      localStorage.setItem(VOLUME_DAYS_KEY, String(days));
+    } catch {
+      // storage unavailable: kept for this visit only
+    }
   };
   // Volume & training summary of the last 30 days, and of the last 7 days within them
   const summary30d = useMemo(() => {
@@ -361,12 +380,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     </>
   );
 
+  const volume = volumeDays === 30 ? summary30d : summary30d.week;
   const volumeSection = (
     <div>
       <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
         <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
           <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
-            {t('Last 30 Days Volume')}
+            {volumeDays === 30 ? t('Last 30 Days Volume') : t('Last 7 Days Volume')}
           </h4>
           {athlete?.ftp && (
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono whitespace-nowrap">
@@ -374,45 +394,64 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </span>
           )}
         </div>
-        <span className="text-xs text-v-muted font-mono">
-          {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
-          {' · '}
-          {t('{n} in 7d', { n: summary30d.week.count })}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-v-muted font-mono">
+            {volume.count} {volume.count === 1 ? t('session') : t('sessions')}
+          </span>
+          <div role="group" aria-label={t('Period')} className="flex rounded-full bg-white/5 p-0.5 text-[10px] font-bold">
+            {([30, 7] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                aria-pressed={volumeDays === days}
+                onClick={() => setVolumeDays(days)}
+                className={`px-2.5 py-1 rounded-full transition-colors ${
+                  volumeDays === days ? 'bg-white/10 text-white' : 'text-v-muted hover:text-white'
+                }`}
+              >
+                {days === 30 ? t('30d') : t('7d')}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
         <StatRow
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Distance')}
-          value={formatDistance(summary30d.distance, useImperial)}
-          sub={t('7 days: {v}', { v: formatDistance(summary30d.week.distance, useImperial) })}
+          value={formatDistance(volume.distance, useImperial)}
+          sub={volumeDays === 30 ? t('30-day total') : t('7-day total')}
           icon={<Route className="w-4 h-4" />}
           color="#00E5A3"
         />
         <StatRow
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Moving Time')}
-          value={formatDuration(summary30d.duration)}
-          sub={t('7 days: {v}', { v: formatDuration(summary30d.week.duration) })}
+          value={formatDuration(volume.duration)}
+          sub={
+            volumeDays === 30
+              ? `~${formatDuration(Math.round(volume.duration / (30 / 7)))} ${t('/ week')}`
+              : `~${formatDuration(Math.round(volume.duration / 7))} ${t('/ day')}`
+          }
           icon={<Clock className="w-4 h-4" />}
           color="#38BDF8"
         />
         <StatRow
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Elevation Gain')}
-          value={formatElevation(summary30d.elevation, useImperial)}
+          value={formatElevation(volume.elevation, useImperial)}
           valueColor="#6DD58C"
-          sub={t('7 days: {v}', { v: formatElevation(summary30d.week.elevation, useImperial) })}
+          sub={volumeDays === 30 ? t('Climbed in 30d') : t('Climbed in 7d')}
           icon={<Mountain className="w-4 h-4" />}
           color="#6DD58C"
         />
         <StatRow
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Training Load')}
-          value={summary30d.load}
+          value={volume.load}
           valueColor="#FC5200"
-          sub={t('7 days: {v}', { v: summary30d.week.load })}
+          sub={t('Total TSS')}
           icon={<Flame className="w-4 h-4" />}
           color="#FC5200"
         />
