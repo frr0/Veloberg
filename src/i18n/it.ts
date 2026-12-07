@@ -1219,6 +1219,8 @@ export const it: Record<string, string> = {
   "This wk": "Questa sett.",
   "Training status": "Stato di allenamento",
   "Training": "Allenamento",
+  "7 days: {v}": "7 giorni: {v}",
+  "{n} in 7d": "{n} in 7g",
   "FTP by year": "FTP per anno",
   "FTP set": "FTP impostata",
   "Best 20 min": "Migliori 20 min",
