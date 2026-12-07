@@ -129,6 +129,9 @@ interface AppContextType {
   ftpInfo: ResolvedFtp;
   /** Saves the FTP choice (in the account, or on this device without one). */
   saveFtpPrefs: (prefs: FtpPrefs) => void;
+  /** Sex chosen in the profile (picks the power profile table); null to use the connected app's. */
+  riderSex: RiderSex | null;
+  saveRiderSex: (sex: RiderSex | null) => void;
   // Legacy / non-Supabase auth
   login: (apiKey: string, athleteId?: string) => Promise<void>;
   loginDemo: () => Promise<void>;
@@ -180,6 +183,13 @@ export const STRAVA_STATUS_EVENT = 'velopulse:strava-status';
 const FTP_PREFS_KEY = 'velopulse_ftp_prefs';
 /** Activities removed from Veloberg only, for an athlete signed in without an account. */
 const HIDDEN_ACTIVITIES_KEY = 'velopulse_hidden_activities';
+/** Sex chosen in the profile, for an athlete signed in without an account. */
+const RIDER_SEX_KEY = 'velopulse_rider_sex';
+export type RiderSex = 'M' | 'F';
+const readRiderSex = (stored: unknown): RiderSex | null => {
+  const value = stored && typeof stored === 'object' ? (stored as Record<string, unknown>).sex : null;
+  return value === 'M' || value === 'F' ? value : null;
+};
 
 const STORAGE_KEYS = {
   AUTH: 'intervals_pulse_auth',
@@ -268,6 +278,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [accountBikeWeightKg, setAccountBikeWeightKg] = useState<number | null | undefined>(undefined);
   const [ftpPrefs, setFtpPrefs] = useState<FtpPrefs>(DEFAULT_FTP_PREFS);
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+  const [riderSex, setRiderSex] = useState<RiderSex | null>(null);
   /** The account's rider settings as last loaded or saved: a save merges into it. */
   const riderSettingsRef = useRef<Record<string, unknown>>({});
   // The user whose data is loaded (or loading). Supabase reports the same session
@@ -296,6 +307,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setAccountBikeWeightKg(readAccountBikeWeight(riderSettingsRef.current));
       setFtpPrefs(readFtpPrefs(riderSettingsRef.current));
       setHiddenIds(readHiddenIds(riderSettingsRef.current));
+      setRiderSex(readRiderSex(riderSettingsRef.current));
     }
 
     const intervalsConn = bundle.connections.find((c) => c.provider === 'intervals' && c.status === 'connected');
@@ -822,6 +834,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(FTP_PREFS_KEY);
     localStorage.removeItem(HIDDEN_ACTIVITIES_KEY);
     setHiddenIds([]);
+    localStorage.removeItem(RIDER_SEX_KEY);
+    setRiderSex(null);
     setLocalDataOwner(null);
     setAuthUser(null);
     setProviderConnections([]);
@@ -914,7 +928,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveRiderSettings(authUser.id, next).catch((err) => console.warn('Failed saving the bike weight:', err?.message));
   };
 
-  const saveFtpPrefs = (prefs: FtpPrefs) => {
+  const saveFtpPrefs = (choice: FtpPrefs) => {
+    // A choice without a test keeps the saved one.
+    const prefs: FtpPrefs = { ...choice, test: choice.test === undefined ? ftpPrefs.test ?? null : choice.test };
     setFtpPrefs(prefs);
     if (isSupabaseMode && authUser) {
       const next = { ...riderSettingsRef.current, ...ftpPrefsRecord(prefs) };
@@ -924,6 +940,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (credentials && !credentials.isDemo) {
       localStorage.setItem(FTP_PREFS_KEY, JSON.stringify({ owner: credentials.athleteId, ...ftpPrefsRecord(prefs) }));
+    }
+  };
+
+  const saveRiderSex = (sex: RiderSex | null) => {
+    setRiderSex(sex);
+    if (isSupabaseMode && authUser) {
+      const next: Record<string, unknown> = { ...riderSettingsRef.current };
+      if (sex) next.sex = sex;
+      else delete next.sex;
+      riderSettingsRef.current = next;
+      saveRiderSettings(authUser.id, next).catch((err) => console.warn('Failed saving the sex:', err?.message));
+      return;
+    }
+    if (credentials && !credentials.isDemo) {
+      localStorage.setItem(RIDER_SEX_KEY, JSON.stringify({ owner: credentials.athleteId, sex }));
     }
   };
 
@@ -1141,6 +1172,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleUnits,
     saveBikeWeight,
     saveFtpPrefs,
+    saveRiderSex,
     clearError,
   });
   actionsRef.current = {
@@ -1166,6 +1198,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleUnits,
     saveBikeWeight,
     saveFtpPrefs,
+    saveRiderSex,
     clearError,
   };
 
@@ -1196,6 +1229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       toggleUnits: () => actionsRef.current.toggleUnits(),
       saveBikeWeight: (kg: number) => actionsRef.current.saveBikeWeight(kg),
       saveFtpPrefs: (prefs: FtpPrefs) => actionsRef.current.saveFtpPrefs(prefs),
+      saveRiderSex: (sex: RiderSex | null) => actionsRef.current.saveRiderSex(sex),
       clearError: () => actionsRef.current.clearError(),
     }),
     []
@@ -1230,14 +1264,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const owner = stored && typeof stored === 'object' ? (stored as Record<string, unknown>).owner : null;
     setHiddenIds(deviceFtpOwner && owner === deviceFtpOwner ? readHiddenIds(stored) : []);
+    let storedSex: unknown = null;
+    try {
+      storedSex = JSON.parse(localStorage.getItem(RIDER_SEX_KEY) ?? 'null');
+    } catch {
+      storedSex = null;
+    }
+    const sexOwner = storedSex && typeof storedSex === 'object' ? (storedSex as Record<string, unknown>).owner : null;
+    setRiderSex(deviceFtpOwner && sexOwner === deviceFtpOwner ? readRiderSex(storedSex) : null);
   }, [isSupabaseMode, deviceFtpOwner]);
 
   // The FTP of the chosen source replaces the imported one everywhere `athlete.ftp` is read.
-  const ftpInfo = useMemo(() => resolveFtp(ftpPrefs, athlete?.ftp, powerCurve), [ftpPrefs, athlete?.ftp, powerCurve]);
-  const athleteWithFtp = useMemo(
-    () => (athlete && ftpInfo.watts !== null && ftpInfo.watts !== athlete.ftp ? { ...athlete, ftp: ftpInfo.watts } : athlete),
-    [athlete, ftpInfo.watts]
+  // The day of an activity, to tell whether the best 20 minutes came after the last FTP test.
+  const activityDate = useMemo(() => {
+    const days = new Map<string, string>();
+    for (const act of activities) {
+      days.set(String(act.id), act.start_date_local);
+      for (const r of act.records ?? []) days.set(String(r.id), act.start_date_local);
+    }
+    return (id: string) => days.get(String(id)) ?? null;
+  }, [activities]);
+  const ftpInfo = useMemo(
+    () => resolveFtp(ftpPrefs, athlete?.ftp, powerCurve, activityDate),
+    [ftpPrefs, athlete?.ftp, powerCurve, activityDate]
   );
+  // The same for the sex chosen in the profile.
+  const athleteWithFtp = useMemo(() => {
+    if (!athlete) return athlete;
+    const ftp = ftpInfo.watts !== null ? ftpInfo.watts : athlete.ftp;
+    const sex = riderSex ?? athlete.sex;
+    return ftp !== athlete.ftp || sex !== athlete.sex ? { ...athlete, ftp, sex } : athlete;
+  }, [athlete, ftpInfo.watts, riderSex]);
 
   const hasOlder = Boolean(authUser) && hasOlderActivities;
   const contextValue = useMemo<AppContextType>(
@@ -1266,6 +1323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accountBikeWeightKg,
       ftpPrefs,
       ftpInfo,
+      riderSex,
       ...stableActions,
     }),
     [
@@ -1293,6 +1351,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       accountBikeWeightKg,
       ftpPrefs,
       ftpInfo,
+      riderSex,
       stableActions,
     ]
   );

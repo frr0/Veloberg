@@ -16,7 +16,9 @@ type Step =
   | ['s', number, number]
   | ['i', number, number, number, number, number]
   | ['c', number, number, number]
-  | ['m', number];
+  | ['m', number]
+  /** Free effort: the trainer leaves the power to the rider. The number is the expected share of FTP (guide and load). */
+  | ['f', number, number];
 
 export interface LibraryWorkout {
   id: string;
@@ -318,10 +320,10 @@ export const LIBRARY_WORKOUTS: LibraryWorkout[] = [
     name: '20-Minute FTP Test',
     category: 'Test',
     description: {
-      en: 'Warm-up, a 5-minute hard effort, then 20 minutes as hard as you can hold. FTP is about 95% of the 20-minute average.',
-      it: 'Riscaldamento, 5 minuti forti, poi 20 minuti al massimo che riesci a tenere. La FTP è circa il 95% della media dei 20 minuti.',
+      en: 'Warm-up, a 5-minute hard effort, then 20 minutes as hard as you can hold. In the 20 minutes the trainer does not hold a power: you set the pace with your gears. FTP is about 95% of the 20-minute average.',
+      it: 'Riscaldamento, 5 minuti forti, poi 20 minuti al massimo che riesci a tenere. Nei 20 minuti il rullo non impone una potenza: il ritmo lo decidi tu con i rapporti. La FTP è circa il 95% della media dei 20 minuti.',
     },
-    steps: [...WU15, ['s', min(5), 1.1], ['s', min(10), 0.5], ['s', min(20), 1.0], CD10],
+    steps: [...WU15, ['s', min(5), 1.1], ['s', min(10), 0.5], ['f', min(20), 1.0], CD10],
   },
 ];
 
@@ -430,6 +432,8 @@ export function workoutToZwo(workout: LibraryWorkout): string {
           return `    <Cooldown Duration="${step[1]}" PowerLow="${fmt(step[2])}" PowerHigh="${fmt(step[3])}"/>`;
         case 'm':
           return `    <MaxEffort Duration="${step[1]}"/>`;
+        case 'f':
+          return `    <FreeRide Duration="${step[1]}" Power="${fmt(step[2])}"/>`;
       }
     })
     .join('\n');

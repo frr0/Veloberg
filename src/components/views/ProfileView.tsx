@@ -43,6 +43,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     isRefreshing,
     logout,
     ftpInfo,
+    riderSex,
+    saveRiderSex,
   } = useApp();
 
   const isDemo = credentials?.isDemo;
@@ -140,6 +142,39 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Sex: picks Coggan's table for the power levels. */}
+        {!isDemo && (
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Sex')}</span>
+            <div className="flex rounded-full bg-white/5 p-0.5 text-[11px] font-bold">
+              {([
+                ['M', t('Male')],
+                ['F', t('Female')],
+                [null, t('Not set')],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => saveRiderSex(value)}
+                  aria-pressed={riderSex === value}
+                  className={`px-3 py-1 rounded-full transition-colors ${
+                    riderSex === value ? 'bg-white/10 text-white' : 'text-v-muted hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-slate-500 basis-full sm:basis-auto">
+              {riderSex === null && (athlete?.sex === 'M' || athlete?.sex === 'F')
+                ? t('From your connected app: {sex}.', { sex: athlete.sex === 'M' ? t('Male') : t('Female') })
+                : riderSex === null
+                ? t('Without it, the power levels use the average of the tables for men and women.')
+                : t('Picks the table of the power levels.')}
+            </span>
+          </div>
+        )}
       </section>
 
       <FtpSourceCard />

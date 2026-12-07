@@ -36,6 +36,7 @@ export function estimateLoad(workout: LibraryWorkout): number {
       add(step[1] * step[2], step[3]);
       add(step[1] * step[4], step[5]);
     } else if (step[0] === 'm') add(step[1], 1.5);
+    else if (step[0] === 'f') add(step[1], step[2]);
   }
   if (secs === 0) return 0;
   const intensity = (sum4 / secs) ** 0.25;

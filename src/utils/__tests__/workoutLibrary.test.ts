@@ -13,7 +13,7 @@ describe('workout library', () => {
       expect(secs, workout.id).toBeGreaterThanOrEqual(25 * 60);
       expect(secs, workout.id).toBeLessThanOrEqual(2.5 * 3600);
       const zwo = workoutToZwo(workout);
-      const elements = zwo.match(/<(Warmup|SteadyState|IntervalsT|Cooldown|MaxEffort) /g) ?? [];
+      const elements = zwo.match(/<(Warmup|SteadyState|IntervalsT|Cooldown|MaxEffort|FreeRide) /g) ?? [];
       expect(elements.length, workout.id).toBe(workout.steps.length);
       expect(zwo, workout.id).not.toMatch(/undefined|NaN/);
     }

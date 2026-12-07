@@ -17,6 +17,7 @@ import {
   hrvStatus,
   LEVEL_NAMES,
   powerGroups,
+  thresholdLevel,
   powerLevels,
   recoveryHours,
   shortDuration,
@@ -400,7 +401,11 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
   const points = active === 'year' ? yearPoints : active === 'recent' ? recent : season;
   const yearWaiting = active === 'year' && (yearCurve.loading || !yearPoints.some((p) => p.watts !== null));
   const scored = points.some((p) => p.score !== null);
-  const groups = useMemo(() => powerGroups(points), [points]);
+  // The threshold of the curve shown: 95% of its own best 20 minutes.
+  const activeSamples =
+    active === 'year' ? yearCurve.series?.samples : active === 'recent' ? powerCurve.recent?.samples : powerCurve.season?.samples;
+  const threshold = useMemo(() => thresholdLevel(activeSamples, sex), [activeSamples, sex]);
+  const groups = useMemo(() => powerGroups(points, threshold), [points, threshold]);
 
   const rows = useMemo(
     () =>
@@ -536,6 +541,14 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
             </div>
           ))}
         </div>
+      )}
+
+      {scored && !yearWaiting && !compact && threshold && (
+        <p className="text-[10px] text-v-muted leading-relaxed mt-3">
+          {t('Threshold: 95% of the best 20 minutes ({watts} W), the FTP of this curve, against the FTP column of the table.', {
+            watts: threshold.watts,
+          })}
+        </p>
       )}
 
       {scored && !yearWaiting && hasSeason && active !== 'season' && (

@@ -561,19 +561,56 @@ export function powerLevels(samples: PowerCurveSample[] | undefined, sex: 'M' | 
   });
 }
 
+/** Duration of the effort the threshold is read from, and the share of it taken as FTP. */
+const THRESHOLD_TEST_SECS = 1200;
+const THRESHOLD_TEST_FACTOR = 0.95;
+
+export interface ThresholdReading {
+  /** 95% of the best 20 minutes of the curve, in watts. */
+  watts: number;
+  wkg: number | null;
+  score: number | null;
+}
+
+/**
+ * The threshold of a curve as Coggan's profile reads it: its column is the
+ * FTP, and the FTP of a curve is 95% of its best 20 minutes. The 30-minute to
+ * 1-hour bests are rarely all-out, so they would set it too low. null when the
+ * curve stops before 20 minutes.
+ */
+export function thresholdLevel(samples: PowerCurveSample[] | undefined, sex: 'M' | 'F' | null): ThresholdReading | null {
+  if (!samples || samples.length === 0 || samples[samples.length - 1].secs < THRESHOLD_TEST_SECS) return null;
+  const reading = powerAtSecs(samples, THRESHOLD_TEST_SECS);
+  if (!reading || reading.watts <= 0) return null;
+  const wkg = reading.wkg !== null ? reading.wkg * THRESHOLD_TEST_FACTOR : null;
+  return {
+    watts: Math.round(reading.watts * THRESHOLD_TEST_FACTOR),
+    wkg,
+    score: wkg !== null ? Math.round(levelScore(wkg, 3600, sex)) : null,
+  };
+}
+
 export const POWER_GROUPS = [
   { key: 'sprint', label: 'Sprint', secs: [15, 30, 60], color: '#38BDF8' },
   { key: 'vo2', label: 'VO2 max', secs: [120, 180, 300, 600], color: '#00E5A3' },
   { key: 'threshold', label: 'Threshold', secs: [900, 1200, 1800, 2700, 3600], color: '#FC5200' },
 ] as const;
 
-/** Average score of each group of durations, with its level name. */
-export function powerGroups(points: PowerLevelPoint[]) {
+/**
+ * Average score of each group of durations, with its level name. With a
+ * threshold reading, the threshold group is that reading (see thresholdLevel).
+ */
+export function powerGroups(points: PowerLevelPoint[], threshold?: ThresholdReading | null) {
   return POWER_GROUPS.map((group) => {
     const scores = points
       .filter((p) => (group.secs as readonly number[]).includes(p.secs) && p.score !== null)
       .map((p) => p.score as number);
-    const score = scores.length ? Math.round(mean(scores)) : null;
+    const score =
+      group.key === 'threshold' && threshold && threshold.score !== null
+        ? threshold.score
+        : scores.length
+        ? Math.round(mean(scores))
+        : null;
     return { ...group, score, level: score !== null ? levelName(score) : null };
   });
 }

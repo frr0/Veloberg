@@ -80,6 +80,10 @@ import {
 
 import { t } from '../../i18n';
 import { negligibleSessionReason, scopedStorageKey } from '../../services/localWorkouts';
+import { ftpFromTestSession, type FtpTestKind } from '../../utils/ftpSource';
+
+/** Titles of the library tests whose result sets the FTP (see LIBRARY_WORKOUTS, ids test-20 and test-ramp). */
+const FTP_TEST_WORKOUTS: Record<string, FtpTestKind> = { '20-Minute FTP Test': '20min', 'Ramp Test': 'ramp' };
 
 /** Supabase user id of the admin account (the one named ADMIN). */
 const ADMIN_USER_ID = '6ed182b7-fcb4-4dd5-9a9b-87c3405fba52';
@@ -140,7 +144,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const phoneLayout = useIsMobile();
   // The phone keeps only the data cockpit for a quick ride on the trainer.
   const roadAvailable = !phoneLayout;
-  const { powerCurve, credentials, saveLocalSession, deleteLocalSession, authUser, ftpInfo } = useApp();
+  const { powerCurve, credentials, saveLocalSession, deleteLocalSession, authUser, ftpInfo, ftpPrefs, saveFtpPrefs } = useApp();
   // The athlete's real FTP (imported, typed or estimated). null when there is none yet: the
   // trainer targets still use the settings value, but a ride is never saved with that default.
   const knownFtp = ftpInfo.watts;
@@ -334,6 +338,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   // Why the last session was not saved on its own (too short, almost no power); null when it was.
   const [skippedReason, setSkippedReason] = useState<'short' | 'no-power' | null>(null);
   const [deletedSaved, setDeletedSaved] = useState(false);
+  // The session-end handler of the latest render, for callbacks set once at mount.
+  const finishSessionRef = useRef<() => void>(() => {});
+  // The free-effort interval the trainer was last released for, and the rolling
+  // resistance to simulate then (read from callbacks set once at mount).
+  const freeEffortRef = useRef<string | null>(null);
+  const crrRef = useRef(settings.crr);
+  crrRef.current = settings.crr;
+  // The result of a 20-minute FTP test just finished; null for any other session.
+  const [testResult, setTestResult] = useState<{ kind: FtpTestKind; watts: number; effortWatts: number } | null>(null);
 
   // Setup services callbacks on mount
   useEffect(() => {
@@ -353,10 +366,23 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
       },
       (targetWatts) => {
         // In free ride the rider, not the engine, chooses what the trainer does.
-        if (currentWorkoutRef.current) bm.setTargetPower(targetWatts);
+        if (!currentWorkoutRef.current) return;
+        // A free effort (an FTP test, a sprint): no power held, a flat road the
+        // rider pushes with the gears. Sent once per interval.
+        const interval = we.getState().currentInterval;
+        if (interval && (interval.type === 'FreeRide' || interval.type === 'MaxEffort')) {
+          if (freeEffortRef.current !== interval.id) {
+            freeEffortRef.current = interval.id;
+            void bm.setSimulationGrade(0, crrRef.current, SIM_WIND_COEFFICIENT);
+          }
+          return;
+        }
+        freeEffortRef.current = null;
+        bm.setTargetPower(targetWatts);
       },
       () => {
-        handleFinishSession();
+        // The latest render's handler: this callback is set once, at mount.
+        finishSessionRef.current();
       }
     );
 
@@ -753,9 +779,20 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     setSavedActivity(saved);
     setSkippedReason(skipped);
     setDeletedSaved(false);
+
+    // An FTP test on a real trainer: its result is kept in the profile.
+    // With the Veloberg FTP chosen it becomes the FTP, lower too.
+    let test: { kind: FtpTestKind; watts: number; effortWatts: number } | null = null;
+    const testKind = currentWorkout ? FTP_TEST_WORKOUTS[currentWorkout.title] : undefined;
+    if (testKind && !credentials?.isDemo && !devicesState.isSimulated) {
+      test = ftpFromTestSession(samples, testKind);
+      if (test) saveFtpPrefs({ ...ftpPrefs, test: { ...test, date: startTime.toISOString() } });
+    }
+    setTestResult(test);
     isSummaryModalOpenRef.current = true;
     setIsSummaryModalOpen(true);
   };
+  finishSessionRef.current = handleFinishSession;
 
   const handleSelectWorkout = (workout: ParsedWorkout | null) => {
     setCurrentWorkout(workout);
@@ -1670,6 +1707,15 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         workoutTitle={currentWorkout?.title}
         saveState={savedActivity ? 'saved' : deletedSaved ? 'deleted' : skippedReason ? 'skipped' : 'none'}
         skippedReason={skippedReason}
+        ftpTest={
+          testResult
+            ? {
+                ...testResult,
+                applied: ftpPrefs.source === 'veloberg',
+                onUseIt: () => saveFtpPrefs({ ...ftpPrefs, source: 'veloberg' }),
+              }
+            : null
+        }
         onSaveAnyway={() => {
           if (!sessionSummary) return;
           const saved = saveLocalSession(sessionSummary, currentWorkout?.title, knownFtp ?? undefined);

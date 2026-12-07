@@ -30,6 +30,8 @@ interface SessionSummaryModalProps {
   skippedReason?: 'short' | 'no-power' | null;
   onSaveAnyway?: () => void;
   onDeleteSaved?: () => Promise<void>;
+  /** Result of a 20-minute FTP test; `applied` when it is now the FTP (Veloberg FTP chosen). */
+  ftpTest?: { kind: '20min' | 'ramp'; watts: number; effortWatts: number; applied: boolean; onUseIt: () => void } | null;
 }
 
 export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
@@ -42,6 +44,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   skippedReason = null,
   onSaveAnyway,
   onDeleteSaved,
+  ftpTest = null,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -434,6 +437,33 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* FTP test result */}
+        {ftpTest && (
+          <div className="mb-4 p-4 rounded-2xl border border-[#FC5200]/40 bg-[#FC5200]/[0.07] space-y-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#FC5200]">{t('FTP test result')}</span>
+              <span className="text-2xl font-black font-mono text-white tabular-nums">{ftpTest.watts} W</span>
+            </div>
+            <p className="text-xs text-slate-300">
+              {ftpTest.kind === 'ramp'
+                ? t('75% of your best minute ({watts} W), the last step you held.', { watts: ftpTest.effortWatts })
+                : t('95% of your best 20 minutes ({watts} W).', { watts: ftpTest.effortWatts })}{' '}
+              {ftpTest.applied
+                ? t('It is now your FTP: zones, targets and TSS use it. A later ride that beats it raises it again.')
+                : t('Saved in your profile. Your FTP comes from another source: choose the Veloberg FTP to use it.')}
+            </p>
+            {!ftpTest.applied && (
+              <button
+                type="button"
+                onClick={ftpTest.onUseIt}
+                className="px-3 py-1.5 rounded-lg bg-[#FC5200]/20 hover:bg-[#FC5200]/30 text-[#FFB38A] font-bold text-[11px] transition-colors"
+              >
+                {t('Use the Veloberg FTP')}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Footer Actions */}
         <div className="pt-4 border-t border-slate-800 space-y-3">
