@@ -116,32 +116,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     focusCalendarWorkout(todayStr, String(todayEvent.id));
     onNavigateTab('plan');
   };
-  // Last 30 days volume & training summary
+  // Volume & training summary of the last 30 days, and of the last 7 days within them
   const summary30d = useMemo(() => {
-    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    let count = 0;
-    let distance = 0;
-    let duration = 0;
-    let elevation = 0;
-    let load = 0;
+    const now = Date.now();
+    const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+    const weekCutoff = now - 7 * 24 * 60 * 60 * 1000;
+    const month = { count: 0, distance: 0, duration: 0, elevation: 0, load: 0 };
+    const week = { count: 0, distance: 0, duration: 0, elevation: 0, load: 0 };
 
     for (const act of activities) {
       const ts = new Date(act.start_date_local).getTime();
       if (!Number.isFinite(ts) || ts < cutoff) continue;
-      count++;
-      distance += act.distance || 0;
-      duration += act.moving_time || act.elapsed_time || 0;
-      elevation += act.total_elevation_gain || 0;
-      load += act.icu_training_load || 0;
+      const totals = ts >= weekCutoff ? [month, week] : [month];
+      for (const sum of totals) {
+        sum.count++;
+        sum.distance += act.distance || 0;
+        sum.duration += act.moving_time || act.elapsed_time || 0;
+        sum.elevation += act.total_elevation_gain || 0;
+        sum.load += act.icu_training_load || 0;
+      }
     }
 
     return {
-      count,
-      distance,
-      duration,
-      elevation,
-      load: Math.round(load),
-      avgWeeklySecs: Math.round(duration / 4.285),
+      ...month,
+      load: Math.round(month.load),
+      week: { ...week, load: Math.round(week.load) },
     };
   }, [activities]);
 
@@ -377,6 +376,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
         <span className="text-xs text-v-muted font-mono">
           {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
+          {' · '}
+          {t('{n} in 7d', { n: summary30d.week.count })}
         </span>
       </div>
 
@@ -385,7 +386,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Distance')}
           value={formatDistance(summary30d.distance, useImperial)}
-          sub={t('30-day total')}
+          sub={t('7 days: {v}', { v: formatDistance(summary30d.week.distance, useImperial) })}
           icon={<Route className="w-4 h-4" />}
           color="#00E5A3"
         />
@@ -393,7 +394,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           layout={isAndroidApp ? 'stacked' : 'row'}
           label={t('Moving Time')}
           value={formatDuration(summary30d.duration)}
-          sub={`~${formatDuration(summary30d.avgWeeklySecs)} ${t('/ week')}`}
+          sub={t('7 days: {v}', { v: formatDuration(summary30d.week.duration) })}
           icon={<Clock className="w-4 h-4" />}
           color="#38BDF8"
         />
@@ -402,7 +403,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           label={t('Elevation Gain')}
           value={formatElevation(summary30d.elevation, useImperial)}
           valueColor="#6DD58C"
-          sub={t('Climbed in 30d')}
+          sub={t('7 days: {v}', { v: formatElevation(summary30d.week.elevation, useImperial) })}
           icon={<Mountain className="w-4 h-4" />}
           color="#6DD58C"
         />
@@ -411,7 +412,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           label={t('Training Load')}
           value={summary30d.load}
           valueColor="#FC5200"
-          sub={t('Total TSS')}
+          sub={t('7 days: {v}', { v: summary30d.week.load })}
           icon={<Flame className="w-4 h-4" />}
           color="#FC5200"
         />
@@ -724,7 +725,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           xl: two rows of three, with today's workout between them. */}
       {isAndroidApp ? (
         <>
-          <section className="grid grid-cols-2 gap-x-4 gap-y-8 pb-8 items-start border-b border-white/10 [&>*]:min-w-0">
+          {/* No bottom line: the weekly load below draws its own. */}
+          <section className="grid grid-cols-2 gap-x-4 gap-y-8 items-start [&>*]:min-w-0">
             {statusBlocks}
             {wellnessSection}
             {volumeSection}
