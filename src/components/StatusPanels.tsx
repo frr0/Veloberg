@@ -383,8 +383,8 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
   onOpen,
 }) => {
   const { powerCurve, athlete } = useApp();
-  // 'recent', 'season' or a year (Fitness only). Fitness opens on the season, Today on the last 42 days.
-  const [shown, setShown] = useState<'recent' | 'season' | number>(full ? 'season' : 'recent');
+  // 'recent', 'season' or a year (years on Fitness only). Opens on the season.
+  const [shown, setShown] = useState<'recent' | 'season' | number>('season');
   const raw = athlete?.sex;
   const sex = raw === 'M' || raw === 'F' ? raw : null;
   const shownYear = typeof shown === 'number' ? shown : null;
