@@ -21,6 +21,7 @@ import { useIsMobile } from '../../hooks/useIsMobile';
 import { t, getLang } from '../../i18n';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
+import { hrvStatus as weekHrvStatus } from '../../utils/statusInsights';
 interface HrvChartProps {
   data: Wellness[];
 }
@@ -107,6 +108,8 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       hrvStatus: status,
     };
   }, [chartData, getLang()]);
+  // The 7-day status of the HRV status block, so the badge here says the same thing.
+  const weekStatus = useMemo(() => weekHrvStatus(data ?? []), [data, getLang()]);
   const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
 
@@ -122,21 +125,12 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
             <span className="text-[11px] font-bold tracking-[0.14em] text-v-mint uppercase">
               {t('Heart Rate Variability (rMSSD)')}
             </span>
-            {hrvStatus ? (
-              <span
-                className="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
-                style={{
-                  backgroundColor: `${hrvStatus.color}18`,
-                  color: hrvStatus.color,
-                }}
-              >
-                {hrvStatus.label}
-              </span>
-            ) : (
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-400">
-                {t('No data')}
-              </span>
-            )}
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+              style={{ backgroundColor: `${weekStatus.color}18`, color: weekStatus.color }}
+            >
+              {weekStatus.label}
+            </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
             {t('Autonomic Recovery & Parasympathetic Tone')}
@@ -180,13 +174,16 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
           },
           {
             label: t('Readiness State'),
-            value: hrvStatus ? hrvStatus.label : '--',
+            value: weekStatus.label,
+            valueColor: weekStatus.color,
             sub:
-              todayHrv === null || baselineLow === null
-                ? t('Insufficient HRV data')
-                : todayHrv >= baselineLow
-                ? t('Within or above baseline')
-                : t('Below personal baseline'),
+              weekStatus.avg7 !== null && weekStatus.baseline
+                ? t('7-day avg {avg} ms, normal {low}-{high}', {
+                    avg: weekStatus.avg7,
+                    low: weekStatus.baseline.low,
+                    high: weekStatus.baseline.high,
+                  })
+                : t('Insufficient HRV data'),
             color: '#64748B',
           },
         ]}

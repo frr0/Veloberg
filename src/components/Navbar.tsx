@@ -43,8 +43,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-v-page/85 backdrop-blur-md border-b border-white/10">
-      <div className="w-full px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-30 pt-safe bg-v-page/85 backdrop-blur-md border-b border-white/10">
+      <div className="w-full px-page">
         <div className="flex items-center justify-between h-16 gap-3">
           {/* Brand Logo & Name (matches landing page lockup) */}
           <div
@@ -250,7 +250,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     {/* Mobile Bottom Navigation Bar (Android & iOS) */}
     {isAndroidApp && (
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-v-page/95 backdrop-blur-lg border-t border-white/10 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-2xl">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-v-page/95 backdrop-blur-lg border-t border-white/10 pl-[max(0.5rem,var(--safe-left))] pr-[max(0.5rem,var(--safe-right))] py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-2xl">
         <div className="grid grid-cols-5 w-full gap-1">
           <button
             onClick={() => onSelectTab('dashboard')}

@@ -232,7 +232,7 @@ export const LoginView: React.FC<{
       </section>
 
       {/* Right: the form, without cards */}
-      <section className="min-h-screen flex flex-col px-6 sm:px-10 lg:px-16 py-8">
+      <section className="min-h-screen flex flex-col px-6 sm:px-10 lg:px-16 pt-[max(2rem,calc(var(--safe-top)+1rem))] pb-[max(2rem,calc(var(--safe-bottom)+1rem))]">
         <div className="flex items-center justify-between">
           <span className="lg:invisible">
             <Logo />

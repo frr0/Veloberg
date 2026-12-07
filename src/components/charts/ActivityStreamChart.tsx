@@ -632,7 +632,7 @@ const ActivityStreamChartView: React.FC<ActivityStreamChartProps> = ({
       {isExpanded && (
         <div
           data-chart-modal="true"
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center inset-safe"
           onClick={() => setIsExpanded(false)}
         >
           <div

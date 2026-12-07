@@ -114,7 +114,7 @@ export const WorkoutModal: React.FC<WorkoutModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center inset-safe bg-black/80 backdrop-blur-md animate-in fade-in">
       <div className="w-full max-w-4xl rounded-3xl bg-v-panel-3 border border-v-line shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-5 py-4 border-b border-v-line flex items-center justify-between gap-3 bg-v-panel-4">

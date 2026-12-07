@@ -24,6 +24,8 @@ export interface Athlete {
   maxHR?: number;
   ftp?: number;
   vo2max?: number;
+  /** "M" or "F" as Intervals.icu reports it; picks the power profile table. */
+  sex?: string;
   sportSettings?: SportSettings[];
 }
 

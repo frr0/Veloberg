@@ -38,6 +38,7 @@ import { ActivityCard } from '../ActivityCard';
 import { StatRow } from '../StatRow';
 import { RecoveryRing } from '../RecoveryRing';
 import { WeeklyLoadBar } from '../WeeklyLoadBar';
+import { HrvStatusBlock, PowerLevelsRadar, RecoveryTime, TrainingStatusBlock } from '../StatusPanels';
 import { AnalyticsTab } from './FitnessView';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { powerAtSecs } from '../../services/intervals/api';
@@ -333,7 +334,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </button>
       </div>
 
-      <div className={isAndroidApp ? 'grid grid-cols-2 gap-x-4 gap-y-3' : 'flex flex-col gap-3'}>
+      <div className="flex flex-col gap-3">
         {wellnessRows.map((row) => (
           <StatRow
             key={row.key}
@@ -350,6 +351,184 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
     </div>
   );
+
+  // Training status, HRV status and power levels: each opens its Fitness chart.
+  // Compact when two share a phone row.
+  const statusBlocks = (
+    <>
+      <TrainingStatusBlock compact={isAndroidApp} onOpen={() => goAnalytics('load')} />
+      <HrvStatusBlock compact={isAndroidApp} onOpen={() => goAnalytics('hrv')} />
+      <PowerLevelsRadar compact={isAndroidApp} onOpen={() => goAnalytics('power')} />
+    </>
+  );
+
+  const volumeSection = (
+    <div>
+      <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
+        <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
+            {t('Last 30 Days Volume')}
+          </h4>
+          {athlete?.ftp && (
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono whitespace-nowrap">
+              {t('FTP')} {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
+            </span>
+          )}
+        </div>
+        <span className="text-xs text-v-muted font-mono">
+          {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <StatRow
+          layout={isAndroidApp ? 'stacked' : 'row'}
+          label={t('Distance')}
+          value={formatDistance(summary30d.distance, useImperial)}
+          sub={t('30-day total')}
+          icon={<Route className="w-4 h-4" />}
+          color="#00E5A3"
+        />
+        <StatRow
+          layout={isAndroidApp ? 'stacked' : 'row'}
+          label={t('Moving Time')}
+          value={formatDuration(summary30d.duration)}
+          sub={`~${formatDuration(summary30d.avgWeeklySecs)} ${t('/ week')}`}
+          icon={<Clock className="w-4 h-4" />}
+          color="#38BDF8"
+        />
+        <StatRow
+          layout={isAndroidApp ? 'stacked' : 'row'}
+          label={t('Elevation Gain')}
+          value={formatElevation(summary30d.elevation, useImperial)}
+          valueColor="#6DD58C"
+          sub={t('Climbed in 30d')}
+          icon={<Mountain className="w-4 h-4" />}
+          color="#6DD58C"
+        />
+        <StatRow
+          layout={isAndroidApp ? 'stacked' : 'row'}
+          label={t('Training Load')}
+          value={summary30d.load}
+          valueColor="#FC5200"
+          sub={t('Total TSS')}
+          icon={<Flame className="w-4 h-4" />}
+          color="#FC5200"
+        />
+      </div>
+    </div>
+  );
+
+  const powerBestsSection = powerBests && (
+      <div>
+        <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
+          <div className="flex items-center gap-2.5">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
+              {t('Power Bests')}
+            </h4>
+            <span className="text-[11px] text-v-muted">{t(powerBests.label)}</span>
+          </div>
+          <button
+            onClick={() => goAnalytics('power')}
+            className="text-xs font-semibold text-v-muted hover:text-[#FC5200] transition-colors flex items-center gap-1"
+          >
+            <span>{t('Power Curve')}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {powerBests.items.map((item) => (
+            <StatRow
+              layout={isAndroidApp ? 'stacked' : 'row'}
+              key={item.secs}
+              label={item.label}
+              value={item.reading ? `${item.reading.interpolated ? '~' : ''}${item.reading.watts}` : '--'}
+              unit={item.reading ? 'W' : undefined}
+              sub={
+                item.reading && item.reading.wkg !== null
+                  ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
+                  : '--'
+              }
+              subColor={item.color}
+              color={item.color}
+              onClick={() => {
+                // The ride that set the best, when the curve says which one.
+                const id = item.reading?.activityId;
+                if (id && onSelectActivity) onSelectActivity(activityToOpen(activities, id));
+                else goAnalytics('power');
+              }}
+            />
+          ))}
+        </div>
+      </div>
+  );
+
+  // Today's planned workout strip (editorial hairline style): tap to see it in the calendar.
+  const todayStrip = (stripPlacement = '') =>
+    todayEvent && (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={openTodayInCalendar}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openTodayInCalendar();
+        }
+      }}
+      className={`group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-6 border-b border-white/10 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10 ${stripPlacement}`}
+    >
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 mb-1.5">
+          <Calendar className="w-3.5 h-3.5 text-v-mint" />
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
+            {t('Today\'s Planned Workout')}
+          </span>
+          {todayEvent.load && (
+            <span className="text-xs font-mono font-bold text-[#FC5200] ml-2">
+              ~{todayEvent.load} {t('TSS')}
+            </span>
+          )}
+        </div>
+        <h3 className="text-lg font-extrabold text-white flex items-center gap-1.5 group-hover:text-v-mint transition-colors">
+          {todayEvent.name}
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </h3>
+        {todayEvent.description && (
+          <p className="text-xs text-v-muted mt-1 leading-relaxed max-w-xl">
+            {todayEvent.description}
+          </p>
+        )}
+        {todayEvent.moving_time && (
+          <span className="text-xs text-v-muted font-mono block mt-1.5">
+            {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
+          </span>
+        )}
+      </div>
+
+      {/* Phone: the workout profile and the button side by side. Wider screens:
+          the profile on the right, with the button under it. */}
+      <div className="w-full md:w-72 shrink-0 flex items-center gap-3 md:flex-col md:items-stretch md:gap-4">
+        {todayWorkout && todayWorkout.intervals.length > 0 && (
+          <div className="flex-1 min-w-0 opacity-90">
+            <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-9 md:h-12" />
+          </div>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onRideWorkout) onRideWorkout(todayEvent);
+            else onNavigateTab('ride');
+          }}
+          className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-v-mint/10 hover:bg-v-mint/20 text-xs font-bold text-v-mint shrink-0 md:self-end transition-all"
+        >
+          <Zap className="w-3.5 h-3.5 fill-current" />
+          <span>{t('Ride in 3D Studio')}</span>
+        </button>
+      </div>
+    </div>
+    );
 
   return (
     <div className={`${isAndroidApp ? 'space-y-8' : 'space-y-10'} animate-fadeIn`}>
@@ -427,6 +606,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
+          <RecoveryTime className="!justify-start" />
+
           <p className="text-xs text-v-muted leading-relaxed">
             {recoveryScore === null
               ? t('No biometric recovery data (HRV, sleep, resting HR, or readiness) available yet.')
@@ -461,6 +642,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               restingHR={latestWellness?.restingHR}
               hrv={latestWellness?.hrv}
             />
+
+            <RecoveryTime className="mt-5" />
 
             <p className="text-xs text-v-muted text-center mt-5 max-w-xs leading-relaxed">
               {recoveryScore === null
@@ -536,178 +719,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {isAndroidApp && (
+      {/* The six blocks: training status, HRV, power levels, biometrics, 30-day volume
+          and power bests. Phones and screens below xl: one grid, three rows of two.
+          xl: two rows of three, with today's workout between them. */}
+      {isAndroidApp ? (
         <>
-          {wellnessSection}
+          <section className="grid grid-cols-2 gap-x-4 gap-y-8 pb-8 items-start border-b border-white/10 [&>*]:min-w-0">
+            {statusBlocks}
+            {wellnessSection}
+            {volumeSection}
+            {powerBestsSection}
+          </section>
           <WeeklyLoadBar activities={activities} />
+          {todayStrip()}
         </>
-      )}
-
-      {/* Today's Planned Workout Strip (editorial hairline style): tap to see it in the calendar. */}
-      {todayEvent && (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={openTodayInCalendar}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              openTodayInCalendar();
-            }
-          }}
-          className="group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-6 border-b border-white/10 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10"
-        >
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Calendar className="w-3.5 h-3.5 text-v-mint" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
-                {t('Today\'s Planned Workout')}
-              </span>
-              {todayEvent.load && (
-                <span className="text-xs font-mono font-bold text-[#FC5200] ml-2">
-                  ~{todayEvent.load} {t('TSS')}
-                </span>
-              )}
-            </div>
-            <h3 className="text-lg font-extrabold text-white flex items-center gap-1.5 group-hover:text-v-mint transition-colors">
-              {todayEvent.name}
-              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </h3>
-            {todayEvent.description && (
-              <p className="text-xs text-v-muted mt-1 leading-relaxed max-w-xl">
-                {todayEvent.description}
-              </p>
-            )}
-            {todayEvent.moving_time && (
-              <span className="text-xs text-v-muted font-mono block mt-1.5">
-                {t('Target duration:')} {formatDuration(todayEvent.moving_time)}
-              </span>
-            )}
-          </div>
-
-          {/* Phone: the workout profile and the button side by side. Wider screens:
-              the profile on the right, with the button under it. */}
-          <div className="w-full md:w-72 shrink-0 flex items-center gap-3 md:flex-col md:items-stretch md:gap-4">
-            {todayWorkout && todayWorkout.intervals.length > 0 && (
-              <div className="flex-1 min-w-0 opacity-90">
-                <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-9 md:h-12" />
-              </div>
-            )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onRideWorkout) onRideWorkout(todayEvent);
-                else onNavigateTab('ride');
-              }}
-              className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-v-mint/10 hover:bg-v-mint/20 text-xs font-bold text-v-mint shrink-0 md:self-end transition-all"
-            >
-              <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>{t('Ride in 3D Studio')}</span>
-            </button>
-          </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 items-start [&>section>*]:min-w-0 xl:flex xl:flex-col xl:gap-10">
+          <section className="contents xl:grid xl:grid-cols-3 xl:gap-x-12 xl:gap-y-10 xl:items-start xl:pb-10 xl:border-b xl:border-white/10">
+            {statusBlocks}
+          </section>
+          {todayStrip('col-span-2 order-first xl:order-none')}
+          <section className="contents xl:grid xl:grid-cols-3 xl:gap-x-12 xl:gap-y-10 xl:items-start">
+            {wellnessSection}
+            {volumeSection}
+            {powerBestsSection}
+          </section>
         </div>
-      )}
-
-      {/* Web: biometrics, 30-day volume and power bests side by side, one thin row per value. */}
-      {!isAndroidApp && (
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-12 gap-y-10 items-start">
-        {wellnessSection}
-
-        <div>
-          <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
-            <div className="flex items-center gap-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
-                {t('Last 30 Days Volume')}
-              </h4>
-              {athlete?.ftp && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FC5200]/15 text-[#FC5200] font-mono">
-                  {t('FTP')} {athlete.ftp} W{ftpWkg ? ` · ${ftpWkg} W/kg` : ''}
-                </span>
-              )}
-            </div>
-            <span className="text-xs text-v-muted font-mono">
-              {summary30d.count} {summary30d.count === 1 ? t('session') : t('sessions')}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <StatRow
-              label={t('Distance')}
-              value={formatDistance(summary30d.distance, useImperial)}
-              sub={t('30-day total')}
-              icon={<Route className="w-4 h-4" />}
-              color="#00E5A3"
-            />
-            <StatRow
-              label={t('Moving Time')}
-              value={formatDuration(summary30d.duration)}
-              sub={`~${formatDuration(summary30d.avgWeeklySecs)} ${t('/ week')}`}
-              icon={<Clock className="w-4 h-4" />}
-              color="#38BDF8"
-            />
-            <StatRow
-              label={t('Elevation Gain')}
-              value={formatElevation(summary30d.elevation, useImperial)}
-              valueColor="#6DD58C"
-              sub={t('Climbed in 30d')}
-              icon={<Mountain className="w-4 h-4" />}
-              color="#6DD58C"
-            />
-            <StatRow
-              label={t('Training Load')}
-              value={summary30d.load}
-              valueColor="#FC5200"
-              sub={t('Total TSS')}
-              icon={<Flame className="w-4 h-4" />}
-              color="#FC5200"
-            />
-          </div>
-        </div>
-
-        {powerBests && (
-          <div>
-            <div className="flex items-center justify-between gap-x-4 gap-y-1 mb-5 flex-wrap">
-              <div className="flex items-center gap-2.5">
-                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FC5200]">
-                  {t('Power Bests')}
-                </h4>
-                <span className="text-[11px] text-v-muted">{t(powerBests.label)}</span>
-              </div>
-              <button
-                onClick={() => goAnalytics('power')}
-                className="text-xs font-semibold text-v-muted hover:text-[#FC5200] transition-colors flex items-center gap-1"
-              >
-                <span>{t('Power Curve')}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {powerBests.items.map((item) => (
-                <StatRow
-                  key={item.secs}
-                  label={item.label}
-                  value={item.reading ? `${item.reading.interpolated ? '~' : ''}${item.reading.watts}` : '--'}
-                  unit={item.reading ? 'W' : undefined}
-                  sub={
-                    item.reading && item.reading.wkg !== null
-                      ? `${item.reading.interpolated ? '~' : ''}${item.reading.wkg.toFixed(1)} W/kg`
-                      : '--'
-                  }
-                  subColor={item.color}
-                  color={item.color}
-                  onClick={() => {
-                    // The ride that set the best, when the curve says which one.
-                    const id = item.reading?.activityId;
-                    if (id && onSelectActivity) onSelectActivity(activityToOpen(activities, id));
-                    else goAnalytics('power');
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
       )}
 
       {/* Recent Activities (Latest 5 Hairline Rows) */}
