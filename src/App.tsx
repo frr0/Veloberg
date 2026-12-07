@@ -68,7 +68,7 @@ function MainApp() {
   // Re-render the whole tree when the language changes.
   useLang();
   const phoneLayout = useIsMobile();
-  const { authUser, credentials, athlete, isLoading, useImperial, accountBikeWeightKg, saveBikeWeight } = useApp();
+  const { authUser, credentials, athlete, isLoading, useImperial, accountBikeWeightKg, saveBikeWeight, saveFtpPrefs } = useApp();
   const hasSession = Boolean(authUser || credentials);
 
   // Password reset link: the link signs its account in, which then chooses a
@@ -231,6 +231,8 @@ function MainApp() {
   // Persist settings changes
   const handleUpdateSettings = (newSettings: UserSettings) => {
     if (authUser && newSettings.bikeWeightKg !== settings.bikeWeightKg) saveBikeWeight(newSettings.bikeWeightKg);
+    // A typed FTP is the athlete's choice: it stays, instead of being replaced by the imported one.
+    if (newSettings.ftp !== settings.ftp) saveFtpPrefs({ source: 'manual', manualFtp: newSettings.ftp });
     setSettings(newSettings);
     saveSettings(newSettings);
   };

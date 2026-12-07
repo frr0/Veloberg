@@ -48,6 +48,7 @@ import { SleepChart } from '../charts/SleepChart';
 import { Vo2MaxChart } from '../charts/Vo2MaxChart';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { HrvStatusBlock, PowerLevelsRadar, TrainingStatusBlock } from '../StatusPanels';
+import { FtpByYear } from '../charts/FtpByYear';
 
 import { t } from '../../i18n';
 
@@ -460,6 +461,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
         </div>
         <PowerCurveCompareChart />
         <EftpTrendChart wellness={wellness} />
+        <FtpByYear />
         <Guide title={t('Power Profiling & Energy Systems Guide')} color="#FC5200">
         <p className="text-xs text-slate-400 mb-5 leading-relaxed max-w-3xl">
           {t('Your Mean Maximal Power (MMP) curve reveals physiological strengths and opportunities across metabolic systems:')}

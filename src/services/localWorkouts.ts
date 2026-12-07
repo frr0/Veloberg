@@ -458,8 +458,9 @@ export function saveLocalWorkoutSession(
     average_heartrate: summary.avgHeartRateBpm > 0 ? Math.round(summary.avgHeartRateBpm) : undefined,
     max_heartrate: summary.maxHeartRateBpm > 0 ? Math.round(summary.maxHeartRateBpm) : undefined,
     icu_average_cadence: summary.avgCadenceRpm > 0 ? Math.round(summary.avgCadenceRpm) : undefined,
-    icu_training_load: Math.round(summary.trainingStressScore || 0),
-    icu_intensity: Math.round((summary.intensityFactor || 0) * 100),
+    // No FTP, no load: left empty rather than 0, so it does not read as a measured easy ride.
+    icu_training_load: summary.trainingStressScore > 0 ? Math.round(summary.trainingStressScore) : undefined,
+    icu_intensity: summary.intensityFactor > 0 ? Math.round(summary.intensityFactor * 100) : undefined,
     icu_ftp: ftp || undefined,
     icu_joules: Math.round((summary.totalWorkKj || 0) * 1000),
     icu_latlng: trackCoords.length > 1 ? trackCoords : undefined,

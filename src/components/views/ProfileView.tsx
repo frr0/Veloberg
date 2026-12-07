@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
 import { DeleteAccountSection } from '../DeleteAccountSection';
+import { FtpSourceCard } from '../FtpSourceCard';
 
 import { getLang, t } from '../../i18n';
 import { LanguageToggle } from '../LanguageToggle';
@@ -41,6 +42,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     refreshData,
     isRefreshing,
     logout,
+    ftpInfo,
   } = useApp();
 
   const isDemo = credentials?.isDemo;
@@ -97,6 +99,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <span className="text-xl font-black text-white tabular-nums">
               {effectiveFtp !== null ? `${effectiveFtp} W` : '--'}
             </span>
+            {ftpInfo.used && (
+              <span className="block text-[10px] text-slate-500 mt-0.5">
+                {ftpInfo.used === 'manual' ? t('Typed by you') : ftpInfo.used === 'veloberg' ? t('Estimated by Veloberg') : t('From your connected app')}
+              </span>
+            )}
           </div>
 
           <div className="pl-3.5 border-l-2 border-red-400/70">
@@ -134,6 +141,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
       </section>
+
+      <FtpSourceCard />
 
       {/* Smart Trainer & Physics Settings */}
       <section className="pb-8 border-b border-white/10 space-y-6">
