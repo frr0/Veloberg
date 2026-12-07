@@ -528,7 +528,7 @@ export const ActivityMap: React.FC<ActivityMapProps> = ({
       {isExpanded && (
         <div
           data-chart-modal="true"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center inset-safe"
           onClick={() => setIsExpanded(false)}
         >
           <div className="w-full max-w-6xl" onClick={(e) => e.stopPropagation()}>

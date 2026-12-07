@@ -49,7 +49,7 @@ export const NewPasswordView: React.FC<{ email?: string; linkFailed?: boolean; o
   };
 
   return (
-    <div className="theme-dark theme-auth min-h-screen bg-v-page text-v-fg flex items-center justify-center px-6">
+    <div className="theme-dark theme-auth min-h-screen bg-v-page text-v-fg flex items-center justify-center px-6 pt-safe">
       <div className="w-full max-w-sm py-10">
         <h2 className="text-3xl font-extrabold tracking-tight text-white">{t('Choose a new password')}</h2>
         {email && <p className="mt-2 text-sm text-v-muted">{email}</p>}

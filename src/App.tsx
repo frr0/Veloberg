@@ -309,14 +309,14 @@ function MainApp() {
       <main
         className={`flex-1 w-full mx-auto flex flex-col ${
           currentTab === 'ride' && !selectedActivity && isRoadViewActive && !phoneLayout
-            ? 'min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)] lg:overflow-hidden p-0'
+            ? 'min-h-[calc(100dvh-var(--header-h))] lg:h-[calc(100dvh-var(--header-h))] lg:max-h-[calc(100dvh-var(--header-h))] lg:overflow-hidden p-0'
             : currentTab === 'ride' && !selectedActivity
             ? phoneLayout
-              ? 'max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
-              : 'max-w-7xl px-4 sm:px-6 lg:px-8 min-h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)] py-4 sm:py-6 lg:overflow-hidden justify-between'
+              ? 'max-w-7xl px-page pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
+              : 'max-w-7xl px-page min-h-[calc(100dvh-var(--header-h))] lg:h-[calc(100dvh-var(--header-h))] lg:max-h-[calc(100dvh-var(--header-h))] py-4 sm:py-6 lg:overflow-hidden justify-between'
             : phoneLayout
-            ? 'max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
-            : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8'
+            ? 'max-w-7xl px-page pt-4 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] sm:py-8'
+            : 'max-w-7xl px-page py-6 sm:py-8'
         }`}
       >
         <Suspense fallback={<ViewLoading />}>
