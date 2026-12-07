@@ -1100,6 +1100,42 @@ export async function saveVelobergActivityToDatabase(
   }
 }
 
+/**
+ * Deletes a Veloberg-recorded activity from the account, and writes back its
+ * day of wellness without that ride's load. The telemetry kept in R2 is not
+ * reachable without the activity row.
+ */
+export async function deleteVelobergActivityFromDatabase(
+  userId: string,
+  activityId: string,
+  updatedWellnessDay?: Wellness | null,
+  provider: 'manual' | 'garmin' = 'manual'
+): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client
+    .from('activities')
+    .delete()
+    .eq('user_id', userId)
+    .eq('provider', provider)
+    .eq('external_id', String(activityId));
+  if (error) throw new Error(error.message);
+  if (updatedWellnessDay) {
+    const { error: wellErr } = await client.from('wellness').upsert(
+      {
+        user_id: userId,
+        provider: 'manual',
+        date: updatedWellnessDay.id,
+        ctl: updatedWellnessDay.ctl ?? null,
+        atl: updatedWellnessDay.atl ?? null,
+        tsb: updatedWellnessDay.tsb ?? null,
+        raw_data: updatedWellnessDay,
+      },
+      { onConflict: 'user_id,date' }
+    );
+    if (wellErr) console.warn('Failed updating wellness in Supabase:', wellErr.message);
+  }
+}
+
 /** Permanently deletes the signed-in account and all its data, through the Worker. */
 export async function deleteAccountViaBackend(): Promise<void> {
   await callBackend<{ deleted: boolean }>('account/delete', { confirm: true });

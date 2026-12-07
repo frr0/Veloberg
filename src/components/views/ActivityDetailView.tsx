@@ -30,6 +30,7 @@ import {
 import { Activity } from '../../types/intervals';
 import { HrZoneCustom, UserSettings } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { ActivityMenu } from '../ActivityMenu';
 import {
   getActivityDetails,
   getActivityStreams,
@@ -146,7 +147,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   settings,
   focusSection = null,
 }) => {
-  const { credentials, powerCurve, isSupabaseMode, authUser } = useApp();
+  const { credentials, powerCurve, isSupabaseMode, authUser, deleteActivity } = useApp();
   const phoneLayout = useIsMobile();
   const [detailedActivity, setDetailedActivity] = useState<Activity>(activity);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
@@ -839,6 +840,10 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
             </div>
           </div>
         </div>
+
+        {!credentials?.isDemo && (
+          <ActivityMenu activity={activity} onDelete={deleteActivity} onDeleted={onBack} className="self-end sm:self-auto" />
+        )}
       </div>
 
       {/* Main 2-Column Layout: Left = Map + Compact Metrics + HR/Power Zones, Right = Telemetry Charts */}

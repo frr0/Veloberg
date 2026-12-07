@@ -335,6 +335,66 @@ export function mergeWithLocalActivities(remoteActivities: Activity[]): Activity
   return dedupeActivities([...remoteActivities, ...local]);
 }
 
+/** Sessions shorter than this, in seconds, are not saved on their own. */
+export const MIN_SAVED_SESSION_SECONDS = 60;
+/** Sessions with a lower average power, in watts, are not saved on their own. */
+export const MIN_SAVED_SESSION_WATTS = 20;
+
+/**
+ * Why a Ride Studio session is not worth keeping without asking: too short, or
+ * almost no power (a pedal turned by hand, a trainer test). null for a real ride.
+ */
+export function negligibleSessionReason(summary: SessionSummary): 'short' | 'no-power' | null {
+  if (summary.totalTimerTimeSeconds < MIN_SAVED_SESSION_SECONDS) return 'short';
+  if ((summary.avgPowerWatts || 0) < MIN_SAVED_SESSION_WATTS) return 'no-power';
+  return null;
+}
+
+/**
+ * Whether Veloberg can delete this activity for good: rides recorded in the
+ * Ride Studio and .FIT files imported here. Activities of Intervals.icu or
+ * Strava would come back at the next sync, so they are deleted there.
+ */
+export function canDeleteActivity(activity: Activity): boolean {
+  return activity.source === 'velopulse' || activity.source === 'manual' || activity.source === 'garmin';
+}
+
+/** Removes a Ride Studio activity, and its streams, from this device. */
+export function deleteLocalWorkoutSession(activityId: string): void {
+  try {
+    const next = loadLocalActivities().filter((a) => String(a.id) !== String(activityId));
+    localStorage.setItem(scopedStorageKey(LOCAL_ACTIVITIES_KEY), JSON.stringify(next));
+    localStorage.removeItem(scopedStorageKey(`${LOCAL_STREAMS_PREFIX}${activityId}`));
+  } catch (err) {
+    console.warn('Could not delete the local workout:', err);
+  }
+}
+
+/**
+ * Takes a deleted ride's TSS back out of its day: the exact inverse of
+ * `applyLocalLoadToWellness` (both add TSS/42 to CTL and TSS/7 to ATL).
+ */
+export function removeLocalLoadFromWellness(wellness: Wellness[], removedTss: number, startTime: Date): Wellness[] {
+  if (!removedTss || removedTss <= 0) return wellness;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dayId = `${startTime.getFullYear()}-${pad(startTime.getMonth() + 1)}-${pad(startTime.getDate())}`;
+  const idx = wellness.findIndex((w) => w.id === dayId);
+  if (idx < 0) return wellness;
+  const cur = wellness[idx];
+  const nextCtl = Number(((cur.ctl ?? 0) - removedTss / 42).toFixed(1));
+  const nextAtl = Number(((cur.atl ?? 0) - removedTss / 7).toFixed(1));
+  const next = [...wellness];
+  next[idx] = {
+    ...cur,
+    ctl: nextCtl,
+    atl: nextAtl,
+    tsb: Number((nextCtl - nextAtl).toFixed(1)),
+    ctlLoad: Math.max(0, Math.round((cur.ctlLoad || 0) - removedTss)),
+    atlLoad: Math.max(0, Math.round((cur.atlLoad || 0) - removedTss)),
+  };
+  return next;
+}
+
 /**
  * Applies today's local Veloberg TSS into the wellness series (Banister CTL/ATL/TSB)
  * so Fitness & Form charts immediately reflect local rides even without uploading externally.

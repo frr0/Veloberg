@@ -29,7 +29,7 @@ interface ActivitiesViewProps {
 type SportCategory = 'ALL' | 'RIDE' | 'RUN' | 'SWIM' | 'WORKOUT';
 
 export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity }) => {
-  const { activities: loaded, useImperial, hasOlderActivities, loadMoreActivities } = useApp();
+  const { activities: loaded, useImperial, hasOlderActivities, loadMoreActivities, deleteActivity, credentials } = useApp();
   // The whole history, as the records see it: older activities can be found
   // without loading them page by page first.
   const { activities } = useActivityHistory();
@@ -243,6 +243,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity
               activity={act}
               useImperial={useImperial}
               onSelect={onSelectActivity}
+              onDelete={credentials?.isDemo ? undefined : deleteActivity}
             />
           ))
         )}

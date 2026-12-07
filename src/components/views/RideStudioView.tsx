@@ -79,7 +79,7 @@ import {
 } from 'lucide-react';
 
 import { t } from '../../i18n';
-import { scopedStorageKey } from '../../services/localWorkouts';
+import { negligibleSessionReason, scopedStorageKey } from '../../services/localWorkouts';
 
 /** Supabase user id of the admin account (the one named ADMIN). */
 const ADMIN_USER_ID = '6ed182b7-fcb4-4dd5-9a9b-87c3405fba52';
@@ -140,7 +140,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const phoneLayout = useIsMobile();
   // The phone keeps only the data cockpit for a quick ride on the trainer.
   const roadAvailable = !phoneLayout;
-  const { powerCurve, credentials, saveLocalSession, authUser, ftpInfo } = useApp();
+  const { powerCurve, credentials, saveLocalSession, deleteLocalSession, authUser, ftpInfo } = useApp();
   // The athlete's real FTP (imported, typed or estimated). null when there is none yet: the
   // trainer targets still use the settings value, but a ride is never saved with that default.
   const knownFtp = ftpInfo.watts;
@@ -331,6 +331,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const samplesRef = useRef<TelemetrySample[]>([]);
   const [sessionSummary, setSessionSummary] = useState<SessionSummary | null>(null);
   const [savedActivity, setSavedActivity] = useState<CyclingActivity | null>(null);
+  // Why the last session was not saved on its own (too short, almost no power); null when it was.
+  const [skippedReason, setSkippedReason] = useState<'short' | 'no-power' | null>(null);
+  const [deletedSaved, setDeletedSaved] = useState(false);
 
   // Setup services callbacks on mount
   useEffect(() => {
@@ -737,11 +740,19 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     // Automatically save real trainer sessions inside Veloberg (Activities, Dashboard, Fitness & Detail charts).
     // Demo mode and Virtual Simulator rides are intentionally excluded.
+    // A session too short or with almost no power (a pedal turned by hand) is not
+    // saved on its own: the summary offers to save it anyway.
     let saved: CyclingActivity | null = null;
+    let skipped: 'short' | 'no-power' | null = null;
     if (!credentials?.isDemo && !devicesState.isSimulated && summary.totalTimerTimeSeconds >= 5) {
-      saved = saveLocalSession(summary, currentWorkout?.title, knownFtp ?? undefined);
+      skipped = negligibleSessionReason(summary);
+      if (!skipped) saved = saveLocalSession(summary, currentWorkout?.title, knownFtp ?? undefined);
+    } else if (!credentials?.isDemo && !devicesState.isSimulated) {
+      skipped = 'short';
     }
     setSavedActivity(saved);
+    setSkippedReason(skipped);
+    setDeletedSaved(false);
     isSummaryModalOpenRef.current = true;
     setIsSummaryModalOpen(true);
   };
@@ -1657,6 +1668,21 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         onClose={() => setIsSummaryModalOpen(false)}
         summary={sessionSummary}
         workoutTitle={currentWorkout?.title}
+        saveState={savedActivity ? 'saved' : deletedSaved ? 'deleted' : skippedReason ? 'skipped' : 'none'}
+        skippedReason={skippedReason}
+        onSaveAnyway={() => {
+          if (!sessionSummary) return;
+          const saved = saveLocalSession(sessionSummary, currentWorkout?.title, knownFtp ?? undefined);
+          setSavedActivity(saved);
+          setSkippedReason(null);
+          setDeletedSaved(false);
+        }}
+        onDeleteSaved={async () => {
+          if (!savedActivity) return;
+          await deleteLocalSession(savedActivity);
+          setSavedActivity(null);
+          setDeletedSaved(true);
+        }}
         onViewActivity={
           savedActivity && onSelectActivity
             ? () => {

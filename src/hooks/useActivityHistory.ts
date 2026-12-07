@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSectionStore } from './useSectionStore';
 import { useApp } from '../context/AppContext';
 import { loadActivityHistory } from '../services/records';
 import type { Activity } from '../types/intervals';
+import { withoutHidden } from '../utils/hiddenActivities';
 
 /**
  * Every activity of the athlete (whole Intervals.icu history, as light
  * summaries, plus the loaded ones). Until it arrives, the loaded activities.
  */
 export function useActivityHistory(): { activities: Activity[]; complete: boolean } {
-  const { activities } = useApp();
+  const { activities, hiddenActivityIds } = useApp();
   const { search } = useSectionStore();
   const [history, setHistory] = useState<Activity[] | null>(null);
 
@@ -21,5 +22,10 @@ export function useActivityHistory(): { activities: Activity[]; complete: boolea
     };
   }, [activities, search]);
 
-  return { activities: history ?? activities, complete: history !== null };
+  // The stored history still holds the rides removed from Veloberg only.
+  const visible = useMemo(
+    () => (history ? withoutHidden(history, hiddenActivityIds) : activities),
+    [history, hiddenActivityIds, activities]
+  );
+  return { activities: visible, complete: history !== null };
 }
