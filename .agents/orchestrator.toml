@@ -13,7 +13,7 @@ check_timeout_min = 15
 # PRs that only add or change unit tests: after CI + independent review they merge themselves
 # (the app does not change; a human click there adds nothing).
 auto_merge = true
-auto_merge_only = ["src/utils/__tests__/", "worker/__tests__/"]
+auto_merge_only = ["src/utils/__tests__/", "worker/__tests__/", "e2e/"]
 on_exhausted = "human"
 risk_paths = [                     # AGENTS.md section 4: called out in the hand-over comment
   "supabase/migrations/",

@@ -14,7 +14,7 @@ React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`),
    ```
 4. Open the PR with `Closes #<issue>` and fill in the template. Conventional Commits in titles (`feat:`, `fix:`, `chore:`…).
 5. CI must be green. The PR gets a preview URL in a comment: open it and try the change.
-6. Merge with squash. A human merges every PR, except PRs that only touch `src/utils/__tests__/` or `worker/__tests__/`: those merge themselves after CI and the independent review.
+6. Merge with squash. A human merges every PR, except PRs that only touch `src/utils/__tests__/`, `worker/__tests__/` or `e2e/`: those merge themselves after CI and the independent review.
 
 ## 3. Tests
 - **Bug fix:** first write a test that fails on `master` and reproduces the bug, then fix it. Say in the PR that you saw it fail.
