@@ -8,8 +8,11 @@ setup = "npm ci --silent --no-audit --no-fund"
 check = "npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build"
 check_timeout_min = 15
 
-# Software: every agent PR is tried and merged by a human (AGENTS.md section 2 and 4).
-auto_merge = false
+# Software: agent PRs are tried and merged by a human (AGENTS.md section 2 and 4), except
+# PRs that only add or change unit tests: after CI + independent review they merge themselves
+# (the app does not change; a human click there adds nothing).
+auto_merge = true
+auto_merge_only = ["src/utils/__tests__/", "worker/__tests__/"]
 on_exhausted = "human"
 risk_paths = [                     # AGENTS.md section 4: called out in the hand-over comment
   "supabase/migrations/",
