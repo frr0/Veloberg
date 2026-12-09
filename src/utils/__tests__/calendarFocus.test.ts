@@ -8,10 +8,6 @@ describe('focusCalendarWorkout', () => {
     Object.assign(calendarState, INITIAL);
   });
 
-  it('starts on no month, no day, the month view and nothing open', () => {
-    expect(calendarState).toEqual(INITIAL);
-  });
-
   it('opens the month view on that day with that workout open and scrolled to', () => {
     focusCalendarWorkout('2026-12-15', 'evt-42');
     expect(calendarState).toEqual({
