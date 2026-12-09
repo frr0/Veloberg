@@ -398,6 +398,13 @@ describe('POST /api/garmin/key/delete', () => {
     expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
   });
 
+  it('is rate limited per user, writing nothing', async () => {
+    const calls = stub({ stored: await storedFor('alice') });
+    const API_LIMITER = { limit: async () => ({ success: false }) };
+    expect((await call('POST', '/api/garmin/key/delete', {}, { API_LIMITER })).status).toBe(429);
+    expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
+  });
+
   it('answers 404 to other methods', async () => {
     stub();
     expect((await call('GET', '/api/garmin/key/delete')).status).toBe(404);

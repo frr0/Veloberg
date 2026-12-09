@@ -135,6 +135,7 @@ export const DataSourcesCard: React.FC = () => {
     try {
       await connectGarmin(garminKey);
       closeGarminForm();
+      setGarminErrorCleared(false);
       setGarminStatus({ allowed: true, keyStored: true });
       setFeedback({ text: t('Garmin Personal API key saved.') });
     } catch (err: any) {

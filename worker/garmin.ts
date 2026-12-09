@@ -292,10 +292,6 @@ export async function handleGarminConnect(request: Request, env: Env): Promise<R
 }
 
 /**
- * `{ allowed, keyStored }`, for the app to show the Garmin key form only to
- * allowed users. Answers 200 to everyone signed in; never returns the key.
- */
-/**
  * Forgets the stored key. The `garmin` connection row also stands for the
  * manual .FIT imports, so it stays, usable for them, and no activity is touched.
  */
@@ -307,6 +303,10 @@ export async function handleGarminKeyDelete(request: Request, env: Env): Promise
   return json({ keyStored: false });
 }
 
+/**
+ * `{ allowed, keyStored }`, for the app to show the Garmin key form only to
+ * allowed users. Answers 200 to everyone signed in; never returns the key.
+ */
 export async function handleGarminStatus(request: Request, env: Env): Promise<Response> {
   if (!configured(env)) return json({ allowed: false, keyStored: false });
   const db = new SupabaseAdmin(env);
