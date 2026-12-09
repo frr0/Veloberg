@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { filterByRange, rangeBounds, weeksOfRange, yearsOf } from '../chartRange';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setLang } from '../../i18n';
+import { filterByRange, progressionLabel, rangeBounds, weeksOfRange, yearsOf } from '../chartRange';
 
 const TODAY = '2026-12-04';
 
@@ -61,5 +62,35 @@ describe('weeksOfRange', () => {
 
   it('keeps only the newest weeks over the cap', () => {
     expect(weeksOfRange({ kind: 'all' }, { today: TODAY, firstDay: '2018-06-27', maxWeeks: 10 })).toHaveLength(10);
+  });
+});
+
+describe('progressionLabel', () => {
+  beforeEach(() => setLang('en'));
+  afterEach(() => setLang('en'));
+
+  it('names the last days of the range', () => {
+    expect(progressionLabel({ kind: 'last', days: 90 })).toBe('90D Progression');
+  });
+
+  it('names the year of the range', () => {
+    expect(progressionLabel({ kind: 'year', year: 2025 })).toBe('2025 Progression');
+  });
+
+  it('has no period for everything or a custom range', () => {
+    expect(progressionLabel({ kind: 'all' })).toBe('Progression');
+    expect(progressionLabel({ kind: 'custom', from: '2025-03-01', to: '2025-06-30' })).toBe('Progression');
+  });
+
+  it('is translated in Italian', () => {
+    setLang('it');
+    expect(progressionLabel({ kind: 'last', days: 90 })).toBe('Progressione 90 giorni');
+    expect(progressionLabel({ kind: 'year', year: 2025 })).toBe('Progressione 2025');
+  });
+
+  it('never prints an object', () => {
+    for (const range of [{ kind: 'last', days: 14 }, { kind: 'all' }] as const) {
+      expect(progressionLabel(range)).not.toContain('[object');
+    }
   });
 });
