@@ -16,7 +16,7 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 **[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Install the app from your browser](#install-the-app-from-your-browser-recommended) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
 
 <p align="center">
-  <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring, fitness, fatigue and form, 7-day load, daily wellness, 30-day volume and power bests" width="100%" />
+  <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring and recovery time, fitness, fatigue and form, 7-day load, then training status, HRV status and power levels" width="100%" />
 </p>
 
 ## Contents
@@ -41,10 +41,11 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 
 Both use the same account, so activities and settings are the same everywhere. Strava and Google
 sign-in work in both (through the system browser on the phone). The interface is in English and
-Italian: the IT / EN switch in the header changes the language with one click.
+Italian: the IT / EN switch in the header changes the language with one click. The theme is light,
+dark or the device's own, under **Profile > Preferences**.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-today.jpg" width="19%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, then the daily wellness numbers" />
+  <img src="docs/screenshots/mobile-today.jpg" width="19%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, recovery time, then training status and HRV status" />
   <img src="docs/screenshots/mobile-fitness.jpg" width="19%" alt="Phone app - Fitness: the Fitness and Form chart" />
   <img src="docs/screenshots/mobile-records.jpg" width="19%" alt="Phone app - Records: longest ride, most climbing and power records" />
   <img src="docs/screenshots/mobile-activity-map.jpg" width="19%" alt="Phone app - an activity with its route on the map and the summary numbers" />
@@ -56,7 +57,7 @@ Italian: the IT / EN switch in the header changes the language with one click.
 1. Open the [web app](https://app.veloberg.cc/) and sign up with email or Google, or look around in the
    [demo](https://app.veloberg.cc/demo) first.
 2. Under **Profile > Data Sources**, connect Intervals.icu or Strava, or import `.fit` files.
-3. To ride, open **Studio**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
+3. To ride, open **Ride**, pair the trainer with **Sensors**, and pick a workout. Without a trainer,
    **Simulate** generates power, cadence and heart rate so you can try everything.
 
 On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-bluetooth` to reach sensors.
@@ -68,19 +69,30 @@ On Linux, Chrome needs Web Bluetooth enabled at `chrome://flags/#enable-web-blue
 ### Today and Fitness
 
 <p align="center">
-  <img src="docs/screenshots/web-fitness.jpg" alt="Fitness - Charts, Records and Stretches, then the Fitness and Form chart over 180 days" width="100%" />
+  <img src="docs/screenshots/web-today-status.jpg" alt="Today - training status with the weekly load against its optimal range, HRV status against the normal range, and power levels on a radar with sprint, VO2 max and threshold levels" width="100%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/web-form-forecast.jpg" alt="Form forecast - the last 4 weeks and the next 4 with the planned workouts" width="32%" />
-  <img src="docs/screenshots/web-power-curve.jpg" alt="Power duration curve with the critical power model" width="32%" />
-  <img src="docs/screenshots/web-hrv.jpg" alt="HRV with the 7-day average and the normal range" width="32%" />
+  <img src="docs/screenshots/web-fitness.jpg" alt="Fitness - the chart menu open: tick the charts to show, Only for a single one, arrows to change their order" width="49%" />
+  <img src="docs/screenshots/web-power-curve.jpg" alt="Power duration curve with the critical power model, recent 42 days, season or another year" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/web-form-forecast.jpg" alt="Form forecast - the last 4 weeks and the next 4 with the planned workouts" width="49%" />
+  <img src="docs/screenshots/web-hrv.jpg" alt="HRV with the 7-day average and the normal range" width="49%" />
 </p>
 
-Today shows the daily readiness from HRV, resting heart rate and sleep, with fitness, fatigue and form
-(CTL / ATL / TSB), the weekly load and your power bests. Fitness puts every chart on one page: fitness
-and form, the form forecast from the planned workouts, the power curve with critical power, HRV,
-resting heart rate, sleep, VO2 max, weekly volume, time in zones, a training calendar and efficiency.
-Pick the charts you want, and drag across any of them to zoom on a period.
+Today shows the daily readiness from HRV, resting heart rate and sleep, how long until you are fresh
+again, fitness, fatigue and form (CTL / ATL / TSB) and the load of the last 7 days. Under them three
+status blocks: **training status** (productive, maintaining, peaking, overreaching...) from fitness,
+form and the weekly load against its optimal range; **HRV status** from the 7-day average against
+your normal range; and **power levels**, a radar of your best power from 15 s to 1 h with a level for
+sprint, VO2 max and threshold. Then the wellness numbers, the volume of the last 30 or 7 days and your
+power bests.
+
+Fitness puts every chart on one page: fitness and form, training status and weekly load, the form
+forecast from the planned workouts, the power curve with critical power, HRV, resting heart rate,
+sleep, VO2 max, weight, steps, ramp rate, weekly volume, time in zones, a training calendar and
+efficiency. Pick the charts you want and their order, show the last days, a year or any period, and
+drag across any chart to zoom on it.
 
 <details>
 <summary>All analytics features</summary>
@@ -108,6 +120,10 @@ Pick the charts you want, and drag across any of them to zoom on a period.
 * **Records**, for all time or for one year (menu at the top): power records from 5 s to 1 h (from the Intervals.icu power curve of the period), best time over 10, 20, 30, 40, 50, 80, 100, 160 and 200 km (read from the GPS track of every outdoor ride, then remembered), the longest ride, the most climbing, the distance of the period and of every year, over your whole Intervals.icu history. Each record opens its activity.
 * **More Fitness charts**: *Form forecast* (fitness, fatigue and form of the coming weeks from today's values and the load of the planned workouts), *Weekly volume* (hours, distance, climbing or load per week, with a 4-week average), *Time in zones by week* (power or heart rate zones), *Training calendar* (one square per day coloured by load; tap a day for its activities), *Power curve: period against period* (any two of the last 42 or 90 days, a year, all time) and *Efficiency and decoupling* (efficiency factor and aerobic decoupling of every ride of 45 minutes or more, with a trend line).
 * **More on each ride**: climbs found on the track (length, gradient, gain, steepest 200 m, time and VAM; tap one to zoom every chart on it) on a profile coloured by gradient, the ride's power curve against your best (with the durations where you came close or set a best), power against heart rate (first and second half, to see cardiac drift), cadence distribution with coasting share, efficiency factor, the weather Intervals.icu attaches, and the intervals Intervals.icu finds (tap one to zoom the charts on it). Zooming a segment also shows its distance, climbing, descent and average grade.
+* **Status blocks on Today**: training status, HRV status and power levels, each opening its Fitness chart. Power levels compare your W/kg with Coggan's table (pick your sex in the profile); the threshold level reads 95% of your best 20 minutes. The radar shows the last 42 days or the season, and on Fitness any year.
+* **Recovery time**: on Today, the hours until form is back to neutral, or that you are ready for intensity.
+* **FTP source**: in the profile, choose the FTP of the connected app, one you type, or Veloberg's estimate (95% of the best 20 minutes; it only replaces your FTP when it is higher). A 20-minute or ramp FTP test ridden in the studio sets it. Fitness also lists the FTP of every year.
+* **Chart order and periods**: arrows in the Fitness menu change the order of the charts (*Reset order* restores it); each chart shows its presets, any year with data or a custom period, and the power curve offers any past year next to the last 42 days and the season.
 * **Power bests link to their ride**: on Today and on the power curve, a best opens the activity that set it (Intervals.icu reports it with the curve).
 
 </details>
@@ -187,6 +203,8 @@ VAM, the ride's power curve against your best, power against heart rate, and the
   * Distance, duration, elevation gain, TSS, average/normalized power (NP), Intensity Factor (IF), work (kJ), speed, cadence, and heart rate.
   * **Power Zones & Heart Rate Zones**: color-coded distribution histograms and exact time-in-zone breakdowns.
   * **W'bal Reserve**: real-time and post-ride anaerobic reserve tracking computed from your estimated Critical Power (CP) and W'.
+* **Activities list**: the whole stored history, filtered by period. The three-dot menu of an activity deletes it: rides recorded in Veloberg and `.fit` imports are removed, Intervals.icu and Strava rides are only hidden in Veloberg and stay in those services.
+* **Strava archive import**: under **Profile > Data Sources**, choose the `.zip` you request from strava.com. It is read in the browser, and every recording is in your account at once, so records, stretches and charts do not wait for Strava's rate limits.
 
 </details>
 
@@ -210,17 +228,21 @@ with the best one highlighted. Click a pass to open that activity with the stret
 
 <p align="center">
   <img src="docs/screenshots/web-workout-library.jpg" alt="Workout library - category filters and cards with power profile, duration and estimated TSS" width="49%" />
-  <img src="docs/screenshots/web-training-plan.jpg" alt="Training plan - FTP Builder, 8 weeks, with every session week by week" width="49%" />
+  <img src="docs/screenshots/web-plan-calendar.jpg" alt="Plan - month calendar with the rides coloured by load and the sessions of the Sweet Spot Build plan as rings" width="49%" />
 </p>
 
-In **Plan**, *Add workout* and *Add training plan* open a library of 24 structured workouts (recovery,
-endurance, sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks),
-Sweet Spot Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a
-plan from the Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with
-ERG control. Sessions can be removed one by one or with the rest of their plan.
+**Plan** opens on a month calendar: past rides are dots coloured by their load, planned sessions are
+rings, a tick marks a session done as planned and a cross one that was missed. Pick any month and
+year, tap a day to see its sessions, or switch to the list.
+
+*Add workout* and *Add training plan* open a library of 24 structured workouts (recovery, endurance,
+sweet spot, threshold, VO2 max, sprint, FTP tests) and 4 plans: Aerobic Base (4 weeks), Sweet Spot
+Build (6), FTP Builder (8) and VO2 Max Block (3). A workout goes on the day you pick, a plan from the
+Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structure with ERG control.
+Sessions can be removed one by one or with the rest of their plan.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-plan.jpg" width="23%" alt="Phone app - training plan with the upcoming sessions and Ride in Studio" />
+  <img src="docs/screenshots/mobile-plan.jpg" width="23%" alt="Phone app - month calendar of the training plan with rides and planned sessions" />
   &nbsp;
   <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
 </p>

@@ -91,7 +91,7 @@
             <img
                 class="shot"
                 src="screenshots/web-today.jpg"
-                alt="Veloberg web app, Today page: the recovery ring, fitness, fatigue and form, the load of the last 7 days, daily wellness numbers, the volume of the last 30 days and the power bests."
+                alt="Veloberg web app, Today page: the recovery ring and the recovery time, fitness, fatigue and form, the load of the last 7 days, and the first status blocks: training status, HRV status and power levels."
                 width="2160"
                 height="1350"
                 loading="eager"
@@ -100,6 +100,7 @@
           </figure>
 
           <ul class="feature-strip" aria-label="What Veloberg does">
+            <li><a href="#today" data-i18n="strip.today">Today</a></li>
             <li><a href="#fitness" data-i18n="strip.fitness">Fitness &amp; form</a></li>
             <li><a href="#records" data-i18n="strip.records">Records</a></li>
             <li><a href="#activities" data-i18n="strip.activities">Activities &amp; maps</a></li>
@@ -108,6 +109,36 @@
             <li><a href="#mobile" data-i18n="strip.phone">Phone app</a></li>
             <li><a href="#studio" data-i18n="strip.studio">Indoor studio</a></li>
           </ul>
+        </div>
+      </section>
+
+      <!-- TODAY: status blocks -->
+      <section class="section section-tinted" id="today">
+        <div class="container">
+          <div class="section-split-head">
+            <div>
+              <span class="kicker" data-i18n="today.kicker">Today</span>
+              <h2 data-i18n="today.title">Where you stand, every morning</h2>
+            </div>
+            <p class="section-desc" data-i18n="today.desc">
+              Training status from fitness, form and the weekly load against its
+              optimal range. HRV status from the 7-day average against your
+              normal range. Power levels from 15 seconds to an hour, with a level
+              for sprint, VO2 max and threshold. Each one opens its chart.
+            </p>
+          </div>
+
+          <figure class="wide-media">
+            <img
+                class="shot"
+                src="screenshots/web-today-status.jpg"
+                alt="Today page, status blocks: training status Productive with the weekly load against its optimal range, HRV status Balanced inside the normal range, and the power levels radar with the sprint, VO2 max and threshold levels."
+                width="2160"
+                height="1350"
+                loading="lazy"
+                decoding="async"
+              />
+          </figure>
         </div>
       </section>
 
@@ -120,11 +151,12 @@
               <h2 data-i18n="fit.title">Every chart of your training on one page</h2>
             </div>
             <p class="section-desc" data-i18n="fit.desc">
-              Fitness, fatigue and form over 180 days, the form of the coming
-              weeks from your planned workouts, the power curve with critical
-              power, HRV, resting heart rate, sleep, VO2 max, weekly volume,
-              time in zones and efficiency. Pick the charts you want and drag
-              across any of them to zoom on a period.
+              Fitness, fatigue and form, training status and weekly load, the
+              form of the coming weeks from your planned workouts, the power
+              curve with critical power, HRV, resting heart rate, sleep, VO2
+              max, weight, steps, weekly volume, time in zones and efficiency.
+              Pick the charts and their order, show a year or any period, and
+              drag across a chart to zoom on it.
             </p>
           </div>
 
@@ -132,7 +164,7 @@
             <img
                 class="shot"
                 src="screenshots/web-fitness.jpg"
-                alt="Veloberg Fitness page: the Charts, Records and Stretches bar, then the Fitness and Form chart with fitness (CTL), fatigue (ATL) and form (TSB) over 180 days."
+                alt="Veloberg Fitness page with the chart menu open: a box to show each chart, Only to show a single one, and arrows to change their order, over the Fitness and Form chart."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -157,7 +189,7 @@
               <img
                 class="shot"
                 src="screenshots/web-power-curve.jpg"
-                alt="Power duration curve with the best power from 5 seconds to 1 hour and the critical power model."
+                alt="Power duration curve with the best power from 5 seconds to 1 hour and the critical power model, for the last 42 days, the season or another year."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -511,8 +543,8 @@
             <figure class="split-media">
               <img
                 class="shot"
-                src="screenshots/web-training-plan.jpg"
-                alt="The FTP Builder plan, 8 weeks: every session week by week, from sweet spot to threshold and VO2 max."
+                src="screenshots/web-plan-calendar.jpg"
+                alt="Month calendar of the Plan page: past rides as dots coloured by load and the sessions of the Sweet Spot Build plan as rings."
                 width="2160"
                 height="1350"
                 loading="lazy"
@@ -523,10 +555,11 @@
               <span class="kicker" data-i18n="plan.kicker">Training plan</span>
               <h2 data-i18n="plan.title">Plans that fill your calendar</h2>
               <p data-i18n="plan.p">
-                Aerobic Base, Sweet Spot Build, FTP Builder and VO2 Max Block,
-                each with every session laid out week by week. The planned load
-                also feeds the form forecast, so you see where your form is
-                heading before you ride.
+                Aerobic Base, Sweet Spot Build, FTP Builder and VO2 Max Block
+                land on a month calendar next to the rides you have done,
+                coloured by load; a tick marks a session done as planned. The
+                planned load also feeds the form forecast, so you see where your
+                form is heading before you ride.
               </p>
             </div>
           </div>
@@ -552,7 +585,7 @@
           <div class="phone-row">
               <figure class="phone-card">
                 <div class="phone-frame">
-                  <img src="screenshots/mobile-today.jpg" alt="Phone app, Today: the recovery ring beside fitness, fatigue and form, and the daily wellness numbers." width="590" height="1278" loading="lazy" decoding="async" />
+                  <img src="screenshots/mobile-today.jpg" alt="Phone app, Today: the recovery ring beside fitness, fatigue and form, the recovery time, then training status and HRV status." width="590" height="1278" loading="lazy" decoding="async" />
                 </div>
                 <figcaption data-i18n="ph.today">Today</figcaption>
               </figure>
