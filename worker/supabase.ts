@@ -167,6 +167,31 @@ export class SupabaseAdmin {
     );
   }
 
+  /** The Garmin Connect connection; `api_key` as stored (always encrypted). */
+  async getGarminConnection(userId: string): Promise<{ api_key: string | null; status: string } | null> {
+    const res = await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.garmin&select=api_key,status&limit=1`
+    );
+    const rows = (await res.json()) as Array<{ api_key: string | null; status: string }>;
+    return rows[0] ?? null;
+  }
+
+  /** Writes the Garmin Connect connection. The caller encrypts `api_key`. */
+  async upsertGarminConnection(row: Record<string, unknown> & { user_id: string }): Promise<void> {
+    await this.rest('provider_connections?on_conflict=user_id,provider', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ ...row, provider: 'garmin' }),
+    });
+  }
+
+  async patchGarminConnection(userId: string, patch: Record<string, unknown>): Promise<void> {
+    await this.rest(
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.garmin`,
+      { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }
+    );
+  }
+
   /** The Intervals.icu connection; `api_key` as stored (encrypted, or plain text from old versions). */
   async getIntervalsConnection(userId: string): Promise<{ api_key: string | null; status: string } | null> {
     const res = await this.rest(
