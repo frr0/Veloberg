@@ -36,8 +36,8 @@ export const subscribeInstallPrompt = (onChange: () => void): (() => void) => {
 export const installApp = async (): Promise<void> => {
   const event = deferred;
   if (!event) return;
+  await event.prompt();
   deferred = null;
   notify();
-  await event.prompt();
   await event.userChoice;
 };
