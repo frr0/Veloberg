@@ -60,6 +60,7 @@ import {
   connectGarmin,
   disconnectProviderConnection,
   getGarminStatus,
+  removeGarminKey,
   loadUserBundle,
   saveActivityStreams,
   saveVelobergActivityToDatabase,
@@ -193,6 +194,16 @@ describe('Garmin Personal API key', () => {
   it('throws the Worker message when Garmin refuses the key', async () => {
     capture(() => Response.json({ error: 'Garmin refused this Personal API key.' }, { status: 400 }));
     await expect(connectGarmin(KEY)).rejects.toThrow('Garmin refused this Personal API key.');
+  });
+
+  it('asks the Worker to forget the key, and deletes nothing itself', async () => {
+    const requests = capture(() => Response.json({ keyStored: false }));
+    const deletesBefore = db.log.length;
+    await removeGarminKey();
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ method: 'POST', auth: 'Bearer jwt' });
+    expect(requests[0].url.endsWith('/api/garmin/key/delete')).toBe(true);
+    expect(db.log.length).toBe(deletesBefore);
   });
 
   it('reads the status, and treats any failure as not allowed', async () => {

@@ -369,3 +369,37 @@ describe('a valid key is not marked as refused (#213)', () => {
     expect(new URL(patch!.url).searchParams.get('api_key')).toBe(`eq.${stored}`);
   });
 });
+
+describe('POST /api/garmin/key/delete', () => {
+  it('clears the key and its error on the Garmin row only, without deleting anything', async () => {
+    const calls = stub({ stored: await storedFor('alice') });
+    const res = await call('POST', '/api/garmin/key/delete');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ keyStored: false });
+
+    const writes = calls.filter((c) => c.url.includes('/rest/v1/') && c.method !== 'GET');
+    expect(writes).toHaveLength(1);
+    expect(writes[0].method).toBe('PATCH');
+    expect(writes[0].url).toContain('provider_connections?user_id=eq.alice&provider=eq.garmin');
+    expect(JSON.parse(writes[0].body ?? '{}')).toEqual({ api_key: null, status: 'connected', last_error: null });
+    expect(garminCalls(calls)).toHaveLength(0);
+  });
+
+  it('answers 403 to users not allowed and 401 without a session, writing nothing', async () => {
+    let calls = stub({ stored: await storedFor('alice') });
+    expect((await call('POST', '/api/garmin/key/delete', {}, { GARMIN_ALLOWED_USER_IDS: 'bob' })).status).toBe(403);
+    expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
+
+    calls = stub();
+    const res = await worker.fetch(new Request('https://app.example/api/garmin/key/delete', { method: 'POST' }), env, {
+      waitUntil: () => undefined,
+    });
+    expect(res.status).toBe(401);
+    expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
+  });
+
+  it('answers 404 to other methods', async () => {
+    stub();
+    expect((await call('GET', '/api/garmin/key/delete')).status).toBe(404);
+  });
+});
