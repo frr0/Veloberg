@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { dayPresets, RangePicker } from './RangePicker';
-import { inBounds, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
+import { inBounds, progressionLabel, rangeBounds, yearsOf, type ChartRange } from '../../utils/chartRange';
 import { Wellness } from '../../types/intervals';
 import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -123,7 +123,7 @@ export const Vo2MaxChart: React.FC<Vo2MaxChartProps> = ({
             color: '#A855F7',
           },
           {
-            label: `${range}${t('D Progression')}`,
+            label: progressionLabel(range),
             value: change === null ? '--' : change >= 0 ? `+${change.toFixed(1)}` : change.toFixed(1),
             unit: change !== null ? t('ml/kg/min') : undefined,
             valueColor: change === null ? '#94A3B8' : change >= 0 ? '#00E5A3' : '#EF4444',

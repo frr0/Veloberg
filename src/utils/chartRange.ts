@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /**
  * Time range of a chart: the last days or weeks, everything, a calendar year,
  * or two days the user picks. Days are local ISO days (YYYY-MM-DD).
@@ -35,6 +37,18 @@ export function rangeBounds(range: ChartRange, today: string = isoDay(new Date()
       const [from, to] = range.from <= range.to ? [range.from, range.to] : [range.to, range.from];
       return { from, to };
     }
+  }
+}
+
+/** Label of the change over a range: "90D Progression", "2025 Progression", or "Progression" without a fixed period. */
+export function progressionLabel(range: ChartRange): string {
+  switch (range.kind) {
+    case 'last':
+      return t('{days}D Progression', { days: range.days });
+    case 'year':
+      return t('{year} Progression', { year: range.year });
+    default:
+      return t('Progression');
   }
 }
 
