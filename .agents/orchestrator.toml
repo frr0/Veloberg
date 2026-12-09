@@ -22,6 +22,9 @@ risk_paths = [                     # AGENTS.md section 4: called out in the hand
   "android/",
   "ios/",
   ".agents/",
+  "package.json",                  # new dependencies need a reason (AGENTS.md section 5)
+  "package-lock.json",
+  ".gitleaksignore",               # can hide a secret from the secret scan
 ]
 
 review_focus = """
