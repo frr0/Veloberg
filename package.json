@@ -24,7 +24,8 @@
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
     "android:build": "npm run cap:sync && cd android && JAVA_HOME=~/.local/jdk21 ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../Veloberg.apk",
-    "stats": "node scripts/stats.mjs"
+    "stats": "node scripts/stats.mjs",
+    "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",
@@ -46,6 +47,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "@playwright/test": "^1.65.2",
     "@types/canvas-confetti": "^1.9.0",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^22.20.7",

@@ -4,7 +4,8 @@ branch = "agent/{number}-{slug}"
 
 # orch installs dependencies in each fresh worktree (sandboxed agents have no network),
 # then runs the same gate as CI before every push.
-setup = "npm ci --silent --no-audit --no-fund"
+# Sandboxed agents have no network: orch also fetches the Playwright browser (inside node_modules).
+setup = "npm ci --silent --no-audit --no-fund && if [ -x node_modules/.bin/playwright ]; then PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium; fi"
 check = "npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build"
 check_timeout_min = 15
 
