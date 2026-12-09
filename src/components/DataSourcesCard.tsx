@@ -38,6 +38,7 @@ export const DataSourcesCard: React.FC = () => {
   const [garminStatus, setGarminStatus] = useState<GarminStatus>({ allowed: false, keyStored: false });
   const [garminKey, setGarminKey] = useState('');
   const [showGarminForm, setShowGarminForm] = useState(false);
+  const [showGarminKey, setShowGarminKey] = useState(false);
 
   // The Garmin Personal API key is for personal use only (Garmin's terms), so
   // the Worker enables it just for the accounts running this deployment.
@@ -110,6 +111,17 @@ export const DataSourcesCard: React.FC = () => {
     return () => window.removeEventListener(STRAVA_STATUS_EVENT, onAppStatus);
   }, []);
 
+  // The connection row in providerConnections is only reloaded with the user's
+  // data: once a new key is saved, an error stored for the old one is stale.
+  const garminKeyError =
+    !garminStatus.keyStored && garminConn?.status === 'error' ? garminConn.last_error : null;
+
+  const closeGarminForm = () => {
+    setGarminKey('');
+    setShowGarminKey(false);
+    setShowGarminForm(false);
+  };
+
   const handleSaveGarmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!garminKey.trim()) {
@@ -120,8 +132,7 @@ export const DataSourcesCard: React.FC = () => {
     setFeedback(null);
     try {
       await connectGarmin(garminKey);
-      setGarminKey('');
-      setShowGarminForm(false);
+      closeGarminForm();
       setGarminStatus({ allowed: true, keyStored: true });
       setFeedback({ text: t('Garmin Personal API key saved.') });
     } catch (err: any) {
@@ -396,7 +407,7 @@ export const DataSourcesCard: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-white">{t('Garmin Connect (.FIT)')}</span>
-                {garminConn && (
+                {(garminConn || garminStatus.keyStored) && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-v-cyan/15 text-v-cyan">
                     {t('Active')}
                   </span>
@@ -431,7 +442,7 @@ export const DataSourcesCard: React.FC = () => {
               {garminStatus.allowed && (
                 <button
                   type="button"
-                  onClick={() => setShowGarminForm(!showGarminForm)}
+                  onClick={() => (showGarminForm ? closeGarminForm() : setShowGarminForm(true))}
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-slate-200 transition-colors"
                 >
                   <Link2 className="w-3.5 h-3.5" />
@@ -453,9 +464,9 @@ export const DataSourcesCard: React.FC = () => {
           </div>
 
           {garminStatus.allowed && (
-            <p className={`text-xs mt-2 ${garminConn?.status === 'error' ? 'text-red-400' : 'text-slate-400'}`}>
-              {garminConn?.status === 'error' && garminConn.last_error
-                ? garminConn.last_error
+            <p className={`text-xs mt-2 ${garminKeyError ? 'text-red-400' : 'text-slate-400'}`}>
+              {garminKeyError
+                ? garminKeyError
                 : garminStatus.keyStored
                   ? t('Garmin Personal API key saved: activities can be read from Garmin Connect.')
                   : t('Personal API key not connected.')}
@@ -478,7 +489,7 @@ export const DataSourcesCard: React.FC = () => {
               </p>
               <div className="relative flex items-center">
                 <input
-                  type={showKey ? 'text' : 'password'}
+                  type={showGarminKey ? 'text' : 'password'}
                   value={garminKey}
                   onChange={(e) => setGarminKey(e.target.value)}
                   placeholder={t('Garmin Personal API key')}
@@ -487,16 +498,16 @@ export const DataSourcesCard: React.FC = () => {
                 />
                 <button
                   type="button"
-                  onClick={() => setShowKey(!showKey)}
+                  onClick={() => setShowGarminKey(!showGarminKey)}
                   className="absolute right-1 text-slate-400 hover:text-white"
                 >
-                  {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showGarminKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowGarminForm(false)}
+                  onClick={closeGarminForm}
                   className="px-3 py-1.5 rounded-full text-xs font-bold text-slate-400 hover:text-white"
                 >
                   {t('Cancel')}

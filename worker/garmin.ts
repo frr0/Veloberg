@@ -281,6 +281,7 @@ export async function handleGarminStatus(request: Request, env: Env): Promise<Re
   const userId = await db.userIdFromJwtForRead(jwt);
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   if (!garminAllowed(env, userId)) return json({ allowed: false, keyStored: false });
+  if (!(await withinLimit(env.API_LIMITER, `garmin:${userId}`))) return tooManyRequests();
   const conn = await db.getGarminConnection(userId);
   return json({ allowed: true, keyStored: Boolean(conn?.api_key) && conn?.status === 'connected' });
 }

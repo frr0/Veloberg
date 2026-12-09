@@ -321,4 +321,20 @@ describe('GET /api/garmin/status', () => {
     const res = await worker.fetch(new Request('https://app.example/api/garmin/status'), env, { waitUntil: () => undefined });
     expect(res.status).toBe(401);
   });
+  it('answers allowed: false when the deployment is not configured', async () => {
+    const calls = stub({ stored: await storedFor('alice') });
+    const res = await call('GET', '/api/garmin/status', {}, { STRAVA_TOKEN_KEY: undefined });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ allowed: false, keyStored: false });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('is rate limited per user', async () => {
+    stub({ stored: await storedFor('alice') });
+    const keys: string[] = [];
+    const API_LIMITER = { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) };
+    const res = await call('GET', '/api/garmin/status', {}, { API_LIMITER });
+    expect(res.status).toBe(429);
+    expect(keys).toEqual(['garmin:alice']);
+  });
 });
