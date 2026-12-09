@@ -822,6 +822,8 @@ setIntervalsProxy(async (endpoint, init) => {
 
 type ApiPath =
   | 'intervals/connect'
+  | 'garmin/connect'
+  | 'garmin/status'
   | 'strava/authorize'
   | 'strava/exchange'
   | 'strava/sync'
@@ -862,6 +864,32 @@ async function apiFetch(
 async function callBackend<T>(path: ApiPath, body?: Record<string, unknown>): Promise<T> {
   const res = await apiFetch(path, 'POST', body);
   return (await res.json().catch(() => ({}))) as T;
+}
+
+export interface GarminStatus {
+  /** Whether this account may use the Garmin Personal API (GARMIN_ALLOWED_USER_IDS on the Worker). */
+  allowed: boolean;
+  /** Whether a key is stored and Garmin has not refused it. */
+  keyStored: boolean;
+}
+
+/** Garmin Personal API availability for the signed-in user; `allowed: false` when the Worker cannot tell. */
+export async function getGarminStatus(): Promise<GarminStatus> {
+  try {
+    const res = await apiFetch('garmin/status', 'GET');
+    const body = (await res.json()) as Partial<GarminStatus>;
+    return { allowed: body.allowed === true, keyStored: body.keyStored === true };
+  } catch {
+    return { allowed: false, keyStored: false };
+  }
+}
+
+/**
+ * Sends a Garmin Personal API key to the Worker, which checks it with Garmin
+ * and stores it encrypted. The browser never sees it again.
+ */
+export async function connectGarmin(apiKey: string): Promise<void> {
+  await callBackend('garmin/connect', { apiKey: apiKey.trim() });
 }
 
 /**

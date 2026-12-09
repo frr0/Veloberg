@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
+import { connectGarmin, getGarminStatus, type GarminStatus } from '../services/supabase/database';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 import { StravaArchiveImport } from './StravaArchiveImport';
 
@@ -34,6 +35,24 @@ export const DataSourcesCard: React.FC = () => {
   const [busyProvider, setBusyProvider] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
   const fitInputRef = useRef<HTMLInputElement | null>(null);
+  const [garminStatus, setGarminStatus] = useState<GarminStatus>({ allowed: false, keyStored: false });
+  const [garminKey, setGarminKey] = useState('');
+  const [showGarminForm, setShowGarminForm] = useState(false);
+  const [showGarminKey, setShowGarminKey] = useState(false);
+
+  // The Garmin Personal API key is for personal use only (Garmin's terms), so
+  // the Worker enables it just for the accounts running this deployment.
+  const userId = authUser?.id;
+  useEffect(() => {
+    if (!isSupabaseMode || !userId || !supportsServerIntegrations()) return;
+    let cancelled = false;
+    getGarminStatus().then((status) => {
+      if (!cancelled) setGarminStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSupabaseMode, userId]);
 
   if (!isSupabaseMode) return null;
 
@@ -92,6 +111,37 @@ export const DataSourcesCard: React.FC = () => {
     return () => window.removeEventListener(STRAVA_STATUS_EVENT, onAppStatus);
   }, []);
 
+  // The connection row in providerConnections is only reloaded with the user's
+  // data: once a new key is saved, an error stored for the old one is stale.
+  const garminKeyError =
+    !garminStatus.keyStored && garminConn?.status === 'error' ? garminConn.last_error : null;
+
+  const closeGarminForm = () => {
+    setGarminKey('');
+    setShowGarminKey(false);
+    setShowGarminForm(false);
+  };
+
+  const handleSaveGarmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!garminKey.trim()) {
+      setFeedback({ text: t('Please enter your Garmin Personal API key.'), isError: true });
+      return;
+    }
+    setBusyProvider('garmin');
+    setFeedback(null);
+    try {
+      await connectGarmin(garminKey);
+      closeGarminForm();
+      setGarminStatus({ allowed: true, keyStored: true });
+      setFeedback({ text: t('Garmin Personal API key saved.') });
+    } catch (err: any) {
+      setFeedback({ text: err?.message || t('Garmin connection error.'), isError: true });
+    } finally {
+      setBusyProvider(null);
+    }
+  };
+
   const handleDisconnect = async (provider: 'intervals' | 'strava' | 'garmin') => {
     const warnings = {
       strava: 'Disconnect Strava? Access will be revoked and all activities imported from Strava will be permanently deleted from this app.',
@@ -103,6 +153,8 @@ export const DataSourcesCard: React.FC = () => {
     setFeedback(null);
     try {
       const message = await disconnectProvider(provider);
+      // The key lives in the Garmin connection row, deleted with it.
+      if (provider === 'garmin') setGarminStatus((status) => ({ ...status, keyStored: false }));
       setFeedback({ text: message || `Disconnected ${provider}.` });
     } catch (err: any) {
       setFeedback({ text: err?.message || t('Failed to disconnect provider.'), isError: true });
@@ -355,7 +407,7 @@ export const DataSourcesCard: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-white">{t('Garmin Connect (.FIT)')}</span>
-                {garminConn && (
+                {(garminConn || garminStatus.keyStored) && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-v-cyan/15 text-v-cyan">
                     {t('Active')}
                   </span>
@@ -387,7 +439,17 @@ export const DataSourcesCard: React.FC = () => {
                 )}
                 <span>{t('Import .FIT')}</span>
               </button>
-              {garminConn && (
+              {garminStatus.allowed && (
+                <button
+                  type="button"
+                  onClick={() => (showGarminForm ? closeGarminForm() : setShowGarminForm(true))}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-slate-200 transition-colors"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{garminStatus.keyStored ? t('Update Key') : t('Connect API key')}</span>
+                </button>
+              )}
+              {(garminConn || garminStatus.keyStored) && (
                 <button
                   type="button"
                   disabled={busyProvider === 'garmin'}
@@ -400,6 +462,67 @@ export const DataSourcesCard: React.FC = () => {
               )}
             </div>
           </div>
+
+          {garminStatus.allowed && (
+            <p className={`text-xs mt-2 ${garminKeyError ? 'text-red-400' : 'text-slate-400'}`}>
+              {garminKeyError
+                ? garminKeyError
+                : garminStatus.keyStored
+                  ? t('Garmin Personal API key saved: activities can be read from Garmin Connect.')
+                  : t('Personal API key not connected.')}
+            </p>
+          )}
+
+          {garminStatus.allowed && showGarminForm && (
+            <form onSubmit={handleSaveGarmin} className="mt-3 pt-3 border-t border-white/10 space-y-3">
+              <p className="text-xs text-slate-400">
+                {t('Create a key on Garmin Connect, in Settings, Personal API Tokens:')}{' '}
+                <a
+                  href="https://connect.garmin.com/app/settings/personalApiToken"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-v-cyan underline"
+                >
+                  connect.garmin.com
+                </a>
+                . {t('Garmin allows it for personal use only: do not share it.')}
+              </p>
+              <div className="relative flex items-center">
+                <input
+                  type={showGarminKey ? 'text' : 'password'}
+                  value={garminKey}
+                  onChange={(e) => setGarminKey(e.target.value)}
+                  placeholder={t('Garmin Personal API key')}
+                  autoComplete="off"
+                  className="w-full bg-transparent border-b border-white/20 focus:border-v-cyan focus:outline-none px-1 py-2 text-xs text-white pr-8"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowGarminKey(!showGarminKey)}
+                  className="absolute right-1 text-slate-400 hover:text-white"
+                >
+                  {showGarminKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeGarminForm}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold text-slate-400 hover:text-white"
+                >
+                  {t('Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyProvider === 'garmin'}
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-v-cyan/15 text-v-cyan font-extrabold text-xs hover:bg-v-cyan/25 disabled:opacity-50"
+                >
+                  {busyProvider === 'garmin' ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
+                  <span>{t('Save key')}</span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </section>

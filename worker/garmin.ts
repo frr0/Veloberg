@@ -5,6 +5,8 @@
  *                                          and stores it encrypted
  *   GET  /api/garmin/activities            the athlete's activity list (JSON)
  *   GET  /api/garmin/activities/<id>/fit   the original .FIT file of one activity
+ *   GET  /api/garmin/status                whether this user may use Garmin Connect
+ *                                          and has a key stored
  *
  * The rider creates a Personal API key on Garmin Connect and pastes it once.
  * Garmin does not accept the key on data calls: it is exchanged for a bearer
@@ -265,6 +267,23 @@ export async function handleGarminConnect(request: Request, env: Env): Promise<R
     last_error: null,
   });
   return json({ connected: true });
+}
+
+/**
+ * `{ allowed, keyStored }`, for the app to show the Garmin key form only to
+ * allowed users. Answers 200 to everyone signed in; never returns the key.
+ */
+export async function handleGarminStatus(request: Request, env: Env): Promise<Response> {
+  if (!configured(env)) return json({ allowed: false, keyStored: false });
+  const db = new SupabaseAdmin(env);
+  const jwt = bearerToken(request);
+  if (!jwt) return json({ error: 'Missing Authorization header.' }, 401);
+  const userId = await db.userIdFromJwtForRead(jwt);
+  if (!userId) return json({ error: 'Invalid session.' }, 401);
+  if (!garminAllowed(env, userId)) return json({ allowed: false, keyStored: false });
+  if (!(await withinLimit(env.API_LIMITER, `garmin:${userId}`))) return tooManyRequests();
+  const conn = await db.getGarminConnection(userId);
+  return json({ allowed: true, keyStored: Boolean(conn?.api_key) && conn?.status === 'connected' });
 }
 
 export async function handleGarminActivities(request: Request, env: Env): Promise<Response> {

@@ -57,7 +57,9 @@ vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
 import {
   connectAndSyncIntervals,
+  connectGarmin,
   disconnectProviderConnection,
+  getGarminStatus,
   loadUserBundle,
   saveActivityStreams,
   saveVelobergActivityToDatabase,
@@ -154,6 +156,55 @@ describe('Intervals.icu key', () => {
     // Nothing written to the database carries the key, and it is never selected.
     expect(JSON.stringify(db.writes)).not.toContain(KEY);
     for (const [table, cols] of db.selects) if (table === 'provider_connections') expect(cols).not.toContain('api_key');
+  });
+});
+
+describe('Garmin Personal API key', () => {
+  // Built, not written out: a literal would look like a leaked secret to the secret scanner.
+  const KEY = ['test', 'only', 'fake', 'garmin', 'key'].join('-');
+
+  const capture = (answer: (url: string) => Response) => {
+    const requests: Array<{ url: string; method: string; body?: string; auth: string | null }> = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({
+        url,
+        method: init?.method || 'GET',
+        body: typeof init?.body === 'string' ? init.body : undefined,
+        auth: new Headers(init?.headers).get('Authorization'),
+      });
+      return answer(url);
+    });
+    return requests;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('goes to the Worker once, trimmed, with the session, and is never written to the database', async () => {
+    const requests = capture(() => Response.json({ connected: true }));
+    await connectGarmin(`  ${KEY}\n`);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ method: 'POST', auth: 'Bearer jwt' });
+    expect(requests[0].url.endsWith('/api/garmin/connect')).toBe(true);
+    expect(JSON.parse(requests[0].body!)).toEqual({ apiKey: KEY });
+    expect(JSON.stringify(db.writes)).not.toContain(KEY);
+  });
+
+  it('throws the Worker message when Garmin refuses the key', async () => {
+    capture(() => Response.json({ error: 'Garmin refused this Personal API key.' }, { status: 400 }));
+    await expect(connectGarmin(KEY)).rejects.toThrow('Garmin refused this Personal API key.');
+  });
+
+  it('reads the status, and treats any failure as not allowed', async () => {
+    const requests = capture(() => Response.json({ allowed: true, keyStored: true }));
+    expect(await getGarminStatus()).toEqual({ allowed: true, keyStored: true });
+    expect(requests[0]).toMatchObject({ method: 'GET', auth: 'Bearer jwt' });
+    expect(requests[0].url.endsWith('/api/garmin/status')).toBe(true);
+
+    capture(() => Response.json({ allowed: 'yes' }));
+    expect(await getGarminStatus()).toEqual({ allowed: false, keyStored: false });
+    capture(() => new Response('oops', { status: 500 }));
+    expect(await getGarminStatus()).toEqual({ allowed: false, keyStored: false });
   });
 });
 
