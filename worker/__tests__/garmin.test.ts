@@ -246,10 +246,11 @@ describe('GET /api/garmin/activities', () => {
     expect(garminCalls(calls).filter((c) => c.url.endsWith('/token'))).toHaveLength(2);
     expect(patches(calls)).toEqual([]);
 
+    // Garmin issued a new token, so the key is valid: a Garmin error, the connection stays (#213).
     resetGarminTokenCache();
     calls = stub({ stored: await storedFor('alice'), data: [401, 401] });
-    expect((await call('GET', '/api/garmin/activities')).status).toBe(409);
-    expect(patches(calls)).toEqual([{ status: 'error', last_error: KEY_REFUSED_MESSAGE }]);
+    expect((await call('GET', '/api/garmin/activities')).status).toBe(502);
+    expect(patches(calls)).toEqual([]);
   });
 
   it('refuses an invalid query before reading the key', async () => {
@@ -336,5 +337,33 @@ describe('GET /api/garmin/status', () => {
     const res = await call('GET', '/api/garmin/status', {}, { API_LIMITER });
     expect(res.status).toBe(429);
     expect(keys).toEqual(['garmin:alice']);
+
+describe('a valid key is not marked as refused (#213)', () => {
+  it('treats a 403, 429 or 5xx from the token endpoint as a Garmin error, not a refused key', async () => {
+    for (const [status, expected] of [[403, 502], [429, 429], [503, 502]] as const) {
+      resetGarminTokenCache();
+      const calls = stub({ stored: await storedFor('alice'), tokens: [status] });
+      expect((await call('GET', '/api/garmin/activities')).status).toBe(expected);
+      expect(patches(calls)).toEqual([]);
+
+      resetGarminTokenCache();
+      stub({ tokens: [status] });
+      const res = await connect(KEY);
+      expect(res.status).toBe(expected);
+    }
+  });
+
+  it('treats a 401 on a data call after a fresh token as a Garmin error', async () => {
+    const calls = stub({ stored: await storedFor('alice'), data: [401, 401] });
+    expect((await call('GET', '/api/garmin/activities')).status).toBe(502);
+    expect(patches(calls)).toEqual([]);
+  });
+
+  it('marks as refused only the row that still holds the refused key', async () => {
+    const stored = await storedFor('alice');
+    const calls = stub({ stored, tokens: [401] });
+    expect((await call('GET', '/api/garmin/activities')).status).toBe(409);
+    const patch = calls.find((c) => c.method === 'PATCH');
+    expect(new URL(patch!.url).searchParams.get('api_key')).toBe(`eq.${stored}`);
   });
 });
