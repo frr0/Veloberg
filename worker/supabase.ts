@@ -185,9 +185,11 @@ export class SupabaseAdmin {
     });
   }
 
-  async patchGarminConnection(userId: string, patch: Record<string, unknown>): Promise<void> {
+  /** Patches the Garmin Connect connection; with `onlyIfKey`, only while it still holds that stored key. */
+  async patchGarminConnection(userId: string, patch: Record<string, unknown>, onlyIfKey?: string): Promise<void> {
+    const keyFilter = onlyIfKey === undefined ? '' : `&api_key=eq.${encodeURIComponent(onlyIfKey)}`;
     await this.rest(
-      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.garmin`,
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.garmin${keyFilter}`,
       { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) }
     );
   }

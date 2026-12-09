@@ -93,7 +93,9 @@ async function exchangeKey(apiKey: string): Promise<TokenResult> {
     headers: { Accept: '*/*', Authorization: `ApiKey ${apiKey}` },
     redirect: 'manual',
   });
-  if (!res.ok) return { ok: false, refused: res.status === 401 || res.status === 403, status: res.status };
+  // Only a 401 says the key itself is refused. A 403 can come from Garmin's
+  // edge (bot protection on datacenter IPs), a 429 from rate limiting.
+  if (!res.ok) return { ok: false, refused: res.status === 401, status: res.status };
   const token = (await res.text()).trim();
   if (!token) return { ok: false, refused: false, status: 502 };
   return { ok: true, token };
@@ -192,47 +194,66 @@ async function authenticate(request: Request, env: ConfiguredEnv, forRead: boole
   return { db, userId };
 }
 
-async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string): Promise<string | null> {
+/** The stored key, in clear and as stored (to mark that very key as refused). */
+async function storedKey(
+  env: ConfiguredEnv,
+  db: SupabaseAdmin,
+  userId: string
+): Promise<{ apiKey: string; stored: string } | null> {
   const conn = await db.getGarminConnection(userId);
   if (!conn?.api_key || conn.status !== 'connected') return null;
   try {
-    return await decryptToken(conn.api_key, env.STRAVA_TOKEN_KEY, keyContext(userId));
+    return { apiKey: await decryptToken(conn.api_key, env.STRAVA_TOKEN_KEY, keyContext(userId)), stored: conn.api_key };
   } catch {
     return null;
   }
 }
 
-async function markRefused(db: SupabaseAdmin, userId: string): Promise<Response> {
-  await db.patchGarminConnection(userId, { status: 'error', last_error: KEY_REFUSED_MESSAGE });
+/**
+ * Marks the connection as refused, only if it still holds the key that was
+ * refused: a key connected meanwhile stays as it is.
+ */
+async function markRefused(db: SupabaseAdmin, userId: string, stored: string): Promise<Response> {
+  await db.patchGarminConnection(userId, { status: 'error', last_error: KEY_REFUSED_MESSAGE }, stored);
   return keyRefused();
 }
+
+/** The error returned to the app when the token exchange fails for another reason than a refused key. */
+const tokenError = (status: number) =>
+  json({ error: `Garmin token error (HTTP ${status})` }, status === 429 ? 429 : 502);
 
 /** A response made here (not connected, key refused...), returned to the app as is. */
 type Local = { local: Response };
 
 /**
  * A GET to the Garmin API with the user's stored key. A 401 on the data call
- * gets one retry with a new token (it may have been revoked early).
+ * gets one retry with a new token (it may have been revoked early). The key is
+ * marked as refused only when the token endpoint refuses it.
  */
 async function garminGet(env: ConfiguredEnv, auth: Authed, pathAndQuery: string): Promise<Response | Local> {
-  const apiKey = await storedKey(env, auth.db, auth.userId);
-  if (!apiKey) return { local: notConnected() };
+  const key = await storedKey(env, auth.db, auth.userId);
+  if (!key) return { local: notConnected() };
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const bearer = await bearerFor(auth.userId, apiKey, attempt > 0);
+    const bearer = await bearerFor(auth.userId, key.apiKey, attempt > 0);
     if (!bearer.ok) {
-      if (bearer.refused) return { local: await markRefused(auth.db, auth.userId) };
-      return { local: json({ error: `Garmin token error (HTTP ${bearer.status})` }, 502) };
+      if (bearer.refused) return { local: await markRefused(auth.db, auth.userId, key.stored) };
+      return { local: tokenError(bearer.status) };
     }
     const res = await fetch(`${GARMIN_API}${pathAndQuery}`, {
       headers: { Authorization: `Bearer ${bearer.token}`, Accept: '*/*' },
       redirect: 'manual',
     });
-    if (res.status === 401) continue;
+    if (res.status === 401) {
+      await res.body?.cancel();
+      continue;
+    }
     if (res.status >= 300 && res.status < 400) return { local: json({ error: 'Unexpected upstream redirect.' }, 502) };
     return res;
   }
-  return { local: await markRefused(auth.db, auth.userId) };
+  // Garmin has just issued a token for this key, so the key is valid: the
+  // 401 is about this endpoint, not the key.
+  return { local: json({ error: 'Garmin refused the request (HTTP 401).' }, 502) };
 }
 
 /** The error returned to the app for an unsuccessful Garmin data response. */
@@ -257,7 +278,7 @@ export async function handleGarminConnect(request: Request, env: Env): Promise<R
   const bearer = await bearerFor(auth.userId, apiKey, true);
   if (!bearer.ok) {
     if (bearer.refused) return json({ error: 'Garmin refused this Personal API key. Check that you copied it whole.' }, 400);
-    return json({ error: `Garmin token error (HTTP ${bearer.status})` }, 502);
+    return tokenError(bearer.status);
   }
 
   await auth.db.upsertGarminConnection({
