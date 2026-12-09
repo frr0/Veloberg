@@ -6,6 +6,7 @@
  * none reaches `serveStatic` in static.ts (app page or 404).
  */
 import { handleDeleteAccount } from './account';
+import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
@@ -29,6 +30,8 @@ const WEBHOOK_PATH = '/api/strava/webhook';
 
 const routes: Record<string, Handler> = {
   'POST /api/account/delete': handleDeleteAccount,
+  'POST /api/garmin/connect': handleGarminConnect,
+  'GET /api/garmin/activities': handleGarminActivities,
   'POST /api/intervals/connect': handleIntervalsConnect,
   'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
@@ -49,6 +52,8 @@ function route(method: string, pathname: string): Handler | undefined {
   const exact = routes[`${method} ${pathname}`];
   if (exact) return exact;
   if (pathname.startsWith(`${PROXY_PREFIX}/`) && (method === 'GET' || method === 'POST')) return handleIntervalsProxy;
+  const garminFit = GARMIN_FIT_PATH.exec(pathname);
+  if (garminFit && method === 'GET') return (request, env) => handleGarminFit(request, env, garminFit[1]);
   const stravaStreams = STRAVA_STREAMS_PATH.exec(pathname);
   if (stravaStreams && method === 'GET') return (request, env) => handleStravaStreams(request, env, stravaStreams[1]);
   const stream = STREAM_PATH.exec(pathname);
