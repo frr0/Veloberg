@@ -291,3 +291,34 @@ describe('GET /api/garmin/activities/<id>/fit', () => {
     }
   });
 });
+
+describe('GET /api/garmin/status', () => {
+  it('tells an allowed user whether a key is stored, without returning it', async () => {
+    stub({ stored: await storedFor('alice') });
+    let res = await call('GET', '/api/garmin/status');
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ allowed: true, keyStored: true });
+
+    stub({ stored: await storedFor('alice'), status: 'error' });
+    expect(await (await call('GET', '/api/garmin/status')).json()).toEqual({ allowed: true, keyStored: false });
+    stub({ stored: null });
+    expect(await (await call('GET', '/api/garmin/status')).json()).toEqual({ allowed: true, keyStored: false });
+    stub();
+    res = await call('GET', '/api/garmin/status');
+    expect(await res.json()).toEqual({ allowed: true, keyStored: false });
+  });
+
+  it('answers allowed: false to other users without reading their connection', async () => {
+    const calls = stub({ stored: await storedFor('alice') });
+    const res = await call('GET', '/api/garmin/status', {}, { GARMIN_ALLOWED_USER_IDS: 'bob' });
+    expect(await res.json()).toEqual({ allowed: false, keyStored: false });
+    expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
+  });
+
+  it('requires a session', async () => {
+    stub();
+    const res = await worker.fetch(new Request('https://app.example/api/garmin/status'), env, { waitUntil: () => undefined });
+    expect(res.status).toBe(401);
+  });
+});

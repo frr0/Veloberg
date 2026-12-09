@@ -6,7 +6,7 @@
  * none reaches `serveStatic` in static.ts (app page or 404).
  */
 import { handleDeleteAccount } from './account';
-import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit } from './garmin';
+import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminStatus } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
@@ -32,6 +32,7 @@ const routes: Record<string, Handler> = {
   'POST /api/account/delete': handleDeleteAccount,
   'POST /api/garmin/connect': handleGarminConnect,
   'GET /api/garmin/activities': handleGarminActivities,
+  'GET /api/garmin/status': handleGarminStatus,
   'POST /api/intervals/connect': handleIntervalsConnect,
   'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
