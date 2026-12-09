@@ -34,19 +34,29 @@ review_focus = """
 - No new dependency without a reason in the PR.
 """
 
+# Models measured on 2026-12-09 (issues #188-#191, calibration PR #199): Haiku solved small,
+# well-specified issues like Sonnet at about a fifth of the cost; Gemini Neon found every planted
+# defect, fastest and cheapest of the reviewers. Use `orch run --worker claude:sonnet` for larger issues.
 [roles.worker]
 engine = "claude"
-model = "sonnet"
+model = "haiku"
 timeout_min = 60
 budget_usd = 3.0
 
+# No result from the worker (e.g. Claude plan limit reached): same task to Claude via agy.
+[roles.worker.fallback]
+engine = "agy"
+model = "claude-sonnet-5-5-medium"
+timeout_min = 60
+
+# Other model family than the worker, so the review is independent.
 [roles.reviewer]
 engine = "agy"
-model = "gemini-4-carbon-medium"
+model = "gemini-4-neon-medium"
 timeout_min = 20
 
 [roles.reviewer.fallback]
 engine = "claude"
-model = "sonnet"
+model = "haiku"
 timeout_min = 20
 budget_usd = 1.0
