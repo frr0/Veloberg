@@ -1,0 +1,49 @@
+# Settings for `orch` (agy-config/orchestrator). Project rules: AGENTS.md.
+base = "master"
+branch = "agent/{number}-{slug}"
+
+# orch installs dependencies in each fresh worktree (sandboxed agents have no network),
+# then runs the same gate as CI before every push.
+setup = "npm ci --silent --no-audit --no-fund"
+check = "npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build"
+check_timeout_min = 15
+
+# Software: every agent PR is tried and merged by a human (AGENTS.md section 2 and 4).
+auto_merge = false
+on_exhausted = "human"
+risk_paths = [                     # AGENTS.md section 4: called out in the hand-over comment
+  "supabase/migrations/",
+  "worker/",
+  "wrangler.toml",
+  "csp.ts",
+  "public/_headers",
+  ".github/",
+  "capacitor.config.ts",
+  "android/",
+  "ios/",
+  ".agents/",
+]
+
+review_focus = """
+- Bug fixes come with a test that fails on master; existing tests are not weakened or deleted.
+- New tables have RLS and policies in the same migration; existing migrations are never edited.
+- No secret, token or service-role key reaches the browser bundle.
+- No new dependency without a reason in the PR.
+"""
+
+[roles.worker]
+engine = "claude"
+model = "sonnet"
+timeout_min = 60
+budget_usd = 3.0
+
+[roles.reviewer]
+engine = "agy"
+model = "gemini-4-carbon-medium"
+timeout_min = 20
+
+[roles.reviewer.fallback]
+engine = "claude"
+model = "sonnet"
+timeout_min = 20
+budget_usd = 1.0
