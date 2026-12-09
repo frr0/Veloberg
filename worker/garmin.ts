@@ -15,6 +15,11 @@
  * with "garmin:<user id>" as additional data, so it opens only for its own user.
  * A key Garmin refuses (expired or deleted by the rider) marks the connection
  * as `error`, and the app asks for a new key.
+ *
+ * Garmin's terms for the Personal API: the key is for personal use only and may
+ * not be shared with third parties. So only the users listed in the Worker
+ * variable GARMIN_ALLOWED_USER_IDS (the people running this deployment) may use
+ * these endpoints; everyone else gets 403.
  */
 import { unzipSync } from 'fflate';
 import { decryptToken, encryptToken } from './crypto';
@@ -163,6 +168,12 @@ export function fitFromZip(zip: Uint8Array): Uint8Array | null {
   return name ? files[name] : null;
 }
 
+/** Whether the user may use Garmin Connect on this deployment (GARMIN_ALLOWED_USER_IDS). */
+export function garminAllowed(env: Env, userId: string): boolean {
+  const allowed = (env.GARMIN_ALLOWED_USER_IDS ?? '').split(',').map((id) => id.trim());
+  return allowed.includes(userId) && userId !== '';
+}
+
 interface Authed {
   db: SupabaseAdmin;
   userId: string;
@@ -174,6 +185,7 @@ async function authenticate(request: Request, env: ConfiguredEnv, forRead: boole
   if (!jwt) return json({ error: 'Missing Authorization header.' }, 401);
   const userId = forRead ? await db.userIdFromJwtForRead(jwt) : await db.userIdFromJwt(jwt);
   if (!userId) return json({ error: 'Invalid session.' }, 401);
+  if (!garminAllowed(env, userId)) return json({ error: 'Garmin Connect is not available for this account.' }, 403);
   if (!(await withinLimit(env.API_LIMITER, `garmin:${userId}`))) return tooManyRequests();
   return { db, userId };
 }

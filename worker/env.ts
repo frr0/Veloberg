@@ -55,6 +55,14 @@ export interface Env {
 
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+
+  /**
+   * Comma-separated Supabase user ids allowed to connect Garmin Connect. The
+   * Garmin Personal API key is for personal use only and may not be shared
+   * with third parties, so only the people running this deployment may use it.
+   * Unset: Garmin Connect is off for everyone.
+   */
+  GARMIN_ALLOWED_USER_IDS?: string;
 }
 
 export interface RateLimiter {

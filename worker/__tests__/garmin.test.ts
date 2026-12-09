@@ -4,7 +4,7 @@ import worker from '../index';
 import { fakeJwt } from './fakeJwt';
 import type { ConfiguredEnv } from '../env';
 import { decryptToken, encryptToken } from '../crypto';
-import { activityListQuery, fitFromZip, jwtExpiry, KEY_REFUSED_MESSAGE, resetGarminTokenCache } from '../garmin';
+import { activityListQuery, fitFromZip, garminAllowed, jwtExpiry, KEY_REFUSED_MESSAGE, resetGarminTokenCache } from '../garmin';
 
 const TOKEN_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
 // Built, not written out: a literal would look like a leaked secret to the secret scanner.
@@ -18,6 +18,7 @@ const env: ConfiguredEnv = {
   STRAVA_TOKEN_KEY: TOKEN_KEY,
   SUPABASE_URL: 'https://db.example',
   SUPABASE_SERVICE_ROLE_KEY: 'srk',
+  GARMIN_ALLOWED_USER_IDS: 'carol, alice',
 };
 
 const b64url = (value: string) => btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -76,14 +77,14 @@ function stub(opts: StubOptions = {}): Call[] {
   return calls;
 }
 
-const call = (method: string, path: string, init: RequestInit = {}) =>
+const call = (method: string, path: string, init: RequestInit = {}, extraEnv: Partial<ConfiguredEnv> = {}) =>
   worker.fetch(
     new Request(`https://app.example${path}`, {
       method,
       ...init,
       headers: { Authorization: `Bearer ${fakeJwt('jwt-alice')}`, ...(init.headers as Record<string, string>) },
     }),
-    env,
+    { ...env, ...extraEnv },
     { waitUntil: () => undefined }
   );
 
@@ -131,6 +132,32 @@ describe('jwtExpiry', () => {
     expect(jwtExpiry(garminJwt('x', 1_800_000_000))).toBe(1_800_000_000_000);
     expect(jwtExpiry('not-a-jwt')).toBeNull();
     expect(jwtExpiry(`a.${b64url('{"exp":"soon"}')}.c`)).toBeNull();
+  });
+});
+
+describe('garminAllowed', () => {
+  it('allows only the listed user ids', () => {
+    expect(garminAllowed(env, 'alice')).toBe(true);
+    expect(garminAllowed(env, 'carol')).toBe(true);
+    expect(garminAllowed(env, 'bob')).toBe(false);
+    expect(garminAllowed(env, 'ali')).toBe(false);
+    expect(garminAllowed({ ...env, GARMIN_ALLOWED_USER_IDS: undefined }, 'alice')).toBe(false);
+    expect(garminAllowed({ ...env, GARMIN_ALLOWED_USER_IDS: '' }, '')).toBe(false);
+  });
+});
+
+describe('Garmin Connect for users not allowed', () => {
+  it('answers 403 on every endpoint, without reading or storing a key or calling Garmin', async () => {
+    for (const allowed of [undefined, 'bob']) {
+      const calls = stub({ stored: await storedFor('alice') });
+      const extra = { GARMIN_ALLOWED_USER_IDS: allowed };
+      const body = JSON.stringify({ apiKey: KEY });
+      expect((await call('POST', '/api/garmin/connect', { body }, extra)).status).toBe(403);
+      expect((await call('GET', '/api/garmin/activities', {}, extra)).status).toBe(403);
+      expect((await call('GET', '/api/garmin/activities/1/fit', {}, extra)).status).toBe(403);
+      expect(calls.filter((c) => c.url.includes('/rest/v1/'))).toHaveLength(0);
+      expect(garminCalls(calls)).toHaveLength(0);
+    }
   });
 });
 
