@@ -1,0 +1,41 @@
+name: Feature
+description: Something new or a change in behaviour
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem for the rider, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What should exist when this is done. Screens, numbers, edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checkable conditions. An agent stops when these are met.
+      placeholder: |
+        - [ ] ...
+        - [ ] Unit tests for the new calculation
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+      description: What this Issue deliberately does not do.
+  - type: checkboxes
+    id: risk
+    attributes:
+      label: Touches
+      options:
+        - label: Database schema
+        - label: Auth / OAuth
+        - label: Native apps (Capacitor)
