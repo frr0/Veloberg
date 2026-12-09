@@ -24,7 +24,7 @@ function expectContiguous(workout: ParsedWorkout) {
 }
 
 describe('convertCalendarEventToWorkout', () => {
-  it('shapes a VO2 max event as warm-up, 6 repeats of 3 min on and off, and cool-down', () => {
+  it('shapes a VO2 max event as warm-up, 6 repeats of 3 min on and off, a steady block and cool-down', () => {
     const workout = convertCalendarEventToWorkout(
       event({ name: 'VO2 Max 6x3', moving_time: 3600, load: 80, description: 'Hard repeats' }),
       FTP
@@ -33,17 +33,19 @@ describe('convertCalendarEventToWorkout', () => {
     expect(workout.intervals.map((s) => s.id)).toEqual([
       'warmup-1',
       ...[1, 2, 3, 4, 5, 6].flatMap((i) => [`work-${i}`, `rest-${i}`]),
+      'steady-fill',
       'cooldown-end',
     ]);
     expectContiguous(workout);
-    // Current behaviour, shorter than the event: see issue #186.
-    expect(workout.totalDurationSeconds).toBe(3240);
+    expect(workout.totalDurationSeconds).toBe(3600);
 
     const [warmup, work, rest] = workout.intervals;
+    const fill = workout.intervals[workout.intervals.length - 2];
     const cooldown = workout.intervals[workout.intervals.length - 1];
     expect(warmup).toMatchObject({ type: 'Warmup', durationSeconds: 540, targetWattsStart: 125, targetWattsEnd: 188 });
     expect(work).toMatchObject({ durationSeconds: 180, power: 1.15, targetWattsStart: 288, repeatIndex: 1, totalRepeats: 6 });
     expect(rest).toMatchObject({ durationSeconds: 180, power: 0.55, targetWattsStart: 138 });
+    expect(fill).toMatchObject({ type: 'SteadyState', durationSeconds: 360, power: 0.65, targetWattsStart: 163 });
     expect(cooldown).toMatchObject({ type: 'Cooldown', durationSeconds: 540, targetWattsStart: 175, targetWattsEnd: 113 });
 
     expect(workout).toMatchObject({
@@ -52,10 +54,10 @@ describe('convertCalendarEventToWorkout', () => {
       author: 'Intervals.icu Calendar',
       sportType: 'Bike',
       estimatedTss: 80,
-      avgTargetWatts: 190,
-      avgTargetPowerPercent: 0.76,
-      intensityFactor: 0.76,
-      normalizedTargetWatts: 198,
+      avgTargetWatts: 188,
+      avgTargetPowerPercent: 0.75,
+      intensityFactor: 0.75,
+      normalizedTargetWatts: 196,
     });
   });
 
@@ -74,11 +76,11 @@ describe('convertCalendarEventToWorkout', () => {
       'thresh-2',
       't-rest-2',
       'thresh-3',
+      'steady-fill',
       'cooldown-end',
     ]);
     expectContiguous(workout);
-    // Current behaviour, shorter than the event: see issue #186.
-    expect(workout.totalDurationSeconds).toBe(3000);
+    expect(workout.totalDurationSeconds).toBe(3600);
     expect(workout.intervals[1]).toMatchObject({ durationSeconds: 480, targetWattsStart: 250, totalRepeats: 3 });
     expect(workout.intervals[2]).toMatchObject({ durationSeconds: 240, targetWattsStart: 138 });
   });
@@ -98,6 +100,7 @@ describe('convertCalendarEventToWorkout', () => {
       'ss-2',
       'ss-rest-2',
       'ss-3',
+      'steady-fill',
       'cooldown-end',
     ]);
     expectContiguous(workout);
@@ -112,8 +115,7 @@ describe('convertCalendarEventToWorkout', () => {
     expect(workout.description).toBe('Workout from Intervals.icu calendar (~55 TSS)');
     expect(workout.estimatedTss).toBe(55);
     expectContiguous(workout);
-    // Current behaviour, shorter than the event: see issue #186.
-    expect(workout.totalDurationSeconds).toBe(3406);
+    expect(workout.totalDurationSeconds).toBe(3600);
   });
 
   it('reads a zero or negative moving time as one hour', () => {
@@ -122,6 +124,33 @@ describe('convertCalendarEventToWorkout', () => {
     const missing = convertCalendarEventToWorkout(event({}), FTP);
     expect(zero.totalDurationSeconds).toBe(missing.totalDurationSeconds);
     expect(negative.totalDurationSeconds).toBe(missing.totalDurationSeconds);
+  });
+
+  it('lasts as long as the event, whatever its length and shape', () => {
+    for (const name of ['VO2 Max', 'Threshold', 'Endurance']) {
+      for (const minutes of [30, 45, 60, 75, 90, 120]) {
+        const workout = convertCalendarEventToWorkout(event({ name, moving_time: minutes * 60 }), FTP);
+        expectContiguous(workout);
+        expect(workout.totalDurationSeconds).toBe(minutes * 60);
+      }
+    }
+  });
+
+  it('adds a gap under a minute to the cool-down instead of a tiny block', () => {
+    // 10 minutes of sweet spot: the blocks leave 47 s.
+    const workout = convertCalendarEventToWorkout(event({ name: 'Short', moving_time: 600 }), FTP);
+    expect(workout.intervals.some((s) => s.id === 'steady-fill')).toBe(false);
+    expect(workout.intervals[workout.intervals.length - 1].durationSeconds).toBe(90 + 47);
+    expect(workout.totalDurationSeconds).toBe(600);
+  });
+
+  it('has averages of 0, never NaN, without an FTP', () => {
+    const workout = convertCalendarEventToWorkout(event({ name: 'Threshold' }), 0);
+    expect(workout.avgTargetWatts).toBe(0);
+    expect(workout.avgTargetPowerPercent).toBe(0);
+    expect(workout.intensityFactor).toBe(0);
+    expect(workout.normalizedTargetWatts).toBe(0);
+    expect(workout.intervals.every((s) => s.targetWattsStart === 0)).toBe(true);
   });
 
   it('keeps at least two blocks on a short event', () => {

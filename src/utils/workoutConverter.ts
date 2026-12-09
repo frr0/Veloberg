@@ -176,13 +176,37 @@ export function convertCalendarEventToWorkout(
     }
   }
 
-  // 3. Cooldown
+  // 3. The main set is whole repeats, so it can end early: ride the time left
+  // as a steady endurance block, or on the cool-down when it is under a minute,
+  // so the workout lasts as long as the event.
+  const gap = totalSeconds - currentSec - cooldownSecs;
+  if (gap >= 60) {
+    intervals.push({
+      id: 'steady-fill',
+      type: 'SteadyState',
+      durationSeconds: gap,
+      startSecond: currentSec,
+      endSecond: currentSec + gap,
+      powerLow: 0.65,
+      powerHigh: 0.65,
+      power: 0.65,
+      targetWattsStart: Math.round(ftp * 0.65),
+      targetWattsEnd: Math.round(ftp * 0.65),
+      cadence: 88,
+      text: 'Endurance - Steady Spin',
+      colorZone: 2,
+    });
+    currentSec += gap;
+  }
+  const finalCooldownSecs = gap > 0 && gap < 60 ? cooldownSecs + gap : cooldownSecs;
+
+  // 4. Cooldown
   intervals.push({
     id: 'cooldown-end',
     type: 'Cooldown',
-    durationSeconds: cooldownSecs,
+    durationSeconds: finalCooldownSecs,
     startSecond: currentSec,
-    endSecond: currentSec + cooldownSecs,
+    endSecond: currentSec + finalCooldownSecs,
     powerLow: 0.7,
     powerHigh: 0.45,
     power: 0.55,
@@ -192,13 +216,16 @@ export function convertCalendarEventToWorkout(
     text: 'Cool-down & Flush Legs',
     colorZone: 1,
   });
-  currentSec += cooldownSecs;
+  currentSec += finalCooldownSecs;
 
   const totalCalculatedDuration = currentSec;
   const avgWatts = Math.round(
     intervals.reduce((acc, i) => acc + (i.power || 0.7) * ftp * i.durationSeconds, 0) /
       totalCalculatedDuration
   );
+
+  // Without an FTP every target is 0 W: 0, not 0 / 0.
+  const intensity = ftp > 0 ? Number((avgWatts / ftp).toFixed(2)) : 0;
 
   return {
     title,
@@ -207,10 +234,10 @@ export function convertCalendarEventToWorkout(
     sportType: 'Bike',
     intervals,
     totalDurationSeconds: totalCalculatedDuration,
-    avgTargetPowerPercent: Number((avgWatts / ftp).toFixed(2)),
+    avgTargetPowerPercent: intensity,
     avgTargetWatts: avgWatts,
     normalizedTargetWatts: Math.round(avgWatts * 1.04),
     estimatedTss: load,
-    intensityFactor: Number((avgWatts / ftp).toFixed(2)),
+    intensityFactor: intensity,
   };
 }
