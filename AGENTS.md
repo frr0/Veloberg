@@ -14,7 +14,7 @@ React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`),
    ```
 4. Open the PR with `Closes #<issue>` and fill in the template. Conventional Commits in titles (`feat:`, `fix:`, `chore:`…).
 5. CI must be green. The PR gets a preview URL in a comment: open it and try the change.
-6. Merge with squash. Do not enable auto-merge on PRs that touch section 4.
+6. Merge with squash. A human merges every PR, except PRs that only touch `src/utils/__tests__/` or `worker/__tests__/`: those merge themselves after CI and the independent review.
 
 ## 3. Tests
 - **Bug fix:** first write a test that fails on `master` and reproduces the bug, then fix it. Say in the PR that you saw it fail.
@@ -37,6 +37,7 @@ React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`),
 
 ## 6. Budget
 Keep each PR small (as a guide: under ~400 changed lines excluding lockfiles and assets). If the Issue turns out bigger, stop, write what you found in the Issue, and propose how to split it. Stopping with a clear note is a good outcome.
+No receipts, hashes, status reports or audits of audits: the product is the code and its tests.
 
 ## 7. Review
 Every PR gets an independent review (a different person or a fresh agent session that sees only the Issue and the diff) after CI is green. The reviewer checks: does the diff do what the Issue asks and nothing else, are the tests meaningful, does it touch anything in section 4, and does the preview work.
