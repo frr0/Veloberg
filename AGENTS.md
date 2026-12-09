@@ -41,3 +41,4 @@ No receipts, hashes, status reports or audits of audits: the product is the code
 
 ## 7. Review
 Every PR gets an independent review (a different person or a fresh agent session that sees only the Issue and the diff) after CI is green. The reviewer checks: does the diff do what the Issue asks and nothing else, are the tests meaningful, does it touch anything in section 4, and does the preview work.
+An agent that opens a PR starts this review itself, without asking, as soon as CI is green: a fresh agent session given only the Issue and the diff. It fixes or reports the findings before handing the PR over for merge.
