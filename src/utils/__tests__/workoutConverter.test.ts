@@ -36,6 +36,7 @@ describe('convertCalendarEventToWorkout', () => {
       'cooldown-end',
     ]);
     expectContiguous(workout);
+    // Current behaviour, shorter than the event: see issue #186.
     expect(workout.totalDurationSeconds).toBe(3240);
 
     const [warmup, work, rest] = workout.intervals;
@@ -76,6 +77,7 @@ describe('convertCalendarEventToWorkout', () => {
       'cooldown-end',
     ]);
     expectContiguous(workout);
+    // Current behaviour, shorter than the event: see issue #186.
     expect(workout.totalDurationSeconds).toBe(3000);
     expect(workout.intervals[1]).toMatchObject({ durationSeconds: 480, targetWattsStart: 250, totalRepeats: 3 });
     expect(workout.intervals[2]).toMatchObject({ durationSeconds: 240, targetWattsStart: 138 });
@@ -110,6 +112,7 @@ describe('convertCalendarEventToWorkout', () => {
     expect(workout.description).toBe('Workout from Intervals.icu calendar (~55 TSS)');
     expect(workout.estimatedTss).toBe(55);
     expectContiguous(workout);
+    // Current behaviour, shorter than the event: see issue #186.
     expect(workout.totalDurationSeconds).toBe(3406);
   });
 
