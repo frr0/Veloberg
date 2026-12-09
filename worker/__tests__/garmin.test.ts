@@ -337,6 +337,8 @@ describe('GET /api/garmin/status', () => {
     const res = await call('GET', '/api/garmin/status', {}, { API_LIMITER });
     expect(res.status).toBe(429);
     expect(keys).toEqual(['garmin:alice']);
+  });
+});
 
 describe('a valid key is not marked as refused (#213)', () => {
   it('treats a 403, 429 or 5xx from the token endpoint as a Garmin error, not a refused key', async () => {
