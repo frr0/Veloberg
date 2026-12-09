@@ -15,8 +15,19 @@ test('the demo uses the phone layout: bottom bar, every tab, no horizontal scrol
   });
   await expect(bottomBar).toBeVisible();
 
-  const noHorizontalScroll = () =>
-    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  // body sets overflow-x: clip, which clamps the document's own scrollWidth to
+  // its clientWidth, so the document alone would pass even when a tab overflows.
+  // #root is not clipped: its scrollWidth still counts content pushed past the
+  // viewport. Measure both.
+  const overflowPx = () =>
+    page.evaluate(() => {
+      const viewport = document.documentElement.clientWidth;
+      const root = document.getElementById('root');
+      return {
+        document: document.documentElement.scrollWidth - viewport,
+        root: root ? root.scrollWidth - viewport : 0,
+      };
+    });
 
   // Each tab, with a heading or button that only its own screen shows.
   const tabs = [
@@ -30,6 +41,8 @@ test('the demo uses the phone layout: bottom bar, every tab, no horizontal scrol
   for (const tab of tabs) {
     await bottomBar.getByRole('button', { name: tab.name, exact: true }).click();
     await expect(tab.screen).toBeVisible();
-    expect(await noHorizontalScroll(), `horizontal scroll on ${tab.name}`).toBeLessThanOrEqual(0);
+    const overflow = await overflowPx();
+    expect(overflow.document, `document overflows horizontally on ${tab.name}`).toBeLessThanOrEqual(0);
+    expect(overflow.root, `content overflows horizontally on ${tab.name}`).toBeLessThanOrEqual(0);
   }
 });
