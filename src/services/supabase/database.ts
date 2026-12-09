@@ -824,6 +824,7 @@ type ApiPath =
   | 'intervals/connect'
   | 'garmin/connect'
   | 'garmin/status'
+  | 'garmin/key/delete'
   | 'strava/authorize'
   | 'strava/exchange'
   | 'strava/sync'
@@ -890,6 +891,11 @@ export async function getGarminStatus(): Promise<GarminStatus> {
  */
 export async function connectGarmin(apiKey: string): Promise<void> {
   await callBackend('garmin/connect', { apiKey: apiKey.trim() });
+}
+
+/** Has the Worker forget the Garmin key. Activities imported from .FIT files stay. */
+export async function removeGarminKey(): Promise<void> {
+  await callBackend('garmin/key/delete');
 }
 
 /**

@@ -1318,4 +1318,7 @@ export const it: Record<string, string> = {
   "Garmin allows it for personal use only: do not share it.": "Garmin la consente solo per uso personale: non condividerla.",
   "Garmin Personal API key": "Chiave API personale Garmin",
   "Save key": "Salva chiave",
+  "Remove key": "Rimuovi chiave",
+  "Garmin Personal API key removed.": "Chiave API personale Garmin rimossa.",
+  "Remove the Garmin Personal API key? Activities already imported stay in this app. To stop it working on Garmin too, delete it on Garmin Connect.": "Rimuovere la chiave API personale Garmin? Le attività già importate restano in questa app. Per disattivarla anche su Garmin, cancellala su Garmin Connect.",
 };

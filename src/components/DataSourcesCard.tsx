@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
-import { connectGarmin, getGarminStatus, type GarminStatus } from '../services/supabase/database';
+import { connectGarmin, getGarminStatus, removeGarminKey, type GarminStatus } from '../services/supabase/database';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 import { StravaArchiveImport } from './StravaArchiveImport';
 
@@ -39,6 +39,8 @@ export const DataSourcesCard: React.FC = () => {
   const [garminKey, setGarminKey] = useState('');
   const [showGarminForm, setShowGarminForm] = useState(false);
   const [showGarminKey, setShowGarminKey] = useState(false);
+  // Set when the key is removed here: the row's old error is then cleared too.
+  const [garminErrorCleared, setGarminErrorCleared] = useState(false);
 
   // The Garmin Personal API key is for personal use only (Garmin's terms), so
   // the Worker enables it just for the accounts running this deployment.
@@ -114,7 +116,7 @@ export const DataSourcesCard: React.FC = () => {
   // The connection row in providerConnections is only reloaded with the user's
   // data: once a new key is saved, an error stored for the old one is stale.
   const garminKeyError =
-    !garminStatus.keyStored && garminConn?.status === 'error' ? garminConn.last_error : null;
+    !garminStatus.keyStored && !garminErrorCleared && garminConn?.status === 'error' ? garminConn.last_error : null;
 
   const closeGarminForm = () => {
     setGarminKey('');
@@ -133,8 +135,26 @@ export const DataSourcesCard: React.FC = () => {
     try {
       await connectGarmin(garminKey);
       closeGarminForm();
+      setGarminErrorCleared(false);
       setGarminStatus({ allowed: true, keyStored: true });
       setFeedback({ text: t('Garmin Personal API key saved.') });
+    } catch (err: any) {
+      setFeedback({ text: err?.message || t('Garmin connection error.'), isError: true });
+    } finally {
+      setBusyProvider(null);
+    }
+  };
+
+  const handleRemoveGarminKey = async () => {
+    if (!window.confirm(t('Remove the Garmin Personal API key? Activities already imported stay in this app. To stop it working on Garmin too, delete it on Garmin Connect.'))) return;
+    setBusyProvider('garmin');
+    setFeedback(null);
+    try {
+      await removeGarminKey();
+      closeGarminForm();
+      setGarminStatus((status) => ({ ...status, keyStored: false }));
+      setGarminErrorCleared(true);
+      setFeedback({ text: t('Garmin Personal API key removed.') });
     } catch (err: any) {
       setFeedback({ text: err?.message || t('Garmin connection error.'), isError: true });
     } finally {
@@ -447,6 +467,16 @@ export const DataSourcesCard: React.FC = () => {
                 >
                   <Link2 className="w-3.5 h-3.5" />
                   <span>{garminStatus.keyStored ? t('Update Key') : t('Connect API key')}</span>
+                </button>
+              )}
+              {garminStatus.allowed && garminStatus.keyStored && (
+                <button
+                  type="button"
+                  disabled={busyProvider === 'garmin'}
+                  onClick={handleRemoveGarminKey}
+                  className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-slate-200 transition-colors disabled:opacity-50"
+                >
+                  {t('Remove key')}
                 </button>
               )}
               {(garminConn || garminStatus.keyStored) && (

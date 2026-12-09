@@ -7,6 +7,7 @@
  *   GET  /api/garmin/activities/<id>/fit   the original .FIT file of one activity
  *   GET  /api/garmin/status                whether this user may use Garmin Connect
  *                                          and has a key stored
+ *   POST /api/garmin/key/delete            forgets the key, keeps the .FIT imports
  *
  * The rider creates a Personal API key on Garmin Connect and pastes it once.
  * Garmin does not accept the key on data calls: it is exchanged for a bearer
@@ -288,6 +289,18 @@ export async function handleGarminConnect(request: Request, env: Env): Promise<R
     last_error: null,
   });
   return json({ connected: true });
+}
+
+/**
+ * Forgets the stored key. The `garmin` connection row also stands for the
+ * manual .FIT imports, so it stays, usable for them, and no activity is touched.
+ */
+export async function handleGarminKeyDelete(request: Request, env: Env): Promise<Response> {
+  if (!configured(env)) return notConfigured();
+  const auth = await authenticate(request, env, false);
+  if (auth instanceof Response) return auth;
+  await auth.db.patchGarminConnection(auth.userId, { api_key: null, status: 'connected', last_error: null });
+  return json({ keyStored: false });
 }
 
 /**
