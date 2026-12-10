@@ -15,10 +15,6 @@ const RoadScene3D = lazy(() => import('../RoadScene3D').then((m) => ({ default: 
 
 const NOOP_SELECT_INTERVAL = (_idx: number) => {};
 
-// Wind resistance coefficient sent to the trainer in simulation mode (kg/m), the
-// usual value of a rider on the hoods.
-const SIM_WIND_COEFFICIENT = 0.51;
-
 import {
   Activity as CyclingActivity,
   BluetoothDevicesState,
@@ -33,7 +29,6 @@ import {
 
 import { BluetoothManager, TelemetryEvent } from '../../services/bluetooth/bluetoothManager';
 import { CyclingPhysicsEngine } from '../../services/physics/speedCalculator';
-import { buildWorldTerrain } from '../../services/fit/virtualRoutes';
 import { VIRTUAL_WORLDS } from '../../services/fit/worldShapes';
 import { FreeRideControl, FreeRideMode, formatGrade, gradeColor } from '../FreeRideControl';
 import { WorkoutEngine, WorkoutEngineState } from '../../services/workout/workoutEngine';
@@ -80,6 +75,7 @@ import {
 
 import { t } from '../../i18n';
 import { buildSessionSummary } from '../../utils/sessionSummary';
+import { SIM_WIND_COEFFICIENT, useFreeRide } from '../../hooks/useFreeRide';
 import { negligibleSessionReason, scopedStorageKey } from '../../services/localWorkouts';
 import { ftpFromTestSession, type FtpTestKind } from '../../utils/ftpSource';
 
@@ -261,37 +257,16 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const currentWorkoutRef = useRef<ParsedWorkout | null>(null);
   currentWorkoutRef.current = currentWorkout;
 
-  // Free ride: the trainer follows the grade of the world's road ('sim'), or
-  // holds the watts the rider sets ('erg').
-  const [freeRideMode, setFreeRideMode] = useState<FreeRideMode>(() =>
-    localStorage.getItem('velopulse_free_ride_mode') === 'erg' ? 'erg' : 'sim'
-  );
   const isFreeRide = !currentWorkout;
-  const roadSimActive = isFreeRide && freeRideMode === 'sim';
-  const roadSimActiveRef = useRef(roadSimActive);
-  roadSimActiveRef.current = roadSimActive;
-  const terrain = useMemo(() => buildWorldTerrain(roadWorld), [roadWorld]);
-  const terrainRef = useRef(terrain);
-  terrainRef.current = terrain;
-  const [roadGrade, setRoadGrade] = useState(() => terrain.gradeAt(0));
-  // Grade the trainer last accepted; null sends it again on the next second.
-  const lastSentGradeRef = useRef<number | null>(null);
-  // Watts the rider set in free ride ERG; null until the first change.
-  const manualTargetRef = useRef<number | null>(null);
-
-  // Target of the second: the workout's, or in free ride the rider's watts.
-  function freeRideTarget(): number {
-    if (!currentWorkoutRef.current && manualTargetRef.current !== null) return manualTargetRef.current;
-    return workoutEngineRef.current.calculateInstantaneousTargetWatts();
-  }
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('velopulse_free_ride_mode', freeRideMode);
-    } catch {
-      // ignore storage errors
-    }
-  }, [freeRideMode]);
+  const { freeRideMode, setFreeRideMode, roadSimActive, terrain, roadGrade, freeRideTarget, tickRoadGrade, adjustManualWatts } =
+    useFreeRide({
+      currentWorkoutRef,
+      workoutEngineRef,
+      isFreeRide,
+      roadWorld,
+      trainer: bluetoothManager,
+      trainerConnected: devicesState.trainer.connected,
+    });
   const [engineState, setEngineState] = useState<WorkoutEngineState>(
     workoutEngineRef.current.getState()
   );
@@ -457,22 +432,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
       // Grade of the road under the wheel: in free ride it sets the trainer's
       // resistance and the virtual speed.
       const physicsEngine = physicsEngineRef.current;
-      if (roadSimActiveRef.current) {
-        const grade = terrainRef.current.gradeAt(physicsEngine.getDistanceMeters());
-        physicsEngine.setRoadGrade(grade);
-        setRoadGrade(grade);
-        const lastSent = lastSentGradeRef.current;
-        if (lastSent === null || Math.abs(grade - lastSent) >= 0.1) {
-          lastSentGradeRef.current = grade;
-          void bluetoothManager
-            .setSimulationGrade(grade, settings.crr, SIM_WIND_COEFFICIENT)
-            .then((ok) => {
-              if (!ok && lastSentGradeRef.current === grade) lastSentGradeRef.current = null;
-            });
-        }
-      } else {
-        physicsEngine.setRoadGrade(null);
-      }
+      tickRoadGrade(physicsEngine, settings.crr);
 
       const power = rawPowerRef.current;
       const cadence = rawCadenceRef.current;
@@ -591,16 +551,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [sessionStatus, settings, bluetoothManager]);
-
-  // When the free ride mode, the world or the trainer changes, the trainer gets
-  // its instruction again: the grade on the next second, or the ERG watts now.
-  useEffect(() => {
-    lastSentGradeRef.current = null;
-    if (isFreeRide && freeRideMode === 'erg') {
-      void bluetoothManager.setTargetPower(freeRideTarget());
-    }
-  }, [isFreeRide, freeRideMode, roadWorld, devicesState.trainer.connected, bluetoothManager]);
+  }, [sessionStatus, settings, bluetoothManager, freeRideTarget, tickRoadGrade]);
 
   // --- WORKOUT CONTROLS ---
   const handleStartSession = () => {
@@ -730,9 +681,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   };
 
   const handleAdjustManualWatts = (delta: number) => {
-    const newTarget = Math.max(50, Math.min(800, freeRideTarget() + delta));
-    manualTargetRef.current = newTarget;
-    void bluetoothManager.setTargetPower(newTarget);
+    const newTarget = adjustManualWatts(delta);
     setTelemetry((prev) => ({ ...prev, targetPower: newTarget }));
   };
 
