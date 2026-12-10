@@ -138,7 +138,7 @@
     "inst.pc.2": "Fai clic su <b>Installa app</b> in alto nella pagina, oppure sull'icona di installazione a destra nella barra degli indirizzi.",
     "inst.pc.3": "Conferma: Veloberg si apre in una finestra sua e compare nel menu Start, nel Launchpad o nell'elenco delle app.",
     "inst.foot": "I sensori Bluetooth (rulli, fascia cardio) funzionano dal browser con Chrome ed Edge su Android e sui computer. Su iPhone il browser non può raggiungerli: per pedalare sui rulli da iPhone usa l'app per iPhone qui sotto.",
-    "mob.foot": "L'app per iPhone non è sull'App Store: Sideloadly installa il file <code>.ipa</code> con il tuo Apple ID (con un ID gratuito va reinstallata ogni 7 giorni). Open source con licenza MIT su <a href=\"https://github.com/frr0/Veloberg\">GitHub</a>.",
+    "mob.foot": "L'app per iPhone non è sull'App Store: Sideloadly installa il file <code>.ipa</code> con il tuo Apple ID (con un ID gratuito va reinstallata ogni 7 giorni). Open source con licenza AGPL-3.0-or-later su <a href=\"https://github.com/frr0/Veloberg\">GitHub</a>.",
     "studio.kicker": "Studio indoor",
     "studio.title": "E in inverno, pedala in casa",
     "studio.desc": "Collega lo smart trainer via Bluetooth e pedala qualsiasi allenamento con il controllo ERG automatico, su una strada 3D leggera nel browser o su una schermata solo dati sul telefono. Senza trainer, il simulatore ti fa provare tutto.",
