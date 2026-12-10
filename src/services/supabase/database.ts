@@ -285,7 +285,7 @@ async function upsertInChunks(
   const worker = async () => {
     while (nextIdx < chunks.length && !firstError) {
       const chunk = chunks[nextIdx++];
-      // Rows are built by the mappers above; the generated Insert type is checked per table there.
+      // The mappers build plain records; typing them per table (Insert) is a follow-up.
       const { error } = await client
         .from(table)
         .upsert(chunk as unknown as Database['public']['Tables'][UpsertTable]['Insert'][], { onConflict });
