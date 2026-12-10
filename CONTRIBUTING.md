@@ -21,7 +21,9 @@ from the Garmin FIT SDK into this repository (see [THIRD_PARTY_NOTICES.md](THIRD
 - `src/`: the React app (views in `src/components/`, logic in `src/utils/` and
   `src/services/`, translations in `src/i18n/`).
 - `worker/`: the Cloudflare Worker (API, OAuth, rate limits, R2 streams).
-- `supabase/migrations/`: the database schema, append-only.
+- `supabase/migrations/`: the database schema, append-only. Migrations reach production only with
+  `npx supabase db push`, never through the SQL editor, so the recorded history stays the same as
+  the files (checked weekly by `.github/workflows/db-drift.yml`).
 - `android/`, `ios/`: the Capacitor apps.
 - `docs/`: the landing page at veloberg.cc and setup guides.
 - `e2e/`: Playwright smoke tests.

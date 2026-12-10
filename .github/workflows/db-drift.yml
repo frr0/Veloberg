@@ -1,0 +1,48 @@
+name: Migration drift
+
+# Compares the migration history recorded in production with the files in
+# supabase/migrations/, read-only, and fails if they differ (a migration run by
+# hand in the SQL editor, or one never pushed). Weekly and on demand.
+#
+# Needs secrets.SUPABASE_ACCESS_TOKEN in the `production` environment (master only).
+on:
+  schedule:
+    - cron: '41 3 * * 1' # Mondays 03:41 UTC, after the backup
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Production history matches the files
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Compare
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          npx --no-install supabase migration list --remote=jennvtqwsulskgjofsry \
+            | grep -o '{"migrations.*' > "$RUNNER_TEMP/list.json"
+          if [ "$(jq '.migrations | length' "$RUNNER_TEMP/list.json")" -eq 0 ]; then
+            echo "::error::The CLI listed no migrations"
+            exit 1
+          fi
+          drift=$(jq -r '.migrations[] | select(.local != .remote) | "local=\(.local) remote=\(.remote)"' "$RUNNER_TEMP/list.json")
+          if [ -n "$drift" ]; then
+            echo "::error::Production migration history differs from supabase/migrations/"
+            echo "$drift"
+            exit 1
+          fi
+          echo "$(jq '.migrations | length' "$RUNNER_TEMP/list.json") migrations, production and files aligned."
