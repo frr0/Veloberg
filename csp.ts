@@ -18,6 +18,25 @@ export const DEFAULT_API_ORIGIN = 'https://app.veloberg.cc';
 /** Supabase project host pinned in CSP so XSS cannot exfiltrate to arbitrary *.supabase.co projects. */
 export const SUPABASE_HOST = 'jennvtqwsulskgjofsry.supabase.co';
 
+/**
+ * Hosts images may come from. Anything else is refused, so injected markup
+ * cannot load tracking pixels or leak data through image URLs.
+ * - Map tiles: ActivityMap.tsx (Esri, OpenStreetMap).
+ * - Profile pictures: Strava (CloudFront, Facebook-linked accounts), Google
+ *   sign-in and Google storage, Intervals.icu.
+ * - The demo athlete's picture.
+ */
+export const IMAGE_HOSTS = [
+  'https://server.arcgisonline.com',
+  'https://tile.openstreetmap.org',
+  'https://dgalywyr863hv.cloudfront.net',
+  'https://graph.facebook.com',
+  'https://lh3.googleusercontent.com',
+  'https://storage.googleapis.com',
+  'https://intervals.icu',
+  'https://images.unsplash.com',
+];
+
 export function contentSecurityPolicy(target: 'header' | 'meta', apiOrigin = DEFAULT_API_ORIGIN): string {
   const connect = ["'self'", `https://${SUPABASE_HOST}`, `wss://${SUPABASE_HOST}`];
   // The web app calls its own origin; the phone apps call the Worker by URL.
@@ -26,7 +45,7 @@ export function contentSecurityPolicy(target: 'header' | 'meta', apiOrigin = DEF
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    `img-src 'self' data: blob: ${IMAGE_HOSTS.join(' ')}`,
     "font-src 'self' data:",
     `connect-src ${connect.join(' ')}`,
     "worker-src 'self' blob:",
