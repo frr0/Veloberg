@@ -18,6 +18,7 @@ import { dedupeActivities, isLocalVelobergActivity, loadCachedActivityStreams, s
 import { loadAllActivities, loadStravaStreams } from './supabase/database';
 import { loadActivityStreams, saveActivityStreams } from './activityStreams';
 import { supabase } from './supabase/client';
+import type { Json } from '../types/database';
 
 export type SectionSport = 'ride' | 'run' | 'other';
 
@@ -125,7 +126,7 @@ export async function listSections(store: SectionStore): Promise<SavedSection[]>
       .select('id,name,sport,points,distance_m,source_activity_id,created_at,efforts')
       .eq('user_id', store.userId)
       .order('created_at', { ascending: false });
-    if (!error) return (data as SectionRow[]).map(fromRow);
+    if (!error) return (data as unknown as SectionRow[]).map(fromRow);
     // Graceful fallback before migration 0013 is applied in Supabase.
     if (!/efforts/i.test(error.message || '')) throw error;
     effortsColumnSupported = false;
@@ -136,7 +137,7 @@ export async function listSections(store: SectionStore): Promise<SavedSection[]>
     .eq('user_id', store.userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data as SectionRow[]).map(fromRow);
+  return (data as unknown as SectionRow[]).map(fromRow);
 }
 
 /** Saves the compact checked-activities cache onto the section row so other devices skip re-scanning. */
@@ -145,7 +146,7 @@ async function saveSectionEfforts(store: SectionStore | undefined, sectionId: st
   try {
     const { error } = await supabase
       .from('saved_sections')
-      .update({ efforts: cache })
+      .update({ efforts: cache as unknown as NonNullable<Json> })
       .eq('id', sectionId)
       .eq('user_id', store.userId);
     if (error && /efforts/i.test(error.message || '')) {

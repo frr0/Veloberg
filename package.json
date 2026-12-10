@@ -16,6 +16,7 @@
     "build": "tsc && vite build",
     "test": "vitest run src/utils/__tests__ worker/__tests__",
     "typecheck:worker": "tsc -p worker/tsconfig.json",
+    "db:types": "supabase gen types typescript --schema public > src/types/database.ts",
     "lint": "eslint .",
     "worker:dev": "npm run build && npx wrangler dev",
     "worker:deploy": "npm run build && npx wrangler deploy",
