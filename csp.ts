@@ -19,6 +19,12 @@ export const DEFAULT_API_ORIGIN = 'https://app.veloberg.cc';
 export const SUPABASE_HOST = 'jennvtqwsulskgjofsry.supabase.co';
 
 /**
+ * Supabase project of the pull request previews (test accounts only). The
+ * static header is the same for every build, so it allows both projects.
+ */
+export const PREVIEW_SUPABASE_HOST = 'omouirshiymgsanwmcdt.supabase.co';
+
+/**
  * Hosts images may come from. Anything else is refused, so injected markup
  * cannot load tracking pixels or leak data through image URLs.
  * - Map tiles: ActivityMap.tsx (Esri, OpenStreetMap).
@@ -38,7 +44,8 @@ export const IMAGE_HOSTS = [
 ];
 
 export function contentSecurityPolicy(target: 'header' | 'meta', apiOrigin = DEFAULT_API_ORIGIN): string {
-  const connect = ["'self'", `https://${SUPABASE_HOST}`, `wss://${SUPABASE_HOST}`];
+  const connect = ["'self'"];
+  for (const host of [SUPABASE_HOST, PREVIEW_SUPABASE_HOST]) connect.push(`https://${host}`, `wss://${host}`);
   // The web app calls its own origin; the phone apps call the Worker by URL.
   if (target === 'meta') connect.push(apiOrigin);
   const directives = [
