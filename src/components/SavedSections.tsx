@@ -15,9 +15,8 @@ import {
   searchEfforts,
   SectionStore,
   sportOf,
+  loadSearchHistory,
 } from '../services/savedSections';
-import { getActivities } from '../services/intervals/api';
-import { loadAllActivities } from '../services/supabase/database';
 import { dedupeActivities } from '../services/localWorkouts';
 import type { Activity } from '../types/intervals';
 import { formatDateShort, formatDateShortYear } from '../utils/formatters';
@@ -71,21 +70,7 @@ function useSearchHistory(): Activity[] | null {
     let cancelled = false;
     let pending = historyCache.get(key);
     if (!pending) {
-      const intervals = () => getActivities(credentials!.apiKey, credentials!.athleteId, '2000-01-01');
-      pending =
-        store.kind === 'account'
-          ? loadAllActivities(store.userId).then(async (rows) => {
-              // The account holds what was synced; with Intervals.icu connected,
-              // merge the entire Intervals.icu history from the very first ride
-              // so no gap or older ride is ever missed.
-              if (!credentials?.apiKey) return rows;
-              const allIntervals = await intervals().catch(() => [] as Activity[]);
-              return [...rows, ...allIntervals];
-            })
-            // The same ride from several sources becomes one activity, as in the
-            // app's own list: its records then say where each source keeps the streams.
-            .then(dedupeActivities)
-          : intervals();
+      pending = loadSearchHistory(store, credentials);
       pending.catch(() => historyCache.delete(key));
       historyCache.set(key, pending);
     }

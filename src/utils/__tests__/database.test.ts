@@ -57,14 +57,12 @@ vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
 import {
   connectAndSyncIntervals,
-  connectGarmin,
   disconnectProviderConnection,
-  getGarminStatus,
-  removeGarminKey,
   loadUserBundle,
-  saveActivityStreams,
   saveVelobergActivityToDatabase,
 } from '../../services/supabase/database';
+import { connectGarmin, getGarminStatus, removeGarminKey } from '../../services/garmin';
+import { saveActivityStreams } from '../../services/activityStreams';
 import { dedupeActivities, streamRefs } from '../../services/localWorkouts';
 import { decodePolyline, encodePolyline } from '../polyline';
 import { estimateCriticalPower } from '../criticalPower';

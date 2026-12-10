@@ -5,9 +5,11 @@ import type { Activity } from '../../types/intervals';
 const mockLoadAll = vi.fn();
 const mockSave = vi.fn();
 
+vi.mock('../../services/activityStreams', () => ({
+  saveActivityStreams: (...args: unknown[]) => mockSave(...args),
+}));
 vi.mock('../../services/supabase/database', () => ({
   loadAllActivities: (...args: unknown[]) => mockLoadAll(...args),
-  saveActivityStreams: (...args: unknown[]) => mockSave(...args),
 }));
 
 import { archiveActivities, parseCsv } from '../../services/stravaArchive/csv';

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
-import { connectGarmin, getGarminStatus, removeGarminKey, type GarminStatus } from '../services/supabase/database';
+import { connectGarmin, getGarminStatus, removeGarminKey, type GarminStatus } from '../services/garmin';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 import { StravaArchiveImport } from './StravaArchiveImport';
 
