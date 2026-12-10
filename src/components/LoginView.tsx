@@ -6,6 +6,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { getInitialAuthMode } from '../utils/authMode';
 import { EmailAlreadyRegisteredError, sendPasswordResetEmail } from '../services/auth';
 import { useDarkBrowserBar } from '../utils/theme';
+import { PASSWORD_RULES_TEXT, isStrongPassword } from '../utils/passwordRules';
 
 const INPUT =
   'w-full bg-transparent border-0 border-b border-white/15 focus:border-v-mint focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-v-faint transition-colors';
@@ -79,8 +80,8 @@ export const LoginView: React.FC<{
       setLocalError(t('Please enter your email and password.'));
       return;
     }
-    if (authTab === 'signup' && password.length < 10) {
-      setLocalError(t('Password must be at least 10 characters.'));
+    if (authTab === 'signup' && !isStrongPassword(password)) {
+      setLocalError(t(PASSWORD_RULES_TEXT));
       return;
     }
 
