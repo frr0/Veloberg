@@ -1,5 +1,6 @@
 import { Activity } from '../../types/intervals';
 import { toWallClockString } from '../../utils/activityTime';
+import { normalizedPower } from '../../utils/trainingStats';
 
 const SEMICIRCLES_TO_DEGREES = 180 / Math.pow(2, 31);
 
@@ -67,6 +68,60 @@ function positiveRounded(value: unknown): number | undefined {
   return typeof value === 'number' && value > 0 ? Math.round(value) : undefined;
 }
 
+interface RecordAverages {
+  averageHeartRate?: number;
+  maxHeartRate?: number;
+  averagePower?: number;
+  normalizedPower?: number;
+}
+
+/**
+ * Heart rate and power computed from the records, for files whose session has
+ * only totals (some third-party exports). Heart rate ignores 0 and missing
+ * samples; average power counts 0 W (coasting) like the session value does.
+ */
+function averagesFromRecords(records: Array<Record<string, any>>): RecordAverages {
+  let hrSum = 0;
+  let hrCount = 0;
+  let hrMax = 0;
+  let powerSum = 0;
+  let powerCount = 0;
+  let anyPower = false;
+  // Moving time only: a pause longer than 10 s counts as one second, so stops
+  // do not enter normalized power as long stretches of 0 W.
+  const times: number[] = [];
+  const watts: (number | null)[] = [];
+  let lastTime = NaN;
+  let movingTime = 0;
+  for (const r of records) {
+    const hr = r.heartRate;
+    if (typeof hr === 'number' && hr > 0) {
+      hrSum += hr;
+      hrCount++;
+      if (hr > hrMax) hrMax = hr;
+    }
+    const power = r.power;
+    const time = r.timestamp instanceof Date ? r.timestamp.getTime() / 1000 : NaN;
+    if (typeof power === 'number' && power >= 0 && Number.isFinite(time)) {
+      powerSum += power;
+      powerCount++;
+      if (power > 0) anyPower = true;
+      const gap = time - lastTime;
+      if (Number.isFinite(gap)) movingTime += gap > 0 && gap <= 10 ? gap : 1;
+      lastTime = time;
+      times.push(movingTime);
+      watts.push(power);
+    }
+  }
+  const np = anyPower ? normalizedPower(times, watts) : null;
+  return {
+    averageHeartRate: hrCount > 0 ? Math.round(hrSum / hrCount) : undefined,
+    maxHeartRate: hrCount > 0 ? Math.round(hrMax) : undefined,
+    averagePower: anyPower ? positiveRounded(powerSum / powerCount) : undefined,
+    normalizedPower: np !== null && np > 0 ? Math.round(np) : undefined,
+  };
+}
+
 /**
  * Parses a Garmin / cycling computer `.fit` file in the browser using
  * `@garmin/fitsdk` and converts it into Veloberg's normalized `Activity`.
@@ -118,6 +173,14 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
     }
   }
 
+  const sessionComplete = [
+    session.avgHeartRate,
+    session.maxHeartRate,
+    session.avgPower,
+    session.normalizedPower,
+  ].every((v) => positiveRounded(v) !== undefined);
+  const fromRecords: RecordAverages = sessionComplete ? {} : averagesFromRecords(records);
+
   const baseName = file.name.replace(/\.fit$/i, '').replace(/[_-]+/g, ' ').trim();
   const activityType = mapSportToType(session.sport, session.subSport);
   const isIndoor =
@@ -155,10 +218,11 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
         : typeof session.maxSpeed === 'number'
         ? session.maxSpeed
         : undefined,
-    average_heartrate: positiveRounded(session.avgHeartRate),
-    max_heartrate: positiveRounded(session.maxHeartRate),
-    average_watts: positiveRounded(session.avgPower),
-    weighted_average_watts: positiveRounded(session.normalizedPower),
+    average_heartrate: positiveRounded(session.avgHeartRate) ?? fromRecords.averageHeartRate,
+    max_heartrate: positiveRounded(session.maxHeartRate) ?? fromRecords.maxHeartRate,
+    average_watts: positiveRounded(session.avgPower) ?? fromRecords.averagePower,
+    weighted_average_watts:
+      positiveRounded(session.normalizedPower) ?? fromRecords.normalizedPower,
     icu_training_load:
       typeof session.trainingStressScore === 'number'
         ? Math.round(session.trainingStressScore)
