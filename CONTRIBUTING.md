@@ -41,7 +41,7 @@ a local build at the production project, and never commit `.env*` or `.dev.vars`
 1. Open or pick an Issue first, and say in it that you are working on it.
 2. Run what CI runs:
    ```bash
-   npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build
+   npx tsc --noEmit && npm run typecheck:worker && npm run lint && npm test && npm run build
    ```
 3. Bug fixes start with a test that fails without the fix (AGENTS.md, section 3).
 4. Fill in the pull request template, link the Issue with `Closes #<n>`, and say what you

@@ -40,6 +40,7 @@ export const WeeklyLoadBar: React.FC<WeeklyLoadBarProps> = ({ activities }) => {
     }
 
     return { weekData: result, totalLoad: Math.round(sum), maxDayLoad: max };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [activities, getLang()]);
 
   const activeDays = weekData.filter((d) => d.load > 0).length;
