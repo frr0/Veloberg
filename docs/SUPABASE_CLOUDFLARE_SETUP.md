@@ -139,8 +139,8 @@ Then run `supabase/migrations/0004_streams_moved_to_r2.sql` and see
 
 The Worker in `worker/` serves the web app and the Strava backend (`wrangler.toml`
 routes `/api/*` to it). Production runs on `app.veloberg.cc` (the custom domain in
-`wrangler.toml`). The `velopulse.<your-account>.workers.dev` URL (from the `name` in
-`wrangler.toml`) stays active because older phone app builds call it directly.
+`wrangler.toml`). The production `velopulse.<your-account>.workers.dev` URL is off
+(`workers_dev = false`); only pull request previews use `workers.dev`.
 
 | Endpoint | Purpose |
 | :--- | :--- |
