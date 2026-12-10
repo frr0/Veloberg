@@ -17,7 +17,7 @@ const zwo = (body: string, header = '') => `<?xml version="1.0" encoding="UTF-8"
 const FULL = zwo(
   `<Warmup Duration="600" PowerLow="0.5" PowerHigh="0.75" Cadence="85"/>
     <SteadyState Duration="300" Power="0.9"/>
-    <IntervalsT Repeat="2" OnDuration="60" OffDuration="30" OnPower="1.2" OffPower="0.5" Cadence="100" CadenceRest="85"/>
+    <IntervalsT Repeat="2" OnDuration="60" OffDuration="30" OnPower="1.2" OffPower="0.5" Cadence="100"/>
     <Ramp Duration="120" PowerLow="0.6" PowerHigh="0.8"/>
     <FreeRide Duration="300"/>
     <MaxEffort Duration="20"/>
@@ -65,9 +65,9 @@ describe('parseZwoWorkout', () => {
       ['Warmup', 0, 600, 125, 188, 85],
       ['SteadyState', 600, 900, 225, 225, undefined],
       ['IntervalsT', 900, 960, 300, 300, 100],
-      ['IntervalsT', 960, 990, 125, 125, 85],
+      ['IntervalsT', 960, 990, 125, 125, undefined],
       ['IntervalsT', 990, 1050, 300, 300, 100],
-      ['IntervalsT', 1050, 1080, 125, 125, 85],
+      ['IntervalsT', 1050, 1080, 125, 125, undefined],
       ['Ramp', 1080, 1200, 150, 200, undefined],
       ['FreeRide', 1200, 1500, 163, 163, undefined],
       ['MaxEffort', 1500, 1520, 375, 375, undefined],
@@ -75,6 +75,9 @@ describe('parseZwoWorkout', () => {
     ]);
     expect(w.totalDurationSeconds).toBe(1820);
   });
+
+  // The rest cadence attribute is left out on purpose: the parser reads
+  // `CadenceRest`, real files use `CadenceResting` (#252).
 
   it('numbers interval repeats and gives ids unique within the workout', () => {
     const w = parseZwoWorkout(FULL, 250);
@@ -143,8 +146,8 @@ describe('parseZwoWorkout', () => {
     expect(w.avgTargetWatts).toBe(150);
     expect(w.avgTargetPowerPercent).toBe(0.75);
     expect(w.normalizedTargetWatts).toBe(171);
-    // 171 / 200 = 0.855, kept with two decimals.
-    expect([0.85, 0.86]).toContain(w.intensityFactor);
+    // 171 / 200 = 0.855, stored as 0.85499... and rounded to 0.85.
+    expect(w.intensityFactor).toBe(0.85);
     expect(w.estimatedTss).toBe(Math.round((3600 * 171 * w.intensityFactor) / (200 * 36)));
   });
 

@@ -11,6 +11,7 @@ const END = new Date('2026-06-14T09:30:00Z');
 const toSemicircles = (deg: number) => Math.round((deg * 2 ** 31) / 180);
 
 interface FixtureOptions {
+  power?: boolean;
   sport?: string;
   subSport?: string;
   gps?: boolean;
@@ -20,6 +21,7 @@ interface FixtureOptions {
 }
 
 function encodeActivity({
+  power = true,
   sport = 'cycling',
   subSport = 'road',
   gps = true,
@@ -39,7 +41,7 @@ function encodeActivity({
   for (let i = 0; i < records; i++) {
     encoder.onMesg(Profile.MesgNum.RECORD, {
       timestamp: new Date(START.getTime() + i * 1000),
-      power: 200 + i,
+      ...(power ? { power: 200 + i } : {}),
       heartRate: 140,
       cadence: 90,
       ...(gps
@@ -64,11 +66,15 @@ function encodeActivity({
     enhancedMaxSpeed: 17.2,
     avgHeartRate: 141,
     maxHeartRate: 176,
-    avgPower: 212,
-    normalizedPower: 238,
-    trainingStressScore: 141.6,
-    intensityFactor: 0.873,
-    totalWork: 1526400,
+    ...(power
+      ? {
+          avgPower: 212,
+          normalizedPower: 238,
+          trainingStressScore: 141.6,
+          intensityFactor: 0.873,
+          totalWork: 1526400,
+        }
+      : {}),
     avgCadence: 86,
     ...session,
   } as any);
@@ -173,6 +179,16 @@ describe('parseFitFileToActivity', () => {
     expect(activity.moving_time).toBe(7260);
   });
 
+  it('leaves power fields empty for a device without a power meter', async () => {
+    const activity = await parseFitFileToActivity(fileOf(encodeActivity({ power: false })));
+    expect(activity).toMatchObject({ distance: 61234.5, average_heartrate: 141 });
+    expect(activity.average_watts).toBeUndefined();
+    expect(activity.weighted_average_watts).toBeUndefined();
+    expect(activity.icu_training_load).toBeUndefined();
+    expect(activity.icu_intensity).toBeUndefined();
+    expect(activity.icu_joules).toBeUndefined();
+  });
+
   it('rejects a file that is not .FIT', async () => {
     const bytes = new TextEncoder().encode('<?xml version="1.0"?><gpx></gpx>');
     await expect(parseFitFileToActivity(fileOf(bytes, 'track.gpx'))).rejects.toThrow(
@@ -182,6 +198,6 @@ describe('parseFitFileToActivity', () => {
 
   it('rejects a truncated .FIT file that has no session', async () => {
     const bytes = encodeActivity().slice(0, 60);
-    await expect(parseFitFileToActivity(fileOf(bytes))).rejects.toThrow();
+    await expect(parseFitFileToActivity(fileOf(bytes))).rejects.toThrow('Impossibile decodificare il file .FIT');
   });
 });
