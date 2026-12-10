@@ -56,8 +56,6 @@ export const DataSourcesCard: React.FC = () => {
     };
   }, [isSupabaseMode, userId]);
 
-  if (!isSupabaseMode) return null;
-
   const intervalsConn = providerConnections.find((c) => c.provider === 'intervals');
   const stravaConn = providerConnections.find((c) => c.provider === 'strava');
   const garminConn = providerConnections.find((c) => c.provider === 'garmin');
@@ -112,6 +110,9 @@ export const DataSourcesCard: React.FC = () => {
     window.addEventListener(STRAVA_STATUS_EVENT, onAppStatus);
     return () => window.removeEventListener(STRAVA_STATUS_EVENT, onAppStatus);
   }, []);
+
+  // After every hook: the number of hooks must not depend on the account mode.
+  if (!isSupabaseMode) return null;
 
   // The connection row in providerConnections is only reloaded with the user's
   // data: once a new key is saved, an error stored for the old one is stale.
