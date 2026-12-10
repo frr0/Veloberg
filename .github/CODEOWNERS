@@ -35,6 +35,7 @@
 /src/services/supabase/velobergActivities.ts @frr0
 /src/services/supabase/intervalsSync.ts @frr0
 /src/services/supabase/fitImport.ts  @frr0
+/src/services/supabase/strava.ts     @frr0
 /scripts/                            @frr0
 
 # Deploy, CI, release and signing
