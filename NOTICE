@@ -1,0 +1,18 @@
+Veloberg
+Copyright (C) 2026 Francesco Ranellucci
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version, with the additional permission below. The license text is in
+the file LICENSE.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it
+with the Garmin FIT SDK (the npm package @garmin/fitsdk, or a modified version
+of it), containing parts covered by the terms of the Flexible and Interoperable
+Data Transfer (FIT) Protocol License Agreement, the licensors of this Program
+grant you additional permission to convey the resulting work. The Garmin FIT
+SDK is not part of the covered work, stays under its own license, and nothing
+in this license requires its source code to be disclosed or distributed.
