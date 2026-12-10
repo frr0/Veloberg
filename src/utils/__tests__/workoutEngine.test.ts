@@ -216,6 +216,37 @@ describe('WorkoutEngine', () => {
     expect(engine.getState().currentIntervalIndex).toBe(0);
   });
 
+  it('treats exactly 5 s into an interval as still near its start', () => {
+    const { engine, ticks } = setup(RAMP_THEN_STEADY);
+    engine.start();
+    ticks(15); // 5 s into the steady step
+    engine.skipInterval(false);
+    expect(engine.getState()).toMatchObject({ currentIntervalIndex: 0, workoutElapsedSeconds: 0 });
+  });
+
+  it('reset goes back to the first second without changing the status', () => {
+    const { engine, ticks } = setup(RAMP_THEN_STEADY);
+    engine.start();
+    ticks(12);
+    engine.reset();
+    expect(engine.getState()).toMatchObject({
+      status: 'running',
+      currentIntervalIndex: 0,
+      workoutElapsedSeconds: 0,
+      instantaneousTargetPower: 100,
+    });
+  });
+
+  it('plays no sound and still works when sound is toggled without audio', () => {
+    const { engine, ticks, targets } = setup(RAMP_THEN_STEADY);
+    engine.setSoundEnabled(true);
+    engine.start();
+    ticks(3);
+    engine.setSoundEnabled(false);
+    ticks(1);
+    expect(targets).toEqual([100, 110, 120, 130, 140]);
+  });
+
   it('scales the target with the ERG bias, clamped to 50-150 %', () => {
     const { engine, targets } = setup(workout(interval('SteadyState', 60, 1.0)));
     engine.start();
