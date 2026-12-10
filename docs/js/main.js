@@ -48,10 +48,19 @@
   } catch (e) {
     /* storage unavailable */
   }
+  // Coming from the other page means a choice was just made, even where
+  // storage is unavailable: never send the visitor back.
+  var fromOtherPage = false;
+  try {
+    var ref = new URL(document.referrer);
+    fromOtherPage = ref.host === window.location.host && (ref.pathname.indexOf("/it/") === 0) !== (pageLang === "it");
+  } catch (e) {
+    /* no referrer */
+  }
   var wanted =
     saved === "it" || saved === "en"
       ? saved
-      : pageLang === "en" && (navigator.language || "").toLowerCase().indexOf("it") === 0
+      : !fromOtherPage && pageLang === "en" && (navigator.language || "").toLowerCase().indexOf("it") === 0
       ? "it"
       : pageLang;
   // The web app opens in the language of the page (the Italian page has it in its links).
