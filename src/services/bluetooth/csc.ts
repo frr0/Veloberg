@@ -46,6 +46,7 @@ export class CadenceBluetoothService {
     this.onDisconnectCallback = onDisconnect;
     this.lastCrankRevs = null;
     this.lastCrankEventTime = null;
+    this.lastCadenceUpdateTime = 0;
 
     if (this.isNative) {
       return await this.connectNative();
@@ -188,5 +189,6 @@ export class CadenceBluetoothService {
     this.webServer = null;
     this.lastCrankRevs = null;
     this.lastCrankEventTime = null;
+    this.lastCadenceUpdateTime = 0;
   }
 }

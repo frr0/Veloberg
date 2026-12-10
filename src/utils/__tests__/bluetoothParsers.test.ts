@@ -321,6 +321,20 @@ describe('CSC Measurement (0x2A5B)', () => {
     expect(updates.at(-1)).toEqual({ cadenceRpm: 0 });
   });
 
+  it('does not report 0 rpm right after reconnecting', async () => {
+    vi.useFakeTimers();
+    const { sensor, measurement, updates } = await connectCadenceSensor();
+    measurement.emit(crank(10, 0));
+    measurement.emit(crank(12, 1024));
+    sensor.disconnect();
+    vi.advanceTimersByTime(10_000);
+    const reconnected = new FakeCharacteristic();
+    fakeDevice({ [CSC_SERVICE_UUID]: { [CSC_MEASUREMENT_CHAR_UUID]: reconnected } });
+    await sensor.connect((u) => updates.push(u), () => {});
+    vi.advanceTimersByTime(1500);
+    expect(updates).toEqual([{ cadenceRpm: 120 }]);
+  });
+
   it('starts from scratch after a disconnect', async () => {
     const { sensor, measurement, updates } = await connectCadenceSensor();
     measurement.emit(crank(10, 0));
