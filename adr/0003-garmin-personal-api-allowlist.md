@@ -9,7 +9,8 @@ users, and may not be shared with third parties.
 
 ## Decision
 The Worker's Garmin endpoints answer only users listed in the Worker variable
-`GARMIN_ALLOWED_USER_IDS` (the people running the deployment); everyone else gets 403.
+`GARMIN_ALLOWED_USER_IDS` (the people running the deployment): for everyone else the
+status endpoint answers `allowed: false` and every other Garmin endpoint 403.
 Imports from Garmin for other riders go through `.fit` files, Strava or Intervals.icu.
 
 ## Consequences

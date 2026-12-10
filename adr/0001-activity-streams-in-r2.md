@@ -18,4 +18,4 @@ summary.
 - The database stays small; R2 has no egress fees.
 - Every stream read goes through the Worker; deleting an account must delete its R2
   prefix too.
-- Previews must not share the bucket with production (#218).
+- Previews should not share the bucket with production: open, #218.

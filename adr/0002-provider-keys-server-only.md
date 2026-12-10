@@ -1,6 +1,6 @@
 # 0002 - Provider tokens and API keys are readable by the Worker only
 
-**Date:** 2026-11-30 (migrations 0002 and 0012). **Status:** accepted.
+**Date:** 2026-11-28 and 2026-11-30 (#21, #95; migrations 0002 and 0012). **Status:** accepted.
 
 ## Context
 Strava OAuth tokens and the Intervals.icu API key give full access to a rider's
