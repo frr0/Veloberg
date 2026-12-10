@@ -16,8 +16,10 @@ can read it.
 1. `age-keygen -o veloberg-backup.key`: keep the file offline (password manager,
    USB key). Put the printed public key (`age1...`) in the repository variable
    `BACKUP_AGE_RECIPIENT`.
-2. Supabase dashboard > Account > Access Tokens: create a token and store it as
-   `SUPABASE_ACCESS_TOKEN` in the `production` environment.
+2. Supabase dashboard > project > Connect > *Session pooler*: copy the connection
+   string, put the database password in it, and store it as `SUPABASE_DB_URL` in
+   the `production` environment. The pooler answers over IPv4; the direct
+   database host is IPv6 only, which GitHub runners do not have.
 3. Cloudflare dashboard > API Tokens: create a token with only
    *Workers R2 Storage: Edit* and store it as `BACKUP_CLOUDFLARE_API_TOKEN` in the
    `production` environment.
