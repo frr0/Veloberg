@@ -5,7 +5,7 @@
     <title>Veloberg | Training analysis and indoor cycling</title>
     <meta
       name="description"
-      content="Veloberg: a web app and an Android and iPhone app to study your training (fitness, records, activities, maps and saved stretches) and to ride structured workouts on your smart trainer."
+      content="Veloberg: a web app to study your training (fitness, records, activities, maps and saved stretches) and to ride structured workouts on your smart trainer."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090a0e" />
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Veloberg | Training analysis and indoor cycling" />
     <meta
       property="og:description"
-      content="Fitness and form, records, activity maps and charts, saved stretches, training plans, and an indoor studio for your smart trainer, on the web and on the phone."
+      content="Fitness and form, records, activity maps and charts, saved stretches, training plans, and an indoor studio for your smart trainer, on the computer and on the phone, in the browser."
     />
     <meta property="og:image" content="https://veloberg.cc/screenshots/web-today.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -43,8 +43,10 @@
           <a href="#fitness" data-i18n="nav.fitness">Fitness</a>
           <a href="#studio" data-i18n="nav.studio">Studio</a>
           <a href="#activities" data-i18n="nav.activities">Activities</a>
-          <a href="#mobile" data-i18n="nav.mobile">Phone app</a>
+          <a href="#mobile" data-i18n="nav.mobile">On your phone</a>
+          <a href="https://app.veloberg.cc/demo" data-i18n="nav.demo">Demo</a>
           <div class="nav-auth nav-auth-menu">
+            <a href="https://github.com/frr0/Veloberg" class="nav-star" data-i18n="nav.star">Star on GitHub</a>
             <a href="https://app.veloberg.cc/?mode=signin" data-i18n="nav.login">Log in</a>
             <a href="https://app.veloberg.cc/?mode=signup" class="nav-accent" data-i18n="nav.signup">Sign up</a>
           </div>
@@ -54,6 +56,7 @@
           <button type="button" data-lang="en">EN</button>
         </div>
         <div class="nav-auth nav-auth-bar">
+          <a href="https://github.com/frr0/Veloberg" class="nav-star" data-i18n="nav.star">Star on GitHub</a>
           <a href="https://app.veloberg.cc/?mode=signin" data-i18n="nav.login">Log in</a>
           <a href="https://app.veloberg.cc/?mode=signup" class="nav-accent" data-i18n="nav.signup">Sign up</a>
         </div>
@@ -66,23 +69,14 @@
         <div class="container">
           <div class="hero-header">
             <h1 data-i18n="hero.title">
-              Training analysis<br />
-              <span class="text-accent">Indoor studio</span>
+              Training analysis<span class="visually-hidden">, </span><br />
+              Indoor studio
             </h1>
             <p class="hero-lead" data-i18n="hero.lead">
               Fitness and form, recovery, records, every activity with its map
               and charts, the stretches you ride again and again, and training
               plans. From Intervals.icu, Strava and Garmin files, plus a studio
               to ride structured workouts on your smart trainer.
-            </p>
-            <p class="hero-links">
-              <a href="https://app.veloberg.cc/" class="link-primary" data-i18n="hero.demo">Open the web app &rarr;</a>
-              <span class="sep" aria-hidden="true">/</span>
-              <a href="https://app.veloberg.cc/demo" data-i18n="hero.try">Try the demo</a>
-              <span class="sep" aria-hidden="true">/</span>
-              <a href="#mobile" data-i18n="hero.apk">Android and iPhone apps</a>
-              <span class="sep" aria-hidden="true">/</span>
-              <a href="https://github.com/frr0/Veloberg">GitHub &#8599;</a>
             </p>
           </div>
 
@@ -108,7 +102,7 @@
             <li><a href="#activities" data-i18n="strip.activities">Activities &amp; maps</a></li>
             <li><a href="#stretches" data-i18n="strip.stretches">Saved stretches</a></li>
             <li><a href="#plans" data-i18n="strip.plans">Workouts &amp; plans</a></li>
-            <li><a href="#mobile" data-i18n="strip.phone">Phone app</a></li>
+            <li><a href="#mobile" data-i18n="strip.phone">On your phone</a></li>
             <li><a href="#studio" data-i18n="strip.studio">Indoor studio</a></li>
           </ul>
         </div>
@@ -610,19 +604,19 @@
         </div>
       </section>
 
-      <!-- PHONE APP -->
+      <!-- ON YOUR PHONE: the web app in its phone layout -->
       <section class="section" id="mobile">
         <div class="container">
           <div class="section-split-head">
             <div>
-              <span class="kicker" data-i18n="mob.kicker">Android &amp; iPhone</span>
+              <span class="kicker" data-i18n="mob.kicker">On your phone</span>
               <h2 data-i18n="mob.title">The same training in your pocket</h2>
             </div>
             <p class="section-desc" data-i18n="mob.desc">
-              The phone app has Today, all the Fitness charts, records and saved
-              stretches, your activities with map and charts, the training plan,
-              and a data-only cockpit to pair the trainer over Bluetooth and
-              ride. Sign in once and the web and the phone show the same account.
+              On a phone the web app switches to a phone layout: Today, all the
+              Fitness charts, records and saved stretches, your activities with
+              map and charts, the training plan, and a data-only cockpit to ride.
+              Install it from the browser and it opens full screen like any other app.
             </p>
           </div>
 
@@ -631,7 +625,7 @@
                 <div class="phone-frame">
                   <picture>
                     <source srcset="screenshots/mobile-today.webp" type="image/webp" />
-                    <img src="screenshots/mobile-today.jpg" alt="Phone app, Today: the recovery ring beside fitness, fatigue and form, the recovery time, then training status and HRV status." width="590" height="1278" loading="lazy" decoding="async" />
+                    <img src="screenshots/mobile-today.jpg" alt="On a phone, Today: the recovery ring beside fitness, fatigue and form, the recovery time, then training status and HRV status." width="590" height="1278" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <figcaption data-i18n="ph.today">Today</figcaption>
@@ -640,7 +634,7 @@
                 <div class="phone-frame">
                   <picture>
                     <source srcset="screenshots/mobile-fitness.webp" type="image/webp" />
-                    <img src="screenshots/mobile-fitness.jpg" alt="Phone app, Fitness: the Fitness and Form chart with fitness, fatigue and form." width="590" height="1278" loading="lazy" decoding="async" />
+                    <img src="screenshots/mobile-fitness.jpg" alt="On a phone, Fitness: the Fitness and Form chart with fitness, fatigue and form." width="590" height="1278" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <figcaption data-i18n="ph.fitness">Fitness</figcaption>
@@ -649,7 +643,7 @@
                 <div class="phone-frame">
                   <picture>
                     <source srcset="screenshots/mobile-records.webp" type="image/webp" />
-                    <img src="screenshots/mobile-records.jpg" alt="Phone app, Records: longest ride, most climbing and power records." width="590" height="1278" loading="lazy" decoding="async" />
+                    <img src="screenshots/mobile-records.jpg" alt="On a phone, Records: longest ride, most climbing and power records." width="590" height="1278" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <figcaption data-i18n="ph.records">Records</figcaption>
@@ -658,7 +652,7 @@
                 <div class="phone-frame">
                   <picture>
                     <source srcset="screenshots/mobile-activity-map.webp" type="image/webp" />
-                    <img src="screenshots/mobile-activity-map.jpg" alt="Phone app, an activity: the route on the map and the summary numbers." width="590" height="1278" loading="lazy" decoding="async" />
+                    <img src="screenshots/mobile-activity-map.jpg" alt="On a phone, an activity: the route on the map and the summary numbers." width="590" height="1278" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <figcaption data-i18n="ph.activity">Activity</figcaption>
@@ -667,7 +661,7 @@
                 <div class="phone-frame">
                   <picture>
                     <source srcset="screenshots/mobile-ride.webp" type="image/webp" />
-                    <img src="screenshots/mobile-ride.jpg" alt="Phone app, Studio: the data cockpit during a workout with power, cadence, heart rate, speed and the workout profile." width="590" height="1278" loading="lazy" decoding="async" />
+                    <img src="screenshots/mobile-ride.jpg" alt="On a phone, Studio: the data cockpit during a workout with power, cadence, heart rate, speed and the workout profile." width="590" height="1278" loading="lazy" decoding="async" />
                   </picture>
                 </div>
                 <figcaption data-i18n="ph.ride">Ride</figcaption>
@@ -675,13 +669,11 @@
           </div>
 
           <div class="install-guide" id="install">
-            <span class="kicker" data-i18n="inst.kicker">Recommended</span>
             <h3 data-i18n="inst.title">Install the app from your browser</h3>
             <p class="section-desc" data-i18n="inst.desc">
-              The best way to get Veloberg is to install it from the browser. It takes
-              a few seconds, opens full screen with its own icon like any other app,
-              updates itself with every release, and has no 7-day limit on iPhone.
-              It works in Chrome and in the browsers built on Chromium, such as Edge,
+              Veloberg installs from the browser. It takes a few seconds, opens
+              full screen with its own icon like any other app, and updates itself
+              with every release. It works in Chrome and in the browsers built on Chromium, such as Edge,
               Brave and Samsung Internet.
             </p>
             <div class="install-steps">
@@ -715,36 +707,12 @@
             </div>
             <p class="footnote" data-i18n="inst.foot">
               Bluetooth sensors (trainer, heart rate) work from the browser in Chrome
-              and Edge on Android and on computers. On iPhone the browser cannot reach
-              them: to ride on the trainer from an iPhone, use the iPhone app below.
+              and Edge on Android and on computers. On iPhone and iPad the browser
+              cannot reach them, so riding on the trainer needs an Android phone or
+              a computer.
             </p>
           </div>
 
-          <div class="mobile-split">
-            <ul class="download-rows">
-              <li>
-                <span class="dl-name">Android APK</span>
-                <span class="dl-meta" data-i18n="dl.apk.meta">~5 MB &middot; Native BLE</span>
-                <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.apk" data-i18n="dl.apk.link">Download &darr;</a>
-              </li>
-              <li>
-                <span class="dl-name">iPhone IPA</span>
-                <span class="dl-meta" data-i18n="dl.ipa.meta">~2 MB &middot; Install with Sideloadly</span>
-                <a class="dl-link" href="https://github.com/frr0/Veloberg/releases/latest/download/Veloberg.ipa" data-i18n="dl.apk.link2">Download &darr;</a>
-              </li>
-              <li>
-                <span class="dl-name" data-i18n="dl.web">Web App</span>
-                <span class="dl-meta" data-i18n="dl.web.meta">Chrome / Edge &middot; installable</span>
-                <a class="dl-link" href="https://app.veloberg.cc/" data-i18n="dl.web.link">Launch &#8599;</a>
-              </li>
-            </ul>
-            <p class="footnote" data-i18n="mob.foot">
-              The iPhone app is not on the App Store: Sideloadly installs the
-              <code>.ipa</code> with your Apple ID (with a free ID, reinstall it
-              every 7 days). AGPL-3.0-or-later open source on
-              <a href="https://github.com/frr0/Veloberg">GitHub</a>.
-            </p>
-          </div>
         </div>
       </section>
     </main>
@@ -758,7 +726,7 @@
         <div class="footer-links">
           <a href="#fitness" data-i18n="foot.fitness">Fitness</a>
           <a href="#studio" data-i18n="foot.studio">Studio</a>
-          <a href="#mobile" data-i18n="foot.download">Download</a>
+          <a href="#install" data-i18n="foot.download">Install</a>
           <a href="privacy.html">Privacy</a>
           <a href="termini.html" data-i18n="foot.terms">Terms</a>
           <a href="mailto:info@veloberg.cc">info@veloberg.cc</a>

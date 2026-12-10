@@ -4,11 +4,13 @@ name: Database
 # gates before any human or AI looks at a migration:
 #   1. migrations are append-only (an applied migration is never edited);
 #   2. every migration applies cleanly on an empty local Supabase, in order;
-#   3. the result passes `supabase db lint` and every public table has RLS on.
+#   3. the result passes `supabase db lint` and every public table has RLS on;
+#   4. src/types/database.ts matches the schema the migrations produce.
 on:
   pull_request:
     paths:
       - 'supabase/**'
+      - 'src/types/database.ts'
       - '.github/workflows/database.yml'
 
 permissions:
@@ -47,7 +49,17 @@ jobs:
       # Postgres + Auth only (the migrations reference auth.users and auth.uid()).
       # `supabase start` applies supabase/migrations in order and fails on the first error.
       - name: Apply all migrations on an empty database
-        run: npx --no-install supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: npx --no-install supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,studio,edge-runtime,logflare,vector,supavisor
+
+      # postgres-meta (kept running above) generates the types the app compiles against.
+      - name: Generated database types are up to date
+        run: |
+          npm run db:types
+          if ! git diff --quiet -- src/types/database.ts; then
+            echo "::error::src/types/database.ts is out of date. Run 'npx supabase start' and 'npm run db:types', then commit it."
+            git diff -- src/types/database.ts | head -50
+            exit 1
+          fi
 
       - name: Lint the schema
         run: npx --no-install supabase db lint --schema public --fail-on error

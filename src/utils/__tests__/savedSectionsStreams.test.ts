@@ -13,9 +13,11 @@ vi.mock('../../services/streamCache', () => ({
   deleteCachedStream: vi.fn(),
 }));
 
-vi.mock('../../services/supabase/database', () => ({
+vi.mock('../../services/activityStreams', () => ({
   loadActivityStreams: (...args: unknown[]) => mockLoadStored(...args),
   saveActivityStreams: (...args: unknown[]) => mockSaveStored(...args),
+}));
+vi.mock('../../services/supabase/database', () => ({
   loadStravaStreams: (...args: unknown[]) => mockStrava(...args),
   saveSavedSections: vi.fn(),
   saveSectionEfforts: vi.fn(),

@@ -121,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Calendar className="w-4 h-4" />
-              <span>{t('Training Plan')}</span>
+              <span>{t('Plan')}</span>
             </button>
           </nav>
 

@@ -48,7 +48,7 @@ import {
   loadCachedActivityStreams,
   streamRefs,
 } from '../../services/localWorkouts';
-import { loadActivityStreams, saveActivityStreams } from '../../services/supabase/database';
+import { loadActivityStreams, saveActivityStreams } from '../../services/activityStreams';
 import { stravaActivityStreams } from '../../services/savedSections';
 import { ActivityMap } from '../ActivityMap';
 import { LazyMount } from '../LazyMount';
@@ -1182,10 +1182,10 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     {phoneLayout
                       ? selectionStats
                         ? t('Double-tap any chart to reset zoom')
-                        : t('Double-tap and drag on any chart to zoom a segment')
+                        : t('Double-tap and drag on any chart to zoom a stretch')
                       : selectionStats
                       ? t('Double-click any chart to reset zoom')
-                      : t('Click & drag on any chart to zoom a segment')}
+                      : t('Click & drag on any chart to zoom a stretch')}
                   </span>
                 </div>
 
@@ -1194,7 +1194,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
                     <div className="flex items-center gap-4 flex-wrap">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-widest text-[#FC5200] block">
-                          {t('Selected Segment (A → B)')}
+                          {t('Selected stretch (A → B)')}
                         </span>
                         <span className="font-mono font-bold text-white">
                           {formatDuration(Math.round(selectionStats.startSec))} – {formatDuration(Math.round(selectionStats.endSec))}{' '}

@@ -105,6 +105,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       overallAvg: mean,
       rhrAlert: alert,
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [chartData, defaultRHR, getLang()]);
   const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
@@ -126,7 +127,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
-            {t('Daily Resting Pulse & 7-Day Baseline Trend')}
+            {t('Daily Resting HR & 7-Day Baseline Trend')}
           </h3>
         </div>
 
@@ -290,7 +291,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 </strong>
               ) : lowestRhr !== null ? (
                 <span>
-                  {t('Resting pulse is steady within range (')}{lowestRhr}–{lowestRhr + 6} {t('bpm)')}
+                  {t('Resting HR is steady within range (')}{lowestRhr}–{lowestRhr + 6} {t('bpm)')}
                 </span>
               ) : (
                 <span>{t('No daily Resting HR data recorded')}</span>

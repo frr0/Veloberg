@@ -76,8 +76,21 @@ describe('parseZwoWorkout', () => {
     expect(w.totalDurationSeconds).toBe(1820);
   });
 
-  // The rest cadence attribute is left out on purpose: the parser reads
-  // `CadenceRest`, real files use `CadenceResting` (#252).
+  it('reads the rest cadence of interval blocks from CadenceResting, as real files write it', () => {
+    const w = parseZwoWorkout(
+      zwo('<IntervalsT Repeat="2" OnDuration="60" OffDuration="30" OnPower="1.2" OffPower="0.5" Cadence="100" CadenceResting="85"/>'),
+      200
+    );
+    expect(w.intervals.map((i) => i.cadence)).toEqual([100, 85, 100, 85]);
+  });
+
+  it('still reads CadenceRest, used by the built-in workouts', () => {
+    const w = parseZwoWorkout(
+      zwo('<IntervalsT Repeat="1" OnDuration="60" OffDuration="30" Cadence="100" CadenceRest="80"/>'),
+      200
+    );
+    expect(w.intervals.map((i) => i.cadence)).toEqual([100, 80]);
+  });
 
   it('numbers interval repeats and gives ids unique within the workout', () => {
     const w = parseZwoWorkout(FULL, 250);

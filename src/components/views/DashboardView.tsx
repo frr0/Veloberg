@@ -179,6 +179,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       reading: powerAtSecs(series.samples, b.secs),
     }));
     return items.some((i) => i.reading !== null) ? { label: series.label, items } : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [powerCurve, getLang()]);
 
   // Further daily biometrics: each one is the latest value recorded in the last
@@ -245,6 +246,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       items.push({ key: 'eftp', label: t('eFTP'), value: `${Math.round(eftp.value)}`, unit: 'W', sub: when(eftp.day), icon: <Zap className="w-4 h-4" />, color: '#FC5200' });
     }
     return items;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [wellness, todayStr, getLang()]);
 
   const isAndroidApp = useIsMobile();
@@ -316,7 +318,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: t('Resting HR'),
       value: rhrValue !== null ? `${rhrValue}` : '--',
       unit: rhrValue !== null ? 'bpm' : undefined,
-      sub: rhrValue !== null ? t('Resting pulse') : t('No data'),
+      sub: rhrValue !== null ? t('Resting HR') : t('No data'),
       icon: <PulseIcon className="w-4 h-4" />,
       color: '#00B4D8',
       tab: 'resting_hr' as AnalyticsTab,
