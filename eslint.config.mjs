@@ -22,17 +22,5 @@ export default defineConfig(
       'react-hooks/exhaustive-deps': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
     },
-  },
-  // Baseline: violations that existed when ESLint was added, switched off per file.
-  // Remove a file from here once it is fixed (#276); never add one.
-  {
-    files: [
-      'src/components/NumberInput.tsx',
-      'src/components/RecordsPanel.tsx',
-      'src/components/SessionSummaryModal.tsx',
-      'src/components/views/RideStudioView.tsx',
-      'src/context/AppContext.tsx',
-    ],
-    rules: { 'react-hooks/exhaustive-deps': 'off' },
   }
 );

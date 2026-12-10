@@ -327,6 +327,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  // The latest fetchFullData, for the start-up effect below, which must run once
+  // per mode and not again each time the function is recreated.
+  const fetchFullDataRef = useRef(fetchFullData);
+  fetchFullDataRef.current = fetchFullData;
+
   // Startup & session restoration
   useEffect(() => {
     // --- SUPABASE MODE ---
@@ -480,7 +485,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (cachedEvents) setEvents(JSON.parse(cachedEvents));
 
         // fetchFullData shows its own errors.
-        void fetchFullData(parsedAuth, false);
+        void fetchFullDataRef.current(parsedAuth, false);
       }
     } catch (e) {
       console.warn('Could not restore session:', e);
