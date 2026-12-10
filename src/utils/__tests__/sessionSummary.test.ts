@@ -87,4 +87,31 @@ describe('buildSessionSummary', () => {
     );
     expect(empty).toMatchObject({ avgPowerWatts: 180, avgCadenceRpm: 85, avgHeartRateBpm: 130, avgSpeedKmh: 30, totalTimerTimeSeconds: 1 });
   });
+
+  it('gives the same normalized power as the former Studio calculation, for rides of a minute or more', () => {
+    // The rolling 30 s average the Studio used before #230, kept here as the reference.
+    const former = (history: number[]): number => {
+      let windowSum = 0;
+      let sumP4 = 0;
+      let count = 0;
+      for (let i = 0; i < history.length; i++) {
+        windowSum += history[i];
+        if (i >= 30) windowSum -= history[i - 30];
+        if (i >= 29) {
+          sumP4 += (windowSum / 30) ** 4;
+          count++;
+        }
+      }
+      return Math.round((sumP4 / count) ** 0.25);
+    };
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const length of [60, 61, 300, 1800, 3600]) {
+      const watts = Array.from({ length }, () => Math.round(random() * 500));
+      const samples = watts.map((w, i) => sample(i, w));
+      const s = buildSessionSummary(input({ samples, power30sHistory: watts, sessionSeconds: length }));
+      expect(s.normalizedPowerWatts).toBe(former(watts));
+    }
+  });
 });
+

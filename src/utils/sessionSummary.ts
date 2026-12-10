@@ -1,3 +1,4 @@
+import { normalizedPower } from './trainingStats';
 import type { SessionSummary, SessionWbal, TelemetryData, TelemetrySample } from '../types';
 
 /** What the Ride Studio knows when a session ends. */
@@ -74,32 +75,19 @@ export function buildSessionSummary({
   const avgSpeedKmh =
     totalTimerTime > 0 ? Number(((telemetry.distanceMeters / totalTimerTime) * 3.6).toFixed(1)) : telemetry.speedKmh;
 
-  let normalizedPower = avgPower;
-  const history = power30sHistory;
-  if (history.length >= 30) {
-    let windowSum = 0;
-    let sumP4 = 0;
-    let count = 0;
-    for (let i = 0; i < history.length; i++) {
-      windowSum += history[i];
-      if (i >= 30) windowSum -= history[i - 30];
-      if (i >= 29) {
-        const avg = windowSum / 30;
-        sumP4 += avg * avg * avg * avg;
-        count++;
-      }
-    }
-    if (count > 0) {
-      normalizedPower = Math.round(Math.pow(sumP4 / count, 0.25));
-    }
-  }
+  // One sample per second, so the sample index is the time in seconds.
+  const np = normalizedPower(
+    power30sHistory.map((_, i) => i),
+    power30sHistory
+  );
+  const normalizedPowerWatts = np !== null ? Math.round(np) : avgPower;
 
   // Without a real FTP there is no intensity or TSS: the default 250 W would invent them.
   const intensityFactor =
-    knownFtp !== null && knownFtp > 0 ? Number((normalizedPower / knownFtp).toFixed(2)) : 0;
+    knownFtp !== null && knownFtp > 0 ? Number((normalizedPowerWatts / knownFtp).toFixed(2)) : 0;
   const trainingStressScore =
     knownFtp !== null && knownFtp > 0 && totalTimerTime > 0
-      ? Math.round((totalTimerTime * normalizedPower * intensityFactor) / (knownFtp * 36))
+      ? Math.round((totalTimerTime * normalizedPowerWatts * intensityFactor) / (knownFtp * 36))
       : 0;
 
   return {
@@ -110,7 +98,7 @@ export function buildSessionSummary({
     totalDistanceMeters: telemetry.distanceMeters,
     avgPowerWatts: avgPower,
     maxPowerWatts: Math.max(maxPower, telemetry.power),
-    normalizedPowerWatts: normalizedPower,
+    normalizedPowerWatts,
     avgCadenceRpm: avgCadence,
     maxCadenceRpm: Math.max(maxCadence, telemetry.cadence),
     avgHeartRateBpm: avgHeartRate,
