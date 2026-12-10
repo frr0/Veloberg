@@ -1,15 +1,17 @@
 # Glossary
 
 One name per concept, in English (code and English UI) and Italian (`src/i18n/it.ts`).
-Use these words in code, UI strings, documentation, issues and pull requests. When a
-term here and the code disagree, open an issue instead of adding a third name.
+Use these words in code, UI strings, documentation, issues and pull requests. The UI
+columns are the strings the app shows today; where today's strings disagree with each
+other, the term here is the target and the mismatch is tracked in #257. When a term here
+and the code disagree, open an issue instead of adding a third name.
 
 ## Training load
 
 | Concept | EN (UI) | IT (UI) | In code | Avoid |
 |---|---|---|---|---|
-| Chronic training load, 42-day average of daily load | Fitness (CTL) | Fitness (CTL) | `ctl` | "forma" for CTL |
-| Acute training load, 7-day average | Fatigue (ATL) | Fatica (ATL) | `atl` | |
+| Chronic training load: exponentially weighted average of daily load, 42-day time constant | Fitness (CTL) | Fitness (CTL) | `ctl` | "forma" for CTL |
+| Acute training load: same, 7-day time constant | Fatigue (ATL) | Fatica (ATL) | `atl` | |
 | Fitness minus fatigue | Form (TSB) | Forma (TSB) | `tsb` / `form` | "freshness" |
 | Load of one activity (TSS scale) | Training load, Load | Carico di allenamento, Carico | `icu_training_load` | "stress" for the number |
 | Load of a planned workout | Planned load | Carico pianificato | | |
@@ -25,8 +27,8 @@ term here and the code disagree, open an issue instead of adding a third name.
 | Best average power for each duration | Power curve | Curva di potenza | `power_curves` | "MMP curve" in UI text |
 | Two-parameter model P = CP + W'/t | Critical power (CP) | Potenza critica (CP) | `cpWatts` (`criticalPower.ts`) | |
 | Work capacity above CP | W′ | W′ | `wPrimeJoules` | "W prime" in UI |
-| W′ left during a ride | W′ balance | W′ residuo | `wbal` / `SessionWbal` | |
-| 30 s rolling, fourth-power average | Normalized power (NP) | Potenza normalizzata (NP) | `weighted_average_watts` | "weighted power" in UI |
+| W′ left during a ride | W′bal (W′bal reserve) | W′bal (Riserva W′bal) | `wbal` / `SessionWbal` | "W′ residuo" |
+| 30 s rolling, fourth-power average | NP | NP | `weighted_average_watts` | "weighted power" in UI |
 | NP / FTP | Intensity factor (IF) | Intensity Factor (IF) | `icu_intensity` (x100) | |
 | Mechanical work | Work | Lavoro | `icu_joules` | "energy" for kJ |
 | Power zones, 1-7 | Zone {n} | Zona {n} | `PowerZoneNumber` | |
@@ -36,8 +38,8 @@ term here and the code disagree, open an issue instead of adding a third name.
 | Concept | EN (UI) | IT (UI) | In code | Avoid |
 |---|---|---|---|---|
 | A recorded ride or session | Activity | Attività | `Activity` | "ride" in code names |
-| Time series of one activity (1 Hz) | Streams | Stream | `streams` (stored in R2) | |
-| Part of an activity chosen on the charts | Stretch | Tratto | `segment` (selection) | "segment", "section" in UI |
+| Time series of one activity (1 Hz) | Streams | Dati registrati | `streams` (stored in R2) | |
+| Part of an activity chosen on the charts | Stretch | Tratto | `highlightedSegment` | "segment", "section" in UI |
 | A stretch saved to compare every pass | Saved stretch | Tratto salvato | `saved_sections` | "segment" (Strava's term) |
 | Total ascent | Elevation gain | Dislivello positivo | `total_elevation_gain` | |
 | A detected climb in an activity | Climb | Salita | | |
@@ -54,9 +56,9 @@ term here and the code disagree, open an issue instead of adding a third name.
 | One block of a workout | Interval | Intervallo | `WorkoutInterval` | "step" |
 | Trainer holds the target power | ERG | ERG | `setTargetPower` | |
 | Trainer follows the road grade | Simulation mode | Modalità simulazione | `setSimulationGrade` | |
-| Riding without a workout | Free ride | Pedalata libera | `FreeRide` | |
+| Riding without a workout | Free ride | Pedalata libera | `FreeRideControl` (`FreeRide` is the .zwo block) | |
 | Percentage applied to every target | ERG bias | Bias ERG | `ergBiasPercent` | |
-| Smart trainer | Trainer | Rullo | `TrainerBluetoothService` | |
+| Smart trainer | Trainer | Rulli | `TrainerBluetoothService` | |
 
 ## Wellness
 
@@ -65,7 +67,7 @@ term here and the code disagree, open an issue instead of adding a third name.
 | Daily health data (HRV, sleep, weight, resting HR) | Wellness | Benessere | `wellness` | "biometrics" |
 | Heart rate variability, rMSSD | HRV | HRV | `hrv` | |
 | Resting heart rate | Resting HR | FC a riposo | `restingHR` | "battito a riposo" |
-| Readiness to train today | Readiness | Prontezza | | |
+| Readiness to train today | Readiness | Prontezza | `readiness` | |
 
 ## Sources and accounts
 
