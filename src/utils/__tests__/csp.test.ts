@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { IMAGE_HOSTS, contentSecurityPolicy } from '../../../csp';
+import { IMAGE_HOSTS, PREVIEW_SUPABASE_HOST, SUPABASE_HOST, contentSecurityPolicy } from '../../../csp';
 
 const root = resolve(__dirname, '../../..');
 
@@ -38,5 +38,13 @@ describe('Content Security Policy', () => {
     const tileHosts = [...map.matchAll(/url: '(https:\/\/[^/]+)\//g)].map((m) => m[1]);
     expect(tileHosts.length).toBeGreaterThan(0);
     for (const host of tileHosts) expect(IMAGE_HOSTS).toContain(host);
+  });
+
+  it('reaches only the production and preview Supabase projects', () => {
+    const connect = contentSecurityPolicy('header').split('; ').find((d) => d.startsWith('connect-src'))!.split(' ');
+    const supabase = connect.filter((src) => src.includes('supabase.co'));
+    expect(supabase.sort()).toEqual(
+      [SUPABASE_HOST, PREVIEW_SUPABASE_HOST].flatMap((h) => [`https://${h}`, `wss://${h}`]).sort()
+    );
   });
 });

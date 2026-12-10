@@ -303,9 +303,11 @@ Without them it runs with an Intervals.icu API key or demo data.
   the app with `VITE_DEV_API_TARGET=http://localhost:8787 npm run dev`. Or open the
   pull request and try its preview.
 
-Every pull request also gets a preview with the real data, linked in a comment
-([preview.yml](.github/workflows/preview.yml)); its Worker secrets are set once with
-`npx wrangler preview base-config secret put <NAME>`. Connecting Strava works only on
+Every pull request also gets a preview, linked in a comment
+([preview.yml](.github/workflows/preview.yml)), once the maintainer approves the
+`preview` environment run. Previews use their own Supabase project and R2 bucket,
+never the production data: sign up there with a test account. Their Worker secrets
+are set once with `npx wrangler preview base-config secret put <NAME>`. Connecting Strava works only on
 app.veloberg.cc, the address registered with Strava.
 
 Backend setup (Supabase, Cloudflare Worker, Strava): [docs/SUPABASE_CLOUDFLARE_SETUP.md](docs/SUPABASE_CLOUDFLARE_SETUP.md).

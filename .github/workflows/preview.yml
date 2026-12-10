@@ -2,8 +2,10 @@ name: Preview
 
 # Every pull request gets its own copy of the app, Worker included, at
 # https://pr-<number>-velopulse.velopulse-app.workers.dev, updated on every push
-# and deleted when the pull request is closed or merged. It uses the production
-# data (see the `previews` block in wrangler.toml): try it with your own account.
+# and deleted when the pull request is closed or merged. It uses its own
+# Supabase project and R2 bucket, never the production data (see the `previews`
+# block in wrangler.toml). Publishing waits for the maintainer's approval in the
+# `preview` environment, which holds the Cloudflare token.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -26,6 +28,7 @@ jobs:
     # Branches of this repository only: a fork gets no secrets.
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: preview
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -36,11 +39,11 @@ jobs:
 
       - run: npm ci
 
-      # The same public values as the production build (deploy.yml).
+      # Public values of the preview Supabase project.
       - run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.PREVIEW_VITE_SUPABASE_ANON_KEY }}
 
       - id: preview
         run: |
@@ -64,7 +67,7 @@ jobs:
           body="$marker
           Preview of this pull request: $URL
 
-          Commit ${SHA:0:7}. It uses the production data: try it with your own account. Strava cannot be connected from here (its callback address is app.veloberg.cc)."
+          Commit ${SHA:0:7}. It uses a separate test database, not the production data: sign up there with a test account. Strava cannot be connected from here (its callback address is app.veloberg.cc)."
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
@@ -76,6 +79,8 @@ jobs:
     name: Delete preview
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # Needs the same token, so it waits for the same approval.
+    environment: preview
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

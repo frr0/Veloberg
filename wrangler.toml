@@ -84,13 +84,17 @@ enabled = true
 # pull request closes. Previews get none of the bindings above unless repeated
 # here, and none of the production secrets: they read the Preview base secrets
 # (`npx wrangler preview base-config secret put <NAME>`, same names as below).
-# For now they use the production data (same Supabase project and bucket), as
-# the app itself does: try changes with your own account.
+# Previews never touch production data: they use their own Supabase project
+# ("Veloberg Preview", omouirshiymgsanwmcdt, same migrations, test accounts
+# only) and their own bucket. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the
+# Preview secrets must be those of the preview project, and STRAVA_TOKEN_KEY a
+# key of its own.
+#   npx wrangler r2 bucket create veloberg-streams-preview --jurisdiction eu
 [previews]
 
 [[previews.r2_buckets]]
 binding = "STREAMS"
-bucket_name = "veloberg-streams"
+bucket_name = "veloberg-streams-preview"
 jurisdiction = "eu"
 
 # Own namespaces: trying a preview does not use up the production limits.

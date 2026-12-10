@@ -1,7 +1,7 @@
 # Response headers for the static web app served by the Cloudflare Worker.
 # Adding a new external service (API, tiles, fonts) means allowing it here.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://dgalywyr863hv.cloudfront.net https://graph.facebook.com https://lh3.googleusercontent.com https://storage.googleapis.com https://intervals.icu https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://jennvtqwsulskgjofsry.supabase.co wss://jennvtqwsulskgjofsry.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://dgalywyr863hv.cloudfront.net https://graph.facebook.com https://lh3.googleusercontent.com https://storage.googleapis.com https://intervals.icu https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://jennvtqwsulskgjofsry.supabase.co wss://jennvtqwsulskgjofsry.supabase.co https://omouirshiymgsanwmcdt.supabase.co wss://omouirshiymgsanwmcdt.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
