@@ -106,6 +106,34 @@ describe('syncGarminActivities', () => {
     expect(markGarminSynced).toHaveBeenCalledWith('user-1', NOW);
   });
 
+  it('reads further pages while they are full, up to five', async () => {
+    const page = (start: number) =>
+      Array.from({ length: 100 }, (_, i) => ({ activityId: 100000 + start + i }));
+    apiFetch.mockImplementation(async (path: string) => {
+      const start = /start=(\d+)/.exec(path);
+      if (path.startsWith('garmin/activities?') && start) return answer(page(Number(start[1])));
+      return answer(null);
+    });
+    importFitFileToDatabase.mockResolvedValue({});
+
+    const result = await syncGarminActivities('user-1', null, NOW);
+
+    expect(apiFetch.mock.calls.filter(([p]) => String(p).startsWith('garmin/activities?')).map(([p]) => p)).toEqual(
+      [0, 100, 200, 300, 400].map(
+        (s) => `garmin/activities?start=${s}&limit=100&activityType=cycling&startDate=2026-11-10`
+      )
+    );
+    expect(result.imported).toBe(500);
+    // More rides may be waiting: the next sync starts from the same day.
+    expect(markGarminSynced).not.toHaveBeenCalled();
+  });
+
+  it('fails on an answer that is not a list, without moving the sync date', async () => {
+    apiFetch.mockResolvedValue(answer({ error: 'odd' }));
+    await expect(syncGarminActivities('user-1', null, NOW)).rejects.toThrow('unexpected activity list');
+    expect(markGarminSynced).not.toHaveBeenCalled();
+  });
+
   it('stops on any other failure without moving the sync date', async () => {
     apiFetch.mockImplementation(async (path: string) =>
       path.startsWith('garmin/activities?') ? answer([{ activityId: 1 }]) : answer(null)

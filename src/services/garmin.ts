@@ -33,8 +33,10 @@ export async function removeGarminKey(): Promise<void> {
 
 /** How far back the first sync reads, when Garmin Connect was never read before. */
 export const GARMIN_FIRST_SYNC_DAYS = 30;
-/** Activities read per sync at most (one page of the Garmin list). */
-export const GARMIN_SYNC_LIMIT = 100;
+/** One page of the Garmin list (the Worker's maximum). */
+export const GARMIN_SYNC_PAGE = 100;
+/** Pages read per sync at most; the rest waits for the next sync. */
+export const GARMIN_SYNC_MAX_PAGES = 5;
 
 /** One entry of the Garmin activity list, only the fields the sync reads. */
 export interface GarminListedActivity {
@@ -99,15 +101,20 @@ export async function syncGarminActivities(
   const { DuplicateActivityError, garminImportedExternalIds, importFitFileToDatabase, markGarminSynced } =
     await import('./supabase/database');
   const startDate = garminSyncStartDate(lastSyncedAt, now);
-  const res = await apiFetch(
-    `garmin/activities?start=0&limit=${GARMIN_SYNC_LIMIT}&activityType=cycling&startDate=${startDate}`,
-    'GET'
-  );
-  const list = (await res.json().catch(() => [])) as unknown;
-  const toImport = garminActivitiesToImport(
-    Array.isArray(list) ? list : [],
-    await garminImportedExternalIds(userId, startDate)
-  );
+  const list: GarminListedActivity[] = [];
+  let complete = false;
+  for (let page = 0; page < GARMIN_SYNC_MAX_PAGES && !complete; page++) {
+    const res = await apiFetch(
+      `garmin/activities?start=${page * GARMIN_SYNC_PAGE}&limit=${GARMIN_SYNC_PAGE}&activityType=cycling&startDate=${startDate}`,
+      'GET'
+    );
+    const body = (await res.json().catch(() => null)) as unknown;
+    // Never move the sync date on an answer that is not a list.
+    if (!Array.isArray(body)) throw new Error('Garmin Connect sent an unexpected activity list.');
+    list.push(...(body as GarminListedActivity[]));
+    complete = body.length < GARMIN_SYNC_PAGE;
+  }
+  const toImport = garminActivitiesToImport(list, await garminImportedExternalIds(userId, startDate));
 
   const result: GarminSyncResult = { imported: 0, duplicates: 0 };
   for (const { id, name } of toImport) {
@@ -121,6 +128,7 @@ export async function syncGarminActivities(
       result.duplicates++;
     }
   }
-  await markGarminSynced(userId, now);
+  // With more rides than the pages read, the next sync starts from the same day.
+  if (complete) await markGarminSynced(userId, now);
   return result;
 }

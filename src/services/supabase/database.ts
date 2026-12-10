@@ -723,9 +723,16 @@ export async function garminImportedExternalIds(userId: string, sinceDate: strin
     .eq('user_id', userId)
     .eq('provider', 'garmin')
     .like('external_id', 'fit_garmin-%')
-    .gte('start_date_local', `${sinceDate}T00:00:00`);
+    // A day earlier: start times are local, sinceDate is a UTC day.
+    .gte('start_date_local', `${shiftDay(sinceDate, -1)}T00:00:00`);
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => String(row.external_id));
+}
+
+function shiftDay(day: string, days: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 /** Records when Garmin Connect was last read, so the next sync starts there. */
