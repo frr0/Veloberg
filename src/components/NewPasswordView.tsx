@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { t } from '../i18n';
 import { updatePassword } from '../services/auth';
 import { useDarkBrowserBar } from '../utils/theme';
+import { PASSWORD_RULES_TEXT, isStrongPassword } from '../utils/passwordRules';
 
 const INPUT =
   'w-full bg-transparent border-0 border-b border-white/15 focus:border-v-mint focus:outline-none focus:ring-0 px-0 py-2.5 text-[15px] text-white placeholder-v-faint transition-colors pr-8';
@@ -29,8 +30,8 @@ export const NewPasswordView: React.FC<{ email?: string; linkFailed?: boolean; o
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 10) {
-      setError(t('Password must be at least 10 characters.'));
+    if (!isStrongPassword(password)) {
+      setError(t(PASSWORD_RULES_TEXT));
       return;
     }
     if (password !== repeat) {

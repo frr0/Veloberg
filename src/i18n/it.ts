@@ -126,7 +126,7 @@ export const it: Record<string, string> = {
   "Launch Simulated Demo Mode": "Avvia la demo simulata",
   "Sign in to sync Intervals.icu, Strava, and Garmin .FIT files": "Accedi per sincronizzare Intervals.icu, Strava e i file .FIT Garmin",
   "Please enter your email and password.": "Inserisci email e password.",
-  "Password must be at least 10 characters.": "La password deve avere almeno 10 caratteri.",
+  "Password must be at least 10 characters, with a lowercase letter, an uppercase letter, a digit and a symbol.": "La password deve avere almeno 10 caratteri, con una lettera minuscola, una maiuscola, una cifra e un simbolo.",
   "Account created. Check your email to confirm your sign-up before signing in.": "Account creato. Controlla la tua email per confermare la registrazione prima di accedere.",
   "Authentication failed. Please try again.": "Accesso non riuscito. Riprova.",
   "Could not sign in with Google.": "Impossibile accedere con Google.",
