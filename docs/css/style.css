@@ -318,6 +318,11 @@ h1 {
     0 0 80px rgba(0, 229, 163, 0.08);
 }
 
+/* <picture> only picks the WebP file: it adds no box of its own. */
+picture {
+  display: contents;
+}
+
 .shot {
   width: 100%;
   height: auto;

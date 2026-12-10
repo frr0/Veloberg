@@ -163,7 +163,7 @@
     "foot.studio": "Studio",
     "foot.download": "Scarica",
     "foot.terms": "Termini",
-    "title": "Veloberg",
+    "title": "Veloberg | Analisi dell'allenamento e indoor cycling",
     "description": "Veloberg: una webapp e un'app per Android e iPhone per studiare il tuo allenamento (forma fisica, record, attività, mappe e tratti salvati) e pedalare allenamenti strutturati sullo smart trainer."
   };
   var STORAGE_KEY = "velopulse_lang";
