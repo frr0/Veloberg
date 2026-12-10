@@ -644,30 +644,6 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       <div className="sticky top-[var(--header-h)] z-20 -mx-page px-page py-2.5 bg-v-page/90 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-v-panel" role="tablist">
-            {parts.map((part) => {
-              const Icon = part.icon;
-              const active = view === part.id;
-              return (
-                <button
-                  key={part.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setView(part.id);
-                    setMenuOpen(false);
-                  }}
-                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
-                    active ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" style={{ color: active ? part.color : undefined }} />
-                  <span>{part.label}</span>
-                </button>
-              );
-            })}
-          </div>
           {view === 'charts' && (
           <div ref={menuRef} className="relative min-w-0">
             <button
@@ -685,7 +661,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 sm:right-auto sm:left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-v-panel shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
+              <div className="absolute left-0 top-full mt-2 w-[min(20rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-v-panel shadow-2xl shadow-black/60 p-1.5 animate-fadeIn">
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -779,6 +755,30 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
             )}
           </div>
           )}
+          <div className="flex items-center shrink-0 p-0.5 rounded-full border border-white/10 bg-v-panel" role="tablist">
+            {parts.map((part) => {
+              const Icon = part.icon;
+              const active = view === part.id;
+              return (
+                <button
+                  key={part.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setView(part.id);
+                    setMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
+                    active ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" style={{ color: active ? part.color : undefined }} />
+                  <span>{part.label}</span>
+                </button>
+              );
+            })}
+          </div>
           </div>
           <p className={`hidden ${view === 'charts' ? 'lg:block' : ''} text-[11px] text-slate-500 text-right`}>
             {phoneLayout
