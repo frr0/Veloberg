@@ -415,4 +415,6 @@ Veloberg/
 
 ## License
 
-This project is licensed under the MIT License.
+Copyright (C) 2026 Francesco Ranellucci.
+
+Veloberg is free software under the [GNU Affero General Public License v3.0 or later](LICENSE): you may use, study, modify and share it, and if you run a modified version as a network service you must offer its users the source of your changes. `LICENSE` adds one permission under AGPL section 7, so that Veloberg can be combined with the Garmin FIT SDK, which stays under Garmin's own license. Third-party software and map data are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

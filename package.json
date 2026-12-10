@@ -7,8 +7,9 @@
     "node": ">=22"
   },
   "author": {
-    "name": "Veloberg Development Team"
+    "name": "Francesco Ranellucci"
   },
+  "license": "AGPL-3.0-or-later",
   "description": "Veloberg - Smart Indoor Cycling Studio & Intervals.icu Athletic Analytics Platform",
   "scripts": {
     "dev": "vite",
