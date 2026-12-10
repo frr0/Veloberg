@@ -88,6 +88,7 @@ import {
 } from '../../utils/formatters';
 
 import { t } from '../../i18n';
+import { createHoverStore, type HoverStore } from '../../utils/hoverStore';
 import { intervalTimeRange, latlngPerSample, selectionStatsFor, zoomSliceFor } from '../../utils/activitySelection';
 import { useIsMobile } from '../../hooks/useIsMobile';
 /** Why the critical power model has no estimate, in the language of this page. */
@@ -110,30 +111,10 @@ interface ActivityDetailViewProps {
   focusSection?: SectionFocus | null;
 }
 
-type LatLngPoint = [number, number];
-
-/** The chart point under the cursor, readable and observable without React state. */
-function createHoverStore() {
-  let value: LatLngPoint | null = null;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => value,
-    set: (next: LatLngPoint | null) => {
-      if (next === value) return;
-      value = next;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
-
 /** The map, the only part of the page that follows the cursor on the charts. */
 const HoverAwareMap: React.FC<
   Omit<React.ComponentProps<typeof ActivityMap>, 'hoveredCoordinate'> & {
-    hoverStore: ReturnType<typeof createHoverStore>;
+    hoverStore: HoverStore;
   }
 > = ({ hoverStore, ...props }) => {
   const hoveredCoordinate = useSyncExternalStore(hoverStore.subscribe, hoverStore.get);

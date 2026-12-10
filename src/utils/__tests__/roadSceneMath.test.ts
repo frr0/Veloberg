@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SLOPE_RISE, seededRandom, slopeLift } from '../../components/roadScene/math';
+import { SLOPE_RISE, seededRandom, slopeLift } from '../roadSceneMath';
 import { createLoopCurve } from '../../components/roadScene/terrain';
 import { worldShape } from '../../services/fit/worldShapes';
 
