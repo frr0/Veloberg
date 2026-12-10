@@ -188,7 +188,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
         description: `Recorded with Veloberg 3D Studio (${worldLabel}).`,
       });
       setUploadState('success');
-      refreshData();
+      // refreshData shows its own errors.
+      void refreshData();
     } catch (err: any) {
       setUploadState('error');
       setUploadError(err?.message || t('Upload failed'));
@@ -206,7 +207,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       setDeleteError(null);
       void import('canvas-confetti')
         .then(({ default: confetti }) => {
-          confetti({
+          void confetti({
             particleCount: 100,
             spread: 70,
             origin: { y: 0.6 },
@@ -231,7 +232,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       autoUploadedSummaryRef.current !== summary
     ) {
       autoUploadedSummaryRef.current = summary;
-      handleUploadIntervals();
+      // Errors end up in the upload state shown in the modal.
+      void handleUploadIntervals();
     }
   }, [isOpen, summary, autoUpload, canUploadIntervals, allowAutoUpload]);
 
@@ -248,7 +250,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       autoUploadedStravaSummaryRef.current !== summary
     ) {
       autoUploadedStravaSummaryRef.current = summary;
-      handleUploadStrava();
+      // Errors end up in the upload state shown in the modal.
+      void handleUploadStrava();
     }
   }, [isOpen, summary, autoUploadStrava, canUploadStrava, hasStravaWriteScope, allowAutoUpload]);
 

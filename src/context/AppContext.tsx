@@ -390,26 +390,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      getSessionUser().then((user) => {
-        if (!active) return;
-        if (user) {
-          setLocalDataOwner(user.id);
-          setSameOrNewUser(user);
-          hydrateSession(user.id, user.email);
-        } else {
-          setLocalDataOwner(null);
-          setAuthUser(null);
-          setCredentials(null);
-          setIsLoading(false);
-        }
-      });
+      getSessionUser()
+        .then((user) => {
+          if (!active) return;
+          if (user) {
+            setLocalDataOwner(user.id);
+            setSameOrNewUser(user);
+            // hydrateSession catches its own load errors.
+            void hydrateSession(user.id, user.email);
+          } else {
+            setLocalDataOwner(null);
+            setAuthUser(null);
+            setCredentials(null);
+            setIsLoading(false);
+          }
+        })
+        .catch((err) => {
+          // Without this the app would stay on the loading screen.
+          console.warn('Could not read the session:', err);
+          if (active) setIsLoading(false);
+        });
 
       const unsubscribe = onAuthStateChange((user) => {
         if (!active) return;
         if (user) {
           setLocalDataOwner(user.id);
           setSameOrNewUser(user);
-          hydrateSession(user.id, user.email);
+          void hydrateSession(user.id, user.email);
         } else {
           // Signed out (here, on another tab, or the session expired): no data of
           // that account stays on the device.
@@ -472,7 +479,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         if (cachedEvents) setEvents(JSON.parse(cachedEvents));
 
-        fetchFullData(parsedAuth, false);
+        // fetchFullData shows its own errors.
+        void fetchFullData(parsedAuth, false);
       }
     } catch (e) {
       console.warn('Could not restore session:', e);

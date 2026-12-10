@@ -378,7 +378,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           return;
         }
         freeEffortRef.current = null;
-        bm.setTargetPower(targetWatts);
+        // Trainer writes never reject: a failed write returns false and is logged.
+        void bm.setTargetPower(targetWatts);
       },
       () => {
         // The latest render's handler: this callback is set once, at mount.
@@ -459,7 +460,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
         const lastSent = lastSentGradeRef.current;
         if (lastSent === null || Math.abs(grade - lastSent) >= 0.1) {
           lastSentGradeRef.current = grade;
-          bluetoothManager
+          void bluetoothManager
             .setSimulationGrade(grade, settings.crr, SIM_WIND_COEFFICIENT)
             .then((ok) => {
               if (!ok && lastSentGradeRef.current === grade) lastSentGradeRef.current = null;
@@ -593,7 +594,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   useEffect(() => {
     lastSentGradeRef.current = null;
     if (isFreeRide && freeRideMode === 'erg') {
-      bluetoothManager.setTargetPower(freeRideTarget());
+      void bluetoothManager.setTargetPower(freeRideTarget());
     }
   }, [isFreeRide, freeRideMode, roadWorld, devicesState.trainer.connected]);
 
@@ -809,7 +810,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const handleAdjustManualWatts = (delta: number) => {
     const newTarget = Math.max(50, Math.min(800, freeRideTarget() + delta));
     manualTargetRef.current = newTarget;
-    bluetoothManager.setTargetPower(newTarget);
+    void bluetoothManager.setTargetPower(newTarget);
     setTelemetry((prev) => ({ ...prev, targetPower: newTarget }));
   };
 

@@ -281,7 +281,8 @@ export class WorkoutEngine {
       }
     }
     if (this.audioCtx && this.audioCtx.state === 'suspended') {
-      this.audioCtx.resume();
+      // Sound is optional: a browser that refuses to resume stays silent.
+      this.audioCtx.resume().catch(() => {});
     }
   }
 
