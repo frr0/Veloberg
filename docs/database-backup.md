@@ -2,7 +2,7 @@
 
 `.github/workflows/db-backup.yml` dumps the production database every Monday and
 stores it, encrypted, in the R2 bucket `veloberg-db-backups` (EU jurisdiction).
-There are eight slots, `db/week-0` to `db/week-7` (ISO week modulo 8), so the
+There are eight slots, `db/week-0` to `db/week-7` (weeks since the Unix epoch, modulo 8), so the
 bucket always holds the last eight weeks. R2 activity streams are not backed up.
 
 Each file is a `tar.gz` with `schema.sql` (the whole schema) and `data.sql`
@@ -37,10 +37,12 @@ matched production).
    ```
 2. Create a new Supabase project (same region) and apply the repository's
    migrations to it: `npx supabase db push --remote=<new-ref>`.
-3. Load the rows, skipping triggers, in one transaction:
+3. Load the rows, skipping triggers, in one transaction. Step 2 has already
+   filled the migration history, and `data.sql` holds it too, so empty it first:
    ```bash
    psql "<new project connection string>" -v ON_ERROR_STOP=1 --single-transaction \
-     -c 'set session_replication_role = replica' -f data.sql
+     -c 'set session_replication_role = replica' \
+     -c 'truncate supabase_migrations.schema_migrations' -f data.sql
    ```
    If the new project's Auth version differs, some `auth` tables may not
    match the dump (seen locally with `auth.custom_oauth_providers`). Users

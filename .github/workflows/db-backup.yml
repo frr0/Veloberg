@@ -66,14 +66,21 @@ jobs:
           tar -C "$RUNNER_TEMP/dump" -czf - schema.sql data.sql | age -r "$RECIPIENT" -o "$RUNNER_TEMP/backup.tar.gz.age"
           rm -rf "$RUNNER_TEMP/dump"
 
+      # Also when a step above failed: never leave the plaintext dump behind.
+      - name: Remove plaintext dump
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/dump"
+
       # Eight weekly slots, overwritten in turn: the bucket keeps the last
-      # eight weeks without having to list and delete old objects.
+      # eight weeks without having to list and delete old objects. Weeks are
+      # counted from the Unix epoch, so the rotation does not skip at new year
+      # as the ISO week number would.
       - name: Upload
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.BACKUP_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          slot=$(( 10#$(date -u +%V) % 8 ))
+          slot=$(( $(date -u +%s) / 604800 % 8 ))
           npx --no-install wrangler r2 object put "$BUCKET/db/week-$slot.tar.gz.age" \
             --file "$RUNNER_TEMP/backup.tar.gz.age" --jurisdiction eu --remote
           echo "Uploaded db/week-$slot.tar.gz.age ($(date -u +%F))" >> "$GITHUB_STEP_SUMMARY"
