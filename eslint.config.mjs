@@ -47,10 +47,5 @@ export default defineConfig(
       'src/context/AppContext.tsx',
     ],
     rules: { 'react-hooks/exhaustive-deps': 'off' },
-  },
-  // A real bug: a hook after an early return (#275).
-  {
-    files: ['src/components/DataSourcesCard.tsx'],
-    rules: { 'react-hooks/rules-of-hooks': 'off' },
   }
 );
