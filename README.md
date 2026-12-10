@@ -13,7 +13,7 @@ records, every activity with its map and charts, the stretches you ride again an
 plans, from **Intervals.icu**, **Strava** and **Garmin `.fit`** files. When it is time to ride indoors,
 the studio runs structured workouts on your smart trainer with automatic ERG control.
 
-**[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Install the app from your browser](#install-the-app-from-your-browser-recommended) · [Download the phone app](https://github.com/frr0/Veloberg/releases/latest)
+**[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Install the app from your browser](#install-the-app-from-your-browser)
 
 <p align="center">
   <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring and recovery time, fitness, fatigue and form, 7-day load, then training status, HRV status and power levels" width="100%" />
@@ -21,35 +21,32 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 
 ## Contents
 
-- [Apps](#apps)
+- [Where it runs](#where-it-runs)
 - [Getting started](#getting-started)
 - [Features](#features)
-- [Install the app from your browser (recommended)](#install-the-app-from-your-browser-recommended)
-- [Install the phone app](#install-the-phone-app)
+- [Install the app from your browser](#install-the-app-from-your-browser)
 - [Development](#development)
 - [Repository structure](#repository-structure)
 - [License](#license)
 
 ---
 
-## Apps
+## Where it runs
 
-| App | Runs on | What it does |
-| :--- | :--- | :--- |
-| **Web app** | Any computer or phone, in Chrome, Edge or Chromium; installable as an app | Everything: Today, Fitness, records, activities, saved stretches, training plan and the 3D studio. On a phone held upright it has the same layout as the phone app |
-| **Phone app** | Android (`.apk`) and iPhone (`.ipa`) | Today, all the Fitness charts, records and saved stretches, your activities with map and charts, the training plan, and a data-only cockpit to pair the trainer over Bluetooth and ride |
+Veloberg is a web app: it runs in Chrome, Edge and the other Chromium browsers on any computer or
+phone, and can be installed from the browser as an app. It has everything: Today, Fitness, records,
+activities, saved stretches, training plan and the 3D studio. On a phone held upright it switches to a
+phone layout with the tabs at the bottom.
 
-Both use the same account, so activities and settings are the same everywhere. Strava and Google
-sign-in work in both (through the system browser on the phone). The interface is in English and
-Italian: the IT / EN switch in the header changes the language with one click. The theme is light,
-dark or the device's own, under **Profile > Preferences**.
+The interface is in English and Italian: the IT / EN switch in the header changes the language with
+one click. The theme is light, dark or the device's own, under **Profile > Preferences**.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-today.jpg" width="19%" alt="Phone app - Today: recovery ring beside fitness, fatigue and form, recovery time, then training status and HRV status" />
-  <img src="docs/screenshots/mobile-fitness.jpg" width="19%" alt="Phone app - Fitness: the Fitness and Form chart" />
-  <img src="docs/screenshots/mobile-records.jpg" width="19%" alt="Phone app - Records: longest ride, most climbing and power records" />
-  <img src="docs/screenshots/mobile-activity-map.jpg" width="19%" alt="Phone app - an activity with its route on the map and the summary numbers" />
-  <img src="docs/screenshots/mobile-ride.jpg" width="19%" alt="Phone app - the data cockpit during a workout" />
+  <img src="docs/screenshots/mobile-today.jpg" width="19%" alt="On a phone - Today: recovery ring beside fitness, fatigue and form, recovery time, then training status and HRV status" />
+  <img src="docs/screenshots/mobile-fitness.jpg" width="19%" alt="On a phone - Fitness: the Fitness and Form chart" />
+  <img src="docs/screenshots/mobile-records.jpg" width="19%" alt="On a phone - Records: longest ride, most climbing and power records" />
+  <img src="docs/screenshots/mobile-activity-map.jpg" width="19%" alt="On a phone - an activity with its route on the map and the summary numbers" />
+  <img src="docs/screenshots/mobile-ride.jpg" width="19%" alt="On a phone - the data cockpit during a workout" />
 </p>
 
 ## Getting started
@@ -180,9 +177,9 @@ year. Each record opens its activity.
   <img src="docs/screenshots/web-activity-analytics.jpg" alt="Activity page - heart rate and power zones next to power, cadence and speed" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/mobile-activity-charts.jpg" width="23%" alt="Phone app - altitude, heart rate and power charts of a ride" />
+  <img src="docs/screenshots/mobile-activity-charts.jpg" width="23%" alt="On a phone - altitude, heart rate and power charts of a ride" />
   &nbsp;
-  <img src="docs/screenshots/mobile-activity-climbs.jpg" width="23%" alt="Phone app - climbs on a profile coloured by gradient, and the ride's power curve" />
+  <img src="docs/screenshots/mobile-activity-climbs.jpg" width="23%" alt="On a phone - climbs on a profile coloured by gradient, and the ride's power curve" />
 </p>
 
 Every activity opens with its route map and synchronized altitude, power, heart rate, speed and cadence
@@ -221,7 +218,7 @@ it in all your GPS rides and, under **Stretches** in Fitness, charts the time of
 with the best one highlighted. Click a pass to open that activity with the stretch already selected.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="Phone app - a saved climb with the time of every pass" />
+  <img src="docs/screenshots/mobile-stretch-history.jpg" width="23%" alt="On a phone - a saved climb with the time of every pass" />
 </p>
 
 ### Workout library and training plans
@@ -242,18 +239,17 @@ Monday you pick; *Ride in Studio*, on Plan or on Today, loads its exact structur
 Sessions can be removed one by one or with the rest of their plan.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-plan.jpg" width="23%" alt="Phone app - month calendar of the training plan with rides and planned sessions" />
+  <img src="docs/screenshots/mobile-plan.jpg" width="23%" alt="On a phone - month calendar of the training plan with rides and planned sessions" />
   &nbsp;
-  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="Phone app - workout library with power profiles, duration and TSS" />
+  <img src="docs/screenshots/mobile-workout-library.jpg" width="23%" alt="On a phone - workout library with power profiles, duration and TSS" />
 </p>
 
 ---
 
-## Install the app from your browser (recommended)
+## Install the app from your browser
 
-The best way to get Veloberg is to install the web app from the browser. It takes a few seconds,
-opens full screen with its own icon like any other app, updates itself with every release, and has no
-7-day limit on iPhone. It works in Chrome and in the browsers built on Chromium, such as Edge, Brave
+Veloberg installs from the browser. It takes a few seconds, opens full screen with its own icon like
+any other app, and updates itself with every release. It works in Chrome and in the browsers built on Chromium, such as Edge, Brave
 and Samsung Internet.
 
 **Android (Chrome)**
@@ -275,42 +271,8 @@ and Samsung Internet.
 3. Confirm: Veloberg opens in its own window and appears in the Start menu, the Launchpad or the app list.
 
 Bluetooth sensors (trainer, heart rate) work from the browser in Chrome and Edge on Android and on
-computers. On iPhone the browser cannot reach them: to ride on the trainer from an iPhone, use the
-[iPhone app](#install-the-phone-app).
-
----
-
-## Install the phone app
-
-The native apps are still available, for example to ride on the trainer from an iPhone.
-
-Both files are attached to every [release](https://github.com/frr0/Veloberg/releases/latest).
-
-<details>
-<summary><b>Android</b>: Veloberg.apk</summary>
-
-1. Download `Veloberg.apk` on the phone and open it, allowing installs from that source when asked.
-   From a computer you can also use `adb install -r Veloberg.apk`.
-2. Grant Bluetooth and Location permissions when prompted.
-
-</details>
-
-<details>
-<summary><b>iPhone</b>: Veloberg.ipa</summary>
-
-The iPhone app is not on the App Store. The release has an unsigned `Veloberg.ipa`, built on
-GitHub's macOS runners:
-
-1. Install [Sideloadly](https://sideloadly.io/) (Windows/macOS) or AltStore on a computer.
-2. Connect the iPhone, drop `Veloberg.ipa` into Sideloadly, and sign in with your Apple ID: it signs
-   and installs the app.
-3. On the iPhone, trust your Apple ID under Settings > General > VPN & Device Management.
-
-With a free Apple ID the app expires after 7 days; install it again to renew it.
-To build it yourself instead, `Veloberg-iOS.zip` holds the Xcode project: open
-`ios/App/App.xcodeproj` on a Mac, choose your team under Signing & Capabilities, and run it.
-
-</details>
+computers. On iPhone and iPad the browser cannot reach them, so riding on the trainer needs an Android
+phone or a computer.
 
 ---
 
@@ -358,7 +320,8 @@ npm run ios:open        # open it in Xcode
 ```
 
 ### Releases
-The release APK needs a signing key, kept in the repository's Actions secrets:
+The Android and iPhone apps are not built or published for now; the projects and the release
+workflow stay in the repository. The release APK needs a signing key, kept in the repository's Actions secrets:
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
 `ANDROID_KEY_PASSWORD`. Create the keystore once and keep a backup, since updates
 must be signed with the same key:
