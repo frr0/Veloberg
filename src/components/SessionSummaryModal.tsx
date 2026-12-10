@@ -207,7 +207,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
       setDeleteError(null);
       void import('canvas-confetti')
         .then(({ default: confetti }) => {
-          void confetti({
+          return confetti({
             particleCount: 100,
             spread: 70,
             origin: { y: 0.6 },
