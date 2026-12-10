@@ -151,7 +151,7 @@
     "row4.p": "Ogni sessione resta salvata in Veloberg ed esce come file <code>.fit</code> con un percorso GPS, pronto per Intervals.icu, Strava e Garmin Connect.",
     "foot.fitness": "Forma fisica",
     "foot.studio": "Studio",
-    "foot.download": "Scarica",
+    "foot.download": "Installa",
     "foot.terms": "Termini",
     "title": "Veloberg | Analisi dell'allenamento e indoor cycling",
     "description": "Veloberg: una webapp per studiare il tuo allenamento (forma fisica, record, attività, mappe e tratti salvati) e pedalare allenamenti strutturati sullo smart trainer."
