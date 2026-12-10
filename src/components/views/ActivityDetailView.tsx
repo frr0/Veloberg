@@ -38,7 +38,7 @@ import {
   ActivityStream,
 } from '../../services/intervals/api';
 import { SaveSectionBar, SectionFocus } from '../SavedSections';
-import { distanceMeters, findSectionEfforts } from '../../utils/sectionMatching';
+import { findSectionEfforts } from '../../utils/sectionMatching';
 import { powerZoneSecs } from '../../utils/trainingStats';
 import { CadenceSection, ClimbsSection, PowerHrSection, RidePowerCurveSection, WeatherSection } from '../RideAnalysis';
 import { getDemoActivityStreams } from '../../services/intervals/mockStreams';
@@ -88,6 +88,7 @@ import {
 } from '../../utils/formatters';
 
 import { t } from '../../i18n';
+import { intervalTimeRange, latlngPerSample, selectionStatsFor, zoomSliceFor } from '../../utils/activitySelection';
 import { useIsMobile } from '../../hooks/useIsMobile';
 /** Why the critical power model has no estimate, in the language of this page. */
 const CP_UNAVAILABLE_TEXT: Record<CriticalPowerUnavailableReason, string> = {
@@ -355,22 +356,7 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
 
   // Use exact 1:1 sample-aligned GPS coordinates from the `latlng` stream when present;
   // fall back to route interpolation only when only a summary polyline is available.
-  const fullLatlngSeries = useMemo<([number, number] | null)[] | null>(() => {
-    if (!displaySeries?.timeSecs || displaySeries.timeSecs.length === 0) return null;
-    if (displaySeries.latlng && displaySeries.latlng.length === displaySeries.timeSecs.length) {
-      return displaySeries.latlng;
-    }
-    if (route.length === 0) return null;
-    const timeSecs = displaySeries.timeSecs;
-    const totalTime = Math.max(1, timeSecs[timeSecs.length - 1] - timeSecs[0]);
-    const routeLen = route.length;
-
-    return timeSecs.map((t) => {
-      const progress = Math.min(1, Math.max(0, (t - timeSecs[0]) / totalTime));
-      const idx = Math.min(routeLen - 1, Math.max(0, Math.round(progress * (routeLen - 1))));
-      return route[idx] || null;
-    });
-  }, [displaySeries, route]);
+  const fullLatlngSeries = useMemo(() => latlngPerSample(displaySeries, route), [displaySeries, route]);
 
   // Power & cadence series filtered for micro-dropouts / momentary stops (<= 10 seconds)
   const smoothedWatts = useMemo(
@@ -391,24 +377,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
 
   // An Intervals.icu interval (sample indices of the original streams) as a time range of the charts,
   // whose time axis skips the stops.
-  const intervalRange = (startIndex?: number, endIndex?: number): [number, number] | null => {
-    if (!displaySeries || typeof startIndex !== 'number' || typeof endIndex !== 'number' || endIndex <= startIndex) return null;
-    const src = displaySeries.sourceIndex;
-    if (!src) {
-      const a = displaySeries.timeSecs[startIndex];
-      const b = displaySeries.timeSecs[Math.min(endIndex, displaySeries.timeSecs.length - 1)];
-      return a !== undefined && b !== undefined && b > a ? [a, b] : null;
-    }
-    let first = -1;
-    let last = -1;
-    for (let k = 0; k < src.length; k++) {
-      if (src[k] >= startIndex && first < 0) first = k;
-      if (src[k] <= endIndex) last = k;
-      else if (first >= 0) break;
-    }
-    if (first < 0 || last <= first) return null;
-    return [displaySeries.timeSecs[first], displaySeries.timeSecs[last]];
-  };
+  const intervalRange = (startIndex?: number, endIndex?: number): [number, number] | null =>
+    intervalTimeRange(displaySeries, startIndex, endIndex);
   useEffect(() => {
     setFocusRange(null);
     if (!focusSection || !displaySeries?.latlng || displaySeries.latlng.length !== displaySeries.timeSecs.length) return;
@@ -421,22 +391,10 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   }, [focusSection, displaySeries]);
 
   // Active index slice when user drags a [startSec, endSec] selection on any chart
-  const zoomSlice = useMemo(() => {
-    if (!displaySeries?.timeSecs || displaySeries.timeSecs.length === 0) return null;
-    if (!selectedTimeRange) {
-      return { startIdx: 0, endIdx: displaySeries.timeSecs.length - 1, isZoomed: false };
-    }
-    const [startT, endT] = selectedTimeRange;
-    const times = displaySeries.timeSecs;
-    let startIdx = 0;
-    while (startIdx < times.length - 1 && times[startIdx] < startT) startIdx++;
-    let endIdx = times.length - 1;
-    while (endIdx > startIdx && times[endIdx] > endT) endIdx--;
-    if (endIdx - startIdx < 1) {
-      return { startIdx: 0, endIdx: times.length - 1, isZoomed: false };
-    }
-    return { startIdx, endIdx, isZoomed: true };
-  }, [displaySeries?.timeSecs, selectedTimeRange]);
+  const zoomSlice = useMemo(
+    () => zoomSliceFor(displaySeries?.timeSecs, selectedTimeRange),
+    [displaySeries?.timeSecs, selectedTimeRange]
+  );
 
   const activeTimeSecs = useMemo(
     () =>
@@ -474,103 +432,10 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   }, [zoomSlice?.isZoomed, activeLatlng]);
 
   // Quick summary averages for the selected segment
-  const selectionStats = useMemo(() => {
-    if (!zoomSlice?.isZoomed || !displaySeries || activeTimeSecs.length < 2) return null;
-    const { startIdx, endIdx } = zoomSlice;
-    const avgOf = (arr: (number | null)[] | null | undefined) => {
-      if (!arr) return null;
-      let sum = 0;
-      let count = 0;
-      for (let i = startIdx; i <= endIdx; i++) {
-        const v = arr[i];
-        if (v !== null && v !== undefined && Number.isFinite(v)) {
-          sum += v;
-          count++;
-        }
-      }
-      return count > 0 ? sum / count : null;
-    };
-    const startSec = activeTimeSecs[0];
-    const endSec = activeTimeSecs[activeTimeSecs.length - 1];
-    const durationSecs = Math.max(0, endSec - startSec);
-    const avgSpeed = avgOf(displaySeries.speed);
-
-    // Distance along the GPS track; without one, from the average speed.
-    let distanceM: number | null = null;
-    if (fullLatlngSeries) {
-      let sum = 0;
-      let prev: [number, number] | null = null;
-      for (let i = startIdx; i <= endIdx; i++) {
-        const p = fullLatlngSeries[i];
-        if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
-        if (prev) sum += distanceMeters(prev, p);
-        prev = p;
-      }
-      if (sum > 0) distanceM = sum;
-    }
-    if (distanceM === null && avgSpeed !== null && durationSecs > 0) distanceM = (avgSpeed / 3.6) * durationSecs;
-
-    // Climbing and descent, ignoring altimeter noise under 2 m.
-    let gainM: number | null = null;
-    let lossM: number | null = null;
-    const alt = displaySeries.altitude;
-    if (alt) {
-      let ref: number | null = null;
-      let gain = 0;
-      let loss = 0;
-      for (let i = startIdx; i <= endIdx; i++) {
-        const v = alt[i];
-        if (v === null || v === undefined || !Number.isFinite(v)) continue;
-        if (ref === null) ref = v;
-        else if (v - ref >= 2) {
-          gain += v - ref;
-          ref = v;
-        } else if (ref - v >= 2) {
-          loss += ref - v;
-          ref = v;
-        }
-      }
-      if (ref !== null) {
-        gainM = gain;
-        lossM = loss;
-      }
-    }
-    let firstAlt: number | null = null;
-    let lastAlt: number | null = null;
-    if (alt) {
-      for (let i = startIdx; i <= endIdx; i++) {
-        const v = alt[i];
-        if (v !== null && v !== undefined && Number.isFinite(v)) {
-          firstAlt = v;
-          break;
-        }
-      }
-      for (let i = endIdx; i >= startIdx; i--) {
-        const v = alt[i];
-        if (v !== null && v !== undefined && Number.isFinite(v)) {
-          lastAlt = v;
-          break;
-        }
-      }
-    }
-    const gradePct =
-      distanceM && distanceM > 50 && firstAlt !== null && lastAlt !== null
-        ? ((lastAlt - firstAlt) / distanceM) * 100
-        : null;
-
-    return {
-      startSec,
-      endSec,
-      durationSecs,
-      distanceM,
-      gainM,
-      lossM,
-      gradePct,
-      avgWatts: avgOf(smoothedWatts),
-      avgHr: avgOf(displaySeries.heartrate),
-      avgSpeed,
-    };
-  }, [zoomSlice, displaySeries, activeTimeSecs, smoothedWatts, fullLatlngSeries]);
+  const selectionStats = useMemo(
+    () => selectionStatsFor(zoomSlice, displaySeries, activeTimeSecs, smoothedWatts, fullLatlngSeries),
+    [zoomSlice, displaySeries, activeTimeSecs, smoothedWatts, fullLatlngSeries]
+  );
 
   // Charts over time: sliced to zoom window BEFORE thinning so zooming reveals full resolution!
   const altitudeRows = useMemo<StreamChartRow[]>(
