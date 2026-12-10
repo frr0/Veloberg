@@ -48,7 +48,7 @@ import {
   loadCachedActivityStreams,
   streamRefs,
 } from '../../services/localWorkouts';
-import { loadActivityStreams, saveActivityStreams } from '../../services/supabase/database';
+import { loadActivityStreams, saveActivityStreams } from '../../services/activityStreams';
 import { stravaActivityStreams } from '../../services/savedSections';
 import { ActivityMap } from '../ActivityMap';
 import { LazyMount } from '../LazyMount';

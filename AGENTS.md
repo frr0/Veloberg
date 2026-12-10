@@ -12,7 +12,7 @@ Words for training concepts (fitness, form, FTP, saved stretch...) are fixed in 
 2. Branch from an up-to-date `master`: `feat/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
 3. Before pushing, run what CI runs:
    ```bash
-   npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build
+   npx tsc --noEmit && npm run typecheck:worker && npm run lint && npm test && npm run build
    ```
 4. Open the PR with `Closes #<issue>` and fill in the template. Conventional Commits in titles (`feat:`, `fix:`, `chore:`…).
 5. CI must be green. The PR gets a preview URL in a comment: open it and try the change.
