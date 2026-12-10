@@ -210,11 +210,6 @@ figure {
   border-bottom: 1px solid var(--hairline);
 }
 
-.hero .container {
-  position: relative;
-  z-index: 1;
-}
-
 .hero-header {
   text-align: center;
   max-width: 780px;
