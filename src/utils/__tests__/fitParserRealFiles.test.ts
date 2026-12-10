@@ -50,6 +50,13 @@ describe('parseFitFileToActivity on real files', () => {
       indoor: false,
       trainer: false,
     });
+    // Not in the session: computed from the records. Average and max heart
+    // rate and average power match a plain mean over the decoded records;
+    // normalized power leaves out the pauses (about 6 h of the 11 h elapsed).
+    expect(a.average_heartrate).toBe(133);
+    expect(a.max_heartrate).toBe(190);
+    expect(a.average_watts).toBe(92);
+    expect(a.weighted_average_watts).toBe(132);
     expectTrack(a);
   });
 
