@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { profileValues } from '../../utils/athleteProfile';
 import React from 'react';
+import { WhatsNewSection } from '../WhatsNewSection';
 import { useApp } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
@@ -313,6 +314,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </button>
         </div>
       </section>
+
+      <WhatsNewSection />
 
       {isSupabaseMode && !isDemo && <DeleteAccountSection />}
 
