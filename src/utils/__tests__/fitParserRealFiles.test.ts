@@ -10,6 +10,10 @@ import { parseFitFileToActivity } from '../../services/fit/fitParser';
  * kilometre, and the user profile, device info and serial numbers are removed.
  * Everything else (records, laps, sessions, events) is as the device wrote it.
  *
+ * Expected values are the session fields of each file as decoded by the Garmin
+ * FIT SDK (@garmin/fitsdk Decoder), checked against the original files before
+ * anonymising; times are rounded to whole seconds as the parser does.
+ *
  * - road-power-hr.fit: 5 h road ride, power and heart rate in the records, but a
  *   session with totals only (exported by a third-party tool).
  * - road-no-power.fit: 2 h 20 road ride from a computer with speed and cadence

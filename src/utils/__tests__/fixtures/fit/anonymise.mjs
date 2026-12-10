@@ -1,5 +1,6 @@
 // Anonymises a real .fit file before it becomes a test fixture.
 // Usage, from the repository root: node src/utils/__tests__/fixtures/fit/anonymise.mjs <in.fit> <out.fit>
+import { randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Decoder, Encoder, Profile, Stream } from '@garmin/fitsdk';
 
@@ -8,9 +9,12 @@ const { messages, errors } = new Decoder(Stream.fromBuffer(readFileSync(input)))
 if (errors.length) throw new Error(String(errors[0]));
 
 // Move the track far from where it was ridden (same offset for every point, so
-// distances and shape stay), and drop the first and last kilometre.
-const SHIFT_LAT = Math.round((7.3 * 2 ** 31) / 180);
-const SHIFT_LONG = Math.round((-21.7 * 2 ** 31) / 180);
+// distances and shape stay), and drop the first and last kilometre. The offset
+// is random on every run and never written anywhere, so it cannot be undone.
+const randomDegrees = (min, max) => min + (randomInt(0, 1_000_000) / 1_000_000) * (max - min);
+const sign = () => (randomInt(0, 2) ? 1 : -1);
+const SHIFT_LAT = Math.round((sign() * randomDegrees(3, 8) * 2 ** 31) / 180);
+const SHIFT_LONG = Math.round((sign() * randomDegrees(15, 40) * 2 ** 31) / 180);
 const shift = (m, lat, lng) => {
   if (typeof m[lat] === 'number') m[lat] += SHIFT_LAT;
   if (typeof m[lng] === 'number') m[lng] += SHIFT_LONG;
@@ -19,7 +23,8 @@ const records = messages.recordMesgs ?? [];
 const total = Math.max(0, ...records.map((r) => (typeof r.distance === 'number' ? r.distance : 0)));
 for (const r of records) {
   shift(r, 'positionLat', 'positionLong');
-  if (typeof r.distance === 'number' && (r.distance < 1000 || r.distance > total - 1000)) {
+  // A record without a distance cannot be placed on the ride: drop its position too.
+  if (typeof r.distance !== 'number' || r.distance < 1000 || r.distance > total - 1000) {
     delete r.positionLat;
     delete r.positionLong;
   }
