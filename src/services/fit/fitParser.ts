@@ -117,7 +117,7 @@ function averagesFromRecords(records: Array<Record<string, any>>): RecordAverage
   return {
     averageHeartRate: hrCount > 0 ? Math.round(hrSum / hrCount) : undefined,
     maxHeartRate: hrCount > 0 ? Math.round(hrMax) : undefined,
-    averagePower: anyPower ? Math.round(powerSum / powerCount) : undefined,
+    averagePower: anyPower ? positiveRounded(powerSum / powerCount) : undefined,
     normalizedPower: np !== null && np > 0 ? Math.round(np) : undefined,
   };
 }
@@ -173,7 +173,13 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
     }
   }
 
-  const fromRecords = averagesFromRecords(records);
+  const sessionComplete = [
+    session.avgHeartRate,
+    session.maxHeartRate,
+    session.avgPower,
+    session.normalizedPower,
+  ].every((v) => positiveRounded(v) !== undefined);
+  const fromRecords: RecordAverages = sessionComplete ? {} : averagesFromRecords(records);
 
   const baseName = file.name.replace(/\.fit$/i, '').replace(/[_-]+/g, ' ').trim();
   const activityType = mapSportToType(session.sport, session.subSport);
