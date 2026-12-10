@@ -21,7 +21,11 @@ export function parseChangelogEntry(path: string, text: string): ChangelogEntry 
   const name = FILE_NAME.exec(path);
   if (!name) throw new Error(`${path}: name must be YYYY-MM-DD-short-name.md`);
   const date = name[1];
-  if (Number.isNaN(Date.parse(`${date}T00:00:00Z`))) throw new Error(`${path}: invalid date`);
+  // Round trip: Date rolls 2026-02-31 over to March instead of failing.
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    throw new Error(`${path}: invalid date`);
+  }
   const lines: Record<string, string> = {};
   for (const raw of text.split('\n')) {
     const line = raw.trim();

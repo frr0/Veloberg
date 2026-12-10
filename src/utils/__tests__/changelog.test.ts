@@ -17,6 +17,7 @@ describe('parseChangelogEntry', () => {
 
   it('refuses a bad name, a missing language, a repeated one or a stray line', () => {
     expect(() => parseChangelogEntry('/changelog/garmin.md', 'en: a\nit: b')).toThrow('YYYY-MM-DD');
+    expect(() => parseChangelogEntry('/changelog/2026-02-31-x.md', 'en: a\nit: b')).toThrow('invalid date');
     expect(() => parseChangelogEntry('/changelog/2026-12-10-x.md', 'en: a')).toThrow('"it:"');
     expect(() => parseChangelogEntry('/changelog/2026-12-10-x.md', 'en: a\nen: b\nit: c')).toThrow('twice');
     expect(() => parseChangelogEntry('/changelog/2026-12-10-x.md', 'en: a\nit: b\nfr: c')).toThrow('starts with');

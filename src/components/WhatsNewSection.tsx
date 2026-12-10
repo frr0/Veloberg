@@ -11,7 +11,7 @@ export const WhatsNewSection: React.FC = () => {
   const entries = changelogEntries();
   if (entries.length === 0) return null;
   const visible = expanded ? entries : entries.slice(0, SHOWN);
-  const dateFormat = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateFormat = new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
   return (
     <section className="pb-8 border-b border-white/10 space-y-3">
