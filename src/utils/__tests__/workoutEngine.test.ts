@@ -217,11 +217,16 @@ describe('WorkoutEngine', () => {
   });
 
   it('treats exactly 5 s into an interval as still near its start', () => {
-    const { engine, ticks } = setup(RAMP_THEN_STEADY);
+    const { engine, ticks } = setup(
+      workout(interval('SteadyState', 10, 0.5), interval('SteadyState', 10, 0.8))
+    );
     engine.start();
-    ticks(15); // 5 s into the steady step
+    ticks(15); // 5 s into the second step
     engine.skipInterval(false);
     expect(engine.getState()).toMatchObject({ currentIntervalIndex: 0, workoutElapsedSeconds: 0 });
+    ticks(16); // 6 s into the second step
+    engine.skipInterval(false);
+    expect(engine.getState()).toMatchObject({ currentIntervalIndex: 1, workoutElapsedSeconds: 10 });
   });
 
   it('reset goes back to the first second without changing the status', () => {
