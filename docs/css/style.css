@@ -239,6 +239,19 @@ h1 {
   color: var(--primary);
 }
 
+/* Read by screen readers, not shown: e.g. the pause between the two lines of the title. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .hero-lead {
   font-size: 1.12rem;
   color: var(--text-muted);

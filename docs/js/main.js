@@ -34,7 +34,7 @@
     "nav.studio": "Studio",
     "nav.login": "Accedi",
     "nav.signup": "Registrati",
-    "hero.title": "Analisi dell'allenamento<br />\n              <span class=\"text-accent\">Indoor smart trainer</span>",
+    "hero.title": "Analisi dell'allenamento<span class=\"visually-hidden\">, </span><br />\n              <span class=\"text-accent\">Indoor smart trainer</span>",
     "hero.lead": "Forma fisica e recupero, record, ogni attività con mappa e grafici, i tratti che percorri più spesso e i piani di allenamento. Da Intervals.icu, Strava e file Garmin, più uno studio per pedalare gli allenamenti strutturati sullo smart trainer.",
     "hero.demo": "Apri la webapp &rarr;",
     "hero.try": "Prova la demo",
