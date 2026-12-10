@@ -11,8 +11,9 @@ Veloberg is licensed under the GNU AGPL-3.0-or-later ([LICENSE](LICENSE),
 
 Every commit must carry a `Signed-off-by` line, added with `git commit -s`. With it you
 certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/):
-you wrote the change, or have the right to submit it, under the project's license. Use
-your real name. Do not copy code whose license you do not know, and never copy source
+in short, you wrote the change or have the right to submit it under the project's
+license, and you agree that the contribution and your sign-off are kept public. This
+project also asks you to sign off with your real name. Do not copy code whose license you do not know, and never copy source
 from the Garmin FIT SDK into this repository (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ## Layout
@@ -46,9 +47,10 @@ a local build at the production project, and never commit `.env*` or `.dev.vars`
 4. Fill in the pull request template, link the Issue with `Closes #<n>`, and say what you
    ran and what you did not.
 
-Changes to the paths in AGENTS.md section 4 (migrations, auth, security headers,
-workflows, release configuration) always need the maintainer's review; it helps to
-discuss them in the Issue first.
+The changes listed in AGENTS.md section 4 always need the maintainer's review, for
+example migrations, auth, security headers, workflows, `wrangler.toml`, release and
+Capacitor configuration, and anything that deletes user data or moves it between
+Supabase and R2. It helps to discuss them in the Issue first.
 
 ## Security problems
 
