@@ -7,7 +7,7 @@
  */
 import { Unzip, UnzipInflate, strFromU8 } from 'fflate';
 import type { Activity } from '../../types/intervals';
-import { loadAllActivities } from '../supabase/database';
+import { loadAllActivities } from '../supabase/bundle';
 import { saveActivityStreams } from '../activityStreams';
 import { scopedStorageKey } from '../localWorkouts';
 import { archiveActivities } from './csv';

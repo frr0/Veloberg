@@ -10,7 +10,7 @@ class DuplicateActivityError extends Error {}
 const importFitFileToDatabase = vi.fn();
 const garminImportedExternalIds = vi.fn();
 const markGarminSynced = vi.fn();
-vi.mock('../../services/supabase/database', () => ({
+vi.mock('../../services/supabase/fitImport', () => ({
   DuplicateActivityError,
   importFitFileToDatabase: (...args: unknown[]) => importFitFileToDatabase(...args),
   garminImportedExternalIds: (...args: unknown[]) => garminImportedExternalIds(...args),

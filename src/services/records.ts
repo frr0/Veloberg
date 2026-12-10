@@ -8,7 +8,7 @@ import { readActivitySeries } from '../utils/activityAnalysis';
 import { bestTimesOverDistances, DistanceBests, RECORD_DISTANCES_KM } from '../utils/rideRecords';
 import { getActivities } from './intervals/api';
 import { dedupeActivities, isDuplicateActivity, mergeInto, scopedStorageKey } from './localWorkouts';
-import { loadAllActivities } from './supabase/database';
+import { loadAllActivities } from './supabase/bundle';
 import { SearchContext, sportOf, streamReadOrder, streamsFor } from './savedSections';
 
 // ---------------------------------------------------------------------------

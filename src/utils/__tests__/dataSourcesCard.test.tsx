@@ -19,12 +19,6 @@ vi.mock('../../context/AppContext', () => ({
   STRAVA_STATUS_EVENT: 'veloberg:strava-status',
   useApp: () => app,
 }));
-// The Garmin calls live in database.ts or, after #273, in services/garmin.
-vi.mock('../../services/supabase/database', () => ({
-  connectGarmin: vi.fn(),
-  removeGarminKey: vi.fn(),
-  getGarminStatus: vi.fn(async () => ({ allowed: false, keyStored: false })),
-}));
 vi.mock('../../services/garmin', () => ({
   connectGarmin: vi.fn(),
   removeGarminKey: vi.fn(),

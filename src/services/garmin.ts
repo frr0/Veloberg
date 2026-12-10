@@ -99,7 +99,7 @@ export async function syncGarminActivities(
   now = new Date()
 ): Promise<GarminSyncResult> {
   const { DuplicateActivityError, garminImportedExternalIds, importFitFileToDatabase, markGarminSynced } =
-    await import('./supabase/database');
+    await import('./supabase/fitImport');
   const startDate = garminSyncStartDate(lastSyncedAt, now);
   const list: GarminListedActivity[] = [];
   let complete = false;

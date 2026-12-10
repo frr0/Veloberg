@@ -55,12 +55,10 @@ vi.mock('../../services/supabase/client', () => {
 });
 vi.mock('../../services/auth', () => ({ getAccessToken: async () => 'jwt' }));
 
-import {
-  connectAndSyncIntervals,
-  disconnectProviderConnection,
-  loadUserBundle,
-  saveVelobergActivityToDatabase,
-} from '../../services/supabase/database';
+import { loadUserBundle } from '../../services/supabase/bundle';
+import { disconnectProviderConnection } from '../../services/supabase/connections';
+import { connectAndSyncIntervals } from '../../services/supabase/intervalsSync';
+import { saveVelobergActivityToDatabase } from '../../services/supabase/velobergActivities';
 import { connectGarmin, getGarminStatus, removeGarminKey } from '../../services/garmin';
 import { saveActivityStreams } from '../../services/activityStreams';
 import { dedupeActivities, streamRefs } from '../../services/localWorkouts';
