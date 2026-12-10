@@ -73,7 +73,8 @@ export class WorkoutEngine {
   }
 
   public start() {
-    if (this.status === 'idle') {
+    // A finished workout starts again from the first second, like a new one.
+    if (this.status === 'idle' || this.status === 'finished') {
       this.workoutElapsedSeconds = 0;
       this.currentIntervalIndex = 0;
       this.intervalElapsedSeconds = 0;
