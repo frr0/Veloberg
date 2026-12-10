@@ -19,6 +19,10 @@ concurrency:
 jobs:
   deploy:
     name: Test, build and deploy
+    # Only master reaches production, also when started by hand from another
+    # branch. The production environment should repeat the rule in GitHub
+    # settings (deployment branches: master).
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
     steps:
