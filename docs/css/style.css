@@ -210,28 +210,6 @@ figure {
   border-bottom: 1px solid var(--hairline);
 }
 
-.hero-glow {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(980px, 95vw);
-  height: 520px;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 229, 163, 0.14) 0%,
-    rgba(56, 189, 248, 0.08) 42%,
-    transparent 72%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hero .container {
-  position: relative;
-  z-index: 1;
-}
-
 .hero-header {
   text-align: center;
   max-width: 780px;
@@ -257,11 +235,8 @@ h1 {
   color: #ffffff;
 }
 
-.text-gradient {
-  background: linear-gradient(95deg, #00e5a3 0%, #38bdf8 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.text-accent {
+  color: var(--primary);
 }
 
 .hero-lead {
@@ -308,14 +283,8 @@ h1 {
   margin-top: 52px;
   padding: 6px;
   border-radius: 20px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.03) 100%
-  );
-  box-shadow:
-    0 36px 100px rgba(0, 0, 0, 0.7),
-    0 0 80px rgba(0, 229, 163, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.7);
 }
 
 .shot {
@@ -333,10 +302,7 @@ h1 {
 }
 
 .section-tinted {
-  background:
-    radial-gradient(ellipse at 20% 20%, rgba(56, 189, 248, 0.06), transparent 50%),
-    radial-gradient(ellipse at 85% 80%, rgba(0, 229, 163, 0.06), transparent 50%),
-    var(--bg-tint);
+  background: var(--bg-tint);
 }
 
 h2 {
@@ -548,7 +514,7 @@ h2 {
   width: 220px;
   padding: 8px;
   border-radius: 34px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
   flex-shrink: 0;
