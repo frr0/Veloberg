@@ -1,11 +1,13 @@
 # Cloudflare Worker for the web app: static assets + /api backend (Strava).
 #
-# Production runs on app.veloberg.cc. The workers.dev URL stays on because older
-# phone app builds call it directly. Changing `name` changes that URL.
+# Production runs only on app.veloberg.cc, behind the zone rules. The production
+# workers.dev URL is off; pull request previews keep their own workers.dev URLs
+# (`preview_urls`). Changing `name` changes those URLs.
 name = "velopulse"
 main = "worker/index.ts"
 compatibility_date = "2026-01-01"
-workers_dev = true
+workers_dev = false
+preview_urls = true
 routes = [
   { pattern = "app.veloberg.cc", custom_domain = true }
 ]
