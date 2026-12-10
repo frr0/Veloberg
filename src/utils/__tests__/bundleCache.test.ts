@@ -7,7 +7,7 @@ import {
   setBundleStore,
   writeCachedBundle,
 } from '../../services/bundleCache';
-import type { UserDatabaseBundle } from '../../services/supabase/database';
+import type { UserDatabaseBundle } from '../../services/supabase/bundle';
 import { EMPTY_POWER_CURVE } from '../../types/intervals';
 
 function memoryStore(): BundleStore & { data: Map<string, unknown> } {

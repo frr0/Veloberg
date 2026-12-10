@@ -15,7 +15,8 @@ import {
 import { ActivityStream, getActivities, getActivityStreams } from './intervals/api';
 import { getDemoActivityStreams } from './intervals/mockStreams';
 import { dedupeActivities, isLocalVelobergActivity, loadCachedActivityStreams, scopedStorageKey, streamRefs } from './localWorkouts';
-import { loadAllActivities, loadStravaStreams } from './supabase/database';
+import { loadAllActivities } from './supabase/bundle';
+import { loadStravaStreams } from './supabase/strava';
 import { loadActivityStreams, saveActivityStreams } from './activityStreams';
 import { supabase } from './supabase/client';
 import type { Json } from '../types/database';

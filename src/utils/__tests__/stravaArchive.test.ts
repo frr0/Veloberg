@@ -8,7 +8,7 @@ const mockSave = vi.fn();
 vi.mock('../../services/activityStreams', () => ({
   saveActivityStreams: (...args: unknown[]) => mockSave(...args),
 }));
-vi.mock('../../services/supabase/database', () => ({
+vi.mock('../../services/supabase/bundle', () => ({
   loadAllActivities: (...args: unknown[]) => mockLoadAll(...args),
 }));
 

@@ -6,7 +6,7 @@
  * and IndexedDB reads it without blocking the page and keeps Date objects.
  * Every entry belongs to one user id and is dropped on sign-out.
  */
-import type { UserDatabaseBundle } from './supabase/database';
+import type { UserDatabaseBundle } from './supabase/bundle';
 
 /** Raise when the shape of UserDatabaseBundle changes: older entries are then ignored. */
 export const BUNDLE_CACHE_VERSION = 2;

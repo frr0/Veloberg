@@ -31,7 +31,10 @@
 # Data deleted or moved between Supabase and R2
 /worker/streams.ts                   @frr0
 /worker/streamKeys.ts                @frr0
-/src/services/supabase/database.ts   @frr0
+/src/services/supabase/connections.ts @frr0
+/src/services/supabase/velobergActivities.ts @frr0
+/src/services/supabase/intervalsSync.ts @frr0
+/src/services/supabase/fitImport.ts  @frr0
 /scripts/                            @frr0
 
 # Deploy, CI, release and signing

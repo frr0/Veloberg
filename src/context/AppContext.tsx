@@ -35,25 +35,23 @@ import {
   signOut,
   signUpWithPassword,
 } from '../services/auth';
+import { ACTIVITY_PAGE_SIZE, loadOlderActivities, loadUserBundle, UserDatabaseBundle } from '../services/supabase/bundle';
+import { disconnectProviderConnection } from '../services/supabase/connections';
+import { importFitFileToDatabase } from '../services/supabase/fitImport';
+import { connectAndSyncIntervals } from '../services/supabase/intervalsSync';
+import { saveRiderSettings, saveUserUnits } from '../services/supabase/profile';
 import {
-  connectAndSyncIntervals,
-  disconnectProviderConnection,
-  importFitFileToDatabase,
-  loadOlderActivities,
-  loadUserBundle,
-  ACTIVITY_PAGE_SIZE,
-  saveUserUnits,
-  saveRiderSettings,
-  saveVelobergActivityToDatabase,
-  deleteVelobergActivityFromDatabase,
-  syncStravaViaBackend,
   disconnectStravaViaBackend,
-  deleteAccountViaBackend,
-  getStravaAuthorizeUrl,
-  getStravaAppAuthorization,
   finishStravaAppAuthorization,
-  UserDatabaseBundle,
-} from '../services/supabase/database';
+  getStravaAppAuthorization,
+  getStravaAuthorizeUrl,
+  syncStravaViaBackend,
+} from '../services/supabase/strava';
+import {
+  deleteAccountViaBackend,
+  deleteVelobergActivityFromDatabase,
+  saveVelobergActivityToDatabase,
+} from '../services/supabase/velobergActivities';
 import { DataProvider, ProviderConnection } from '../services/supabase/types';
 import {
   applyLocalLoadToWellness,

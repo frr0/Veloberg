@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../services/supabase/client', () => ({ supabase: null, isSupabaseConfigured: false }));
 
-import { stravaStreamsFromBody } from '../../services/supabase/database';
+import { stravaStreamsFromBody } from '../../services/supabase/strava';
 import { streamRefs } from '../../services/localWorkouts';
 import { readActivitySeries } from '../activityAnalysis';
 import type { Activity } from '../../types/intervals';

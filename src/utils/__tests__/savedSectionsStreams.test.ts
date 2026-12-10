@@ -17,11 +17,11 @@ vi.mock('../../services/activityStreams', () => ({
   loadActivityStreams: (...args: unknown[]) => mockLoadStored(...args),
   saveActivityStreams: (...args: unknown[]) => mockSaveStored(...args),
 }));
-vi.mock('../../services/supabase/database', () => ({
+vi.mock('../../services/supabase/strava', () => ({
   loadStravaStreams: (...args: unknown[]) => mockStrava(...args),
-  saveSavedSections: vi.fn(),
-  saveSectionEfforts: vi.fn(),
 }));
+// Not called by these tests; mocked so the real data layer is not loaded.
+vi.mock('../../services/supabase/bundle', () => ({ loadAllActivities: vi.fn() }));
 
 vi.mock('../../services/intervals/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services/intervals/api')>();
