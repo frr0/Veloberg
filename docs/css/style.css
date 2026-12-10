@@ -405,8 +405,6 @@ h2 {
   color: #ffffff;
 }
 
-.split-media .shot {
-}
 
 .inline-metrics {
   display: grid;
@@ -499,8 +497,6 @@ h2 {
 
 /* ---------- Wide screenshot and tile gallery ---------- */
 
-.wide-media .shot {
-}
 
 .wide-media + .worlds-bar {
   margin-top: 44px;
