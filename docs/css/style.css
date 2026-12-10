@@ -171,7 +171,9 @@ figure {
   border-radius: 999px;
 }
 
-.lang-toggle button {
+.lang-toggle a {
+  display: inline-block;
+  text-decoration: none;
   background: transparent;
   border: 0;
   border-radius: 999px;
@@ -184,11 +186,11 @@ figure {
   cursor: pointer;
 }
 
-.lang-toggle button:hover {
+.lang-toggle a:hover {
   color: #ffffff;
 }
 
-.lang-toggle button[aria-pressed="true"] {
+.lang-toggle a[aria-current="page"] {
   background: rgba(255, 255, 255, 0.15);
   color: var(--primary);
 }
