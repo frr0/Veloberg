@@ -1,0 +1,46 @@
+# Changes that AGENTS.md section 4 reserves for human review.
+# With the master ruleset requiring code owner review, a pull request that
+# touches any of these paths cannot merge without the maintainer's approval.
+# Test-only paths (src/utils/__tests__/, worker/__tests__/, e2e/) are not
+# listed, so those pull requests keep merging after CI and review.
+
+# Database
+/supabase/migrations/                @frr0
+
+# Authentication, sessions, OAuth (including app redirect schemes), JWT,
+# token encryption, account deletion, the Worker's route table
+/worker/jwt.ts                       @frr0
+/worker/crypto.ts                    @frr0
+/worker/account.ts                   @frr0
+/worker/strava/                      @frr0
+/worker/intervals.ts                 @frr0
+/worker/garmin.ts                    @frr0
+/worker/supabase.ts                  @frr0
+/worker/index.ts                     @frr0
+/src/services/auth.ts                @frr0
+/src/services/supabase/client.ts     @frr0
+/android/app/src/main/AndroidManifest.xml  @frr0
+/ios/App/App/Info.plist              @frr0
+
+# Security headers and CSP
+/csp.ts                              @frr0
+/worker/securityHeaders.ts           @frr0
+/worker/http.ts                      @frr0
+/public/_headers                     @frr0
+
+# Data deleted or moved between Supabase and R2
+/worker/streams.ts                   @frr0
+/worker/streamKeys.ts                @frr0
+/src/services/supabase/database.ts   @frr0
+/scripts/                            @frr0
+
+# Deploy, CI, release and signing
+/wrangler.toml                       @frr0
+/.github/                            @frr0
+/capacitor.config.ts                 @frr0
+/android/app/build.gradle            @frr0
+/android/gradle.properties           @frr0
+/ios/App/App.xcodeproj/              @frr0
+
+# The rules themselves (beyond the Issue's list: changing them changes all the above)
+/AGENTS.md                           @frr0
