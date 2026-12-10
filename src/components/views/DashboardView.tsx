@@ -521,7 +521,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       }}
       className={`group cursor-pointer pl-4 border-l-2 border-v-mint py-2 pb-6 border-b border-white/10 flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-10 ${stripPlacement}`}
     >
-      <div className="min-w-0">
+      <div className="min-w-0 md:max-w-xl">
         <div className="flex items-center gap-2 mb-1.5">
           <Calendar className="w-3.5 h-3.5 text-v-mint" />
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-v-mint">
@@ -550,8 +550,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Phone: the workout profile and the button side by side. Wider screens:
-          the profile on the right, with the button under it. */}
-      <div className="w-full md:w-72 shrink-0 flex items-center gap-3 md:flex-col md:items-stretch md:gap-4">
+          the profile fills the rest of the row, with the button under it. */}
+      <div className="w-full md:w-auto md:flex-1 md:min-w-72 flex items-center gap-3 md:flex-col md:items-stretch md:gap-4">
         {todayWorkout && todayWorkout.intervals.length > 0 && (
           <div className="flex-1 min-w-0 opacity-90">
             <MiniWorkoutSparkline workout={todayWorkout} className="w-full h-9 md:h-12" />
@@ -781,7 +781,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <section className="contents xl:grid xl:grid-cols-3 xl:gap-x-12 xl:gap-y-10 xl:items-start xl:pb-10 xl:border-b xl:border-white/10">
             {statusBlocks}
           </section>
-          {todayStrip('col-span-2 order-first xl:order-none')}
+          {/* Full width: the column aligns its blocks to the start, which would shrink it. */}
+          {todayStrip('col-span-2 order-first xl:order-none self-stretch')}
           <section className="contents xl:grid xl:grid-cols-3 xl:gap-x-12 xl:gap-y-10 xl:items-start">
             {wellnessSection}
             {volumeSection}
