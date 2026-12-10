@@ -147,6 +147,24 @@ describe('WorkoutEngine', () => {
     expect(finished()).toBe(1);
   });
 
+  it('starts again from the first second after finishing, and finishes once per run', () => {
+    const { engine, ticks, finished } = setup(RAMP_THEN_STEADY);
+    engine.start();
+    ticks(19);
+    expect(finished()).toBe(1);
+    engine.start();
+    expect(engine.getState()).toMatchObject({
+      status: 'running',
+      currentIntervalIndex: 0,
+      workoutElapsedSeconds: 0,
+      instantaneousTargetPower: 100,
+    });
+    ticks(1);
+    expect(finished()).toBe(1);
+    ticks(18);
+    expect(finished()).toBe(2);
+  });
+
   it('stops counting while paused and continues on resume', () => {
     const { engine, ticks } = setup(RAMP_THEN_STEADY);
     engine.start();
