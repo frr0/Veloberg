@@ -19,7 +19,7 @@ Words for training concepts (fitness, form, FTP, saved stretch...) are fixed in 
 6. Merge with squash. A human merges every PR, except PRs that only touch `src/utils/__tests__/`, `worker/__tests__/` or `e2e/`: those merge themselves after CI and the independent review.
 
 ## 3. Tests
-- **Bug fix:** first write a test that fails on `master` and reproduces the bug, then fix it. Say in the PR that you saw it fail.
+- **Bug fix:** first write a test that fails on `master` and reproduces the bug, then fix it. Say in the PR that you saw it fail. If finding the cause cost time, add an entry to `LESSONS.md` in the same PR.
 - **New logic** in `src/utils`, `src/services` or `worker/`: add unit tests next to the existing ones (`__tests__/`).
 - Never change an existing test's expected value just to make it pass. If the old expectation was wrong, explain why in the PR.
 - Never skip, delete or weaken a test to get CI green.
