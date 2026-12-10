@@ -17,6 +17,9 @@ jobs:
   build-android:
     name: Build Android (APK)
     runs-on: ubuntu-latest
+    # The signing keystore lives in this environment, which GitHub limits to
+    # tags v*: a branch cannot produce a signed APK.
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
