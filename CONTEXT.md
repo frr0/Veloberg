@@ -53,6 +53,7 @@ and the code disagree, open an issue instead of adding a third name.
 |---|---|---|---|---|
 | Indoor riding screen | Studio | Studio | `RideStudioView` | "Ride Studio" in UI |
 | Structured session with intervals | Workout | Allenamento | `ParsedWorkout` | |
+| Calendar of planned workouts and events | Training plan ("Plan" in navigation) | Piano di allenamento ("Piano") | `plan` tab | "Allenamento" for the plan |
 | One block of a workout | Interval | Intervallo | `WorkoutInterval` | "step" |
 | Trainer holds the target power | ERG | ERG | `setTargetPower` | |
 | Trainer follows the road grade | Simulation mode | Modalità simulazione | `setSimulationGrade` | |

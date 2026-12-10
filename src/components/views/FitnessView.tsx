@@ -546,7 +546,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       <LazyMount minHeight={520}>
       <section className="space-y-8">
         <RestingHrChart data={wellness} defaultRHR={athlete?.restingHR ?? null} />
-        <Guide title={t('Resting Pulse as a Biomarker')} color="#00B4D8">
+        <Guide title={t('Resting HR as a Biomarker')} color="#00B4D8">
         <p className="text-xs text-slate-400 leading-relaxed pl-3.5 border-l-2 border-v-cyan/60 max-w-3xl">
           {t('Your resting heart rate reflects cardiac chamber volume and stroke efficiency. A steady or downward trend confirms positive cardiovascular adaptations from training volume, whereas an acute spike of +4 bpm or more is the earliest indicator of systemic fatigue or impending illness.')}
         </p>
@@ -782,8 +782,8 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
           </div>
           <p className={`hidden ${view === 'charts' ? 'lg:block' : ''} text-[11px] text-slate-500 text-right`}>
             {phoneLayout
-              ? t('Double-tap and drag on any chart to zoom a segment')
-              : t('Click & drag on any chart to zoom a segment')}
+              ? t('Double-tap and drag on any chart to zoom a stretch')
+              : t('Click & drag on any chart to zoom a stretch')}
           </p>
         </div>
       </div>

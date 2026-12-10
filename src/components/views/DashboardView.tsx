@@ -316,7 +316,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: t('Resting HR'),
       value: rhrValue !== null ? `${rhrValue}` : '--',
       unit: rhrValue !== null ? 'bpm' : undefined,
-      sub: rhrValue !== null ? t('Resting pulse') : t('No data'),
+      sub: rhrValue !== null ? t('Resting HR') : t('No data'),
       icon: <PulseIcon className="w-4 h-4" />,
       color: '#00B4D8',
       tab: 'resting_hr' as AnalyticsTab,

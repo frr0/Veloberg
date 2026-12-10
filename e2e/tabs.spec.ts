@@ -77,7 +77,7 @@ test.describe('main tabs of the demo', () => {
   test('Training Plan shows the workouts calendar', async ({ page }) => {
     const errors = watchErrors(page);
     await enterDemo(page);
-    await openTab(page, 'Training Plan');
+    await openTab(page, 'Plan');
 
     await expect(page.getByRole('heading', { name: 'Training Plan & Workouts' })).toBeVisible();
 
