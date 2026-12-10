@@ -16,7 +16,8 @@ export function useActivityHistory(): { activities: Activity[]; complete: boolea
 
   useEffect(() => {
     let cancelled = false;
-    loadActivityHistory(activities, search).then((list) => !cancelled && setHistory(list));
+    // loadActivityHistory never rejects: storage and network failures are caught inside.
+    void loadActivityHistory(activities, search).then((list) => !cancelled && setHistory(list));
     return () => {
       cancelled = true;
     };

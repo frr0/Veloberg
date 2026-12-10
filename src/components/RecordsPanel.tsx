@@ -66,7 +66,8 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
   useEffect(() => {
     let cancelled = false;
     setHistory(null);
-    loadActivityHistory(activities, search).then((list) => !cancelled && setHistory(list));
+    // loadActivityHistory never rejects: storage and network failures are caught inside.
+    void loadActivityHistory(activities, search).then((list) => !cancelled && setHistory(list));
     return () => {
       cancelled = true;
     };

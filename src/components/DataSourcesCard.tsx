@@ -48,7 +48,8 @@ export const DataSourcesCard: React.FC = () => {
   useEffect(() => {
     if (!isSupabaseMode || !userId || !supportsServerIntegrations()) return;
     let cancelled = false;
-    getGarminStatus().then((status) => {
+    // getGarminStatus never rejects: a failure reads as "not allowed".
+    void getGarminStatus().then((status) => {
       if (!cancelled) setGarminStatus(status);
     });
     return () => {

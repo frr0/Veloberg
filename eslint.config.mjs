@@ -27,19 +27,6 @@ export default defineConfig(
   // Remove a file from here once it is fixed (#276); never add one.
   {
     files: [
-      'src/components/DataSourcesCard.tsx',
-      'src/components/RecordsPanel.tsx',
-      'src/components/SessionSummaryModal.tsx',
-      'src/components/views/ActivityDetailView.tsx',
-      'src/components/views/RideStudioView.tsx',
-      'src/context/AppContext.tsx',
-      'src/hooks/useActivityHistory.ts',
-      'src/services/workout/workoutEngine.ts',
-    ],
-    rules: { '@typescript-eslint/no-floating-promises': 'off' },
-  },
-  {
-    files: [
       'src/components/NumberInput.tsx',
       'src/components/RecordsPanel.tsx',
       'src/components/SessionSummaryModal.tsx',

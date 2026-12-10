@@ -289,8 +289,9 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
         }
         if (streams?.status === 'ok' && streams.streams.length > 0) {
           showStreams(streams.streams);
-          // Keep them: in the local cache and, with an account, in R2.
-          cacheActivityStreamsLocally(activity.id, streams.streams);
+          // Keep them: in the local cache and, with an account, in R2. The
+          // local cache catches its own storage errors.
+          void cacheActivityStreamsLocally(activity.id, streams.streams);
           // Strava's are already being kept in the account by stravaActivityStreams.
           if (isSupabaseMode && authUser && !fromStrava) {
             saveActivityStreams(refs[0].provider, refs[0].id, streams.streams).catch((err) =>
