@@ -126,7 +126,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
             </span>
           </div>
           <h3 className="text-base sm:text-lg font-black text-white mt-0.5 tracking-tight">
-            {t('Daily Resting Pulse & 7-Day Baseline Trend')}
+            {t('Daily Resting HR & 7-Day Baseline Trend')}
           </h3>
         </div>
 
@@ -290,7 +290,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
                 </strong>
               ) : lowestRhr !== null ? (
                 <span>
-                  {t('Resting pulse is steady within range (')}{lowestRhr}–{lowestRhr + 6} {t('bpm)')}
+                  {t('Resting HR is steady within range (')}{lowestRhr}–{lowestRhr + 6} {t('bpm)')}
                 </span>
               ) : (
                 <span>{t('No daily Resting HR data recorded')}</span>
