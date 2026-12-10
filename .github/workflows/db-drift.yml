@@ -31,8 +31,12 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: jennvtqwsulskgjofsry
         run: |
-          curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            "https://api.supabase.com/v1/projects/$PROJECT_REF/database/migrations" > "$RUNNER_TEMP/remote.json"
+          if ! curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/database/migrations" > "$RUNNER_TEMP/remote.json"; then
+            # The error body names a missing permission, if that is the cause.
+            cat "$RUNNER_TEMP/remote.json"
+            exit 1
+          fi
           jq -r '.[].version' "$RUNNER_TEMP/remote.json" | sort > "$RUNNER_TEMP/remote.txt"
           ls supabase/migrations/*.sql | sed -E 's|.*/([0-9]+)_.*|\1|' | sort > "$RUNNER_TEMP/local.txt"
           if [ ! -s "$RUNNER_TEMP/remote.txt" ]; then
