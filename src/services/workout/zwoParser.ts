@@ -82,7 +82,8 @@ export function parseZwoWorkout(xmlContent: string, ftp: number): ParsedWorkout 
       const onPower = parseNum('OnPower', 1.0);
       const offPower = parseNum('OffPower', 0.5);
       const onCadence = parseNum('Cadence', 0) || undefined;
-      const offCadence = parseNum('CadenceRest', 0) || undefined;
+      // Workout files write CadenceResting; the built-in workouts below use CadenceRest.
+      const offCadence = parseNum('CadenceResting', 0) || parseNum('CadenceRest', 0) || undefined;
 
       for (let r = 1; r <= repeats; r++) {
         // ON interval
