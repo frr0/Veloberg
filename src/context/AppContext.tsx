@@ -882,16 +882,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Strava first, when connected: new and older activities land in the
         // account before it is read again. A sync less than a minute ago (429)
         // is not an error here; any other failure is shown, the refresh goes on.
-        let stravaError: string | null = null;
+        let syncError: string | null = null;
         if (providerConnections.some((c) => c.provider === 'strava' && c.status === 'connected')) {
           try {
             await syncStravaViaBackend();
           } catch (err: any) {
-            if (err?.httpStatus !== 429) stravaError = err?.message || t('Strava sync failed.');
+            if (err?.httpStatus !== 429) syncError = err?.message || t('Strava sync failed.');
           }
           forgetAccountHistory();
         }
-        if (stravaError) setError(stravaError);
+        // Garmin Connect (Personal API, allowed accounts only): new rides through
+        // the .FIT path. A failure is shown; the refresh goes on.
+        const garminConn = providerConnections.find((c) => c.provider === 'garmin' && c.status === 'connected');
+        if (garminConn) {
+          try {
+            const { syncGarminActivities } = await import('../services/garmin');
+            const garmin = await syncGarminActivities(authUser.id, garminConn.last_synced_at);
+            if (garmin.imported > 0) forgetAccountHistory();
+          } catch (err: any) {
+            syncError ??= err?.message || t('Garmin Connect sync failed.');
+          }
+        }
+        if (syncError) setError(syncError);
         const intervalsConn = providerConnections.find(
           (c) => c.provider === 'intervals' && c.status === 'connected'
         );

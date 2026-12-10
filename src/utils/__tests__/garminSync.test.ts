@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const apiFetch = vi.fn();
+vi.mock('../../services/workerApi', () => ({
+  apiFetch: (...args: unknown[]) => apiFetch(...args),
+  callBackend: vi.fn(),
+}));
+
+class DuplicateActivityError extends Error {}
+const importFitFileToDatabase = vi.fn();
+const garminImportedExternalIds = vi.fn();
+const markGarminSynced = vi.fn();
+vi.mock('../../services/supabase/database', () => ({
+  DuplicateActivityError,
+  importFitFileToDatabase: (...args: unknown[]) => importFitFileToDatabase(...args),
+  garminImportedExternalIds: (...args: unknown[]) => garminImportedExternalIds(...args),
+  markGarminSynced: (...args: unknown[]) => markGarminSynced(...args),
+}));
+
+import {
+  GARMIN_FIRST_SYNC_DAYS,
+  garminActivitiesToImport,
+  garminFitName,
+  garminSyncStartDate,
+  syncGarminActivities,
+} from '../../services/garmin';
+
+const NOW = new Date('2026-12-10T12:00:00Z');
+
+describe('garminSyncStartDate', () => {
+  it('reads the last 30 days on the first sync', () => {
+    expect(GARMIN_FIRST_SYNC_DAYS).toBe(30);
+    expect(garminSyncStartDate(null, NOW)).toBe('2026-11-10');
+    expect(garminSyncStartDate(undefined, NOW)).toBe('2026-11-10');
+    expect(garminSyncStartDate('not a date', NOW)).toBe('2026-11-10');
+  });
+
+  it('starts the day before the last sync, to catch rides saved late', () => {
+    expect(garminSyncStartDate('2026-12-08T06:30:00Z', NOW)).toBe('2026-12-07');
+  });
+
+  it('ignores a last sync in the future', () => {
+    expect(garminSyncStartDate('2027-01-01T00:00:00Z', NOW)).toBe('2026-11-10');
+  });
+});
+
+describe('garminActivitiesToImport', () => {
+  it('skips rides already imported from Garmin, invalid ids and repeats; oldest first', () => {
+    const imported = [`fit_garmin-200_fit_${Date.parse('2026-12-01')}`, 'fit_my-ride_fit_123', 'strava_300'];
+    const list = [
+      { activityId: 400, activityName: 'Evening ride' },
+      { activityId: 300, activityName: 'Gravel' },
+      { activityId: 200, activityName: 'Already here' },
+      { activityId: '../etc', activityName: 'Bad id' },
+      { activityName: 'No id' },
+      { activityId: 300, activityName: 'Gravel again' },
+    ];
+    expect(garminActivitiesToImport(list, imported)).toEqual([
+      { id: '300', name: 'Gravel' },
+      { id: '400', name: 'Evening ride' },
+    ]);
+  });
+
+  it('matches the external id a Garmin .FIT import gets', () => {
+    // fitParser: `fit_${file name with [^a-zA-Z0-9_-] replaced by _}_${start ms}`
+    const externalId = `fit_${garminFitName('123').replace(/[^a-zA-Z0-9_-]/g, '_')}_1789657668000`;
+    expect(garminActivitiesToImport([{ activityId: 123 }], [externalId])).toEqual([]);
+  });
+});
+
+describe('syncGarminActivities', () => {
+  beforeEach(() => {
+    apiFetch.mockReset();
+    importFitFileToDatabase.mockReset();
+    garminImportedExternalIds.mockReset().mockResolvedValue([]);
+    markGarminSynced.mockReset().mockResolvedValue(undefined);
+  });
+
+  function answer(body: unknown) {
+    return { json: async () => body, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+  }
+
+  it('imports new rides, counts duplicates from other sources, and records the sync', async () => {
+    apiFetch.mockImplementation(async (path: string) =>
+      path.startsWith('garmin/activities?') ? answer([{ activityId: 2, activityName: 'B' }, { activityId: 1 }]) : answer(null)
+    );
+    importFitFileToDatabase
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new DuplicateActivityError('already there'));
+
+    const result = await syncGarminActivities('user-1', '2026-12-08T06:30:00Z', NOW);
+
+    expect(result).toEqual({ imported: 1, duplicates: 1 });
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      1,
+      'garmin/activities?start=0&limit=100&activityType=cycling&startDate=2026-12-07',
+      'GET'
+    );
+    expect(garminImportedExternalIds).toHaveBeenCalledWith('user-1', '2026-12-07');
+    expect(apiFetch).toHaveBeenCalledWith('garmin/activities/1/fit', 'GET');
+    expect(apiFetch).toHaveBeenCalledWith('garmin/activities/2/fit', 'GET');
+    const [, firstFile, firstName] = importFitFileToDatabase.mock.calls[0];
+    expect((firstFile as File).name).toBe('garmin-1.fit');
+    expect(firstName).toBeUndefined();
+    expect(importFitFileToDatabase.mock.calls[1][2]).toBe('B');
+    expect(markGarminSynced).toHaveBeenCalledWith('user-1', NOW);
+  });
+
+  it('stops on any other failure without moving the sync date', async () => {
+    apiFetch.mockImplementation(async (path: string) =>
+      path.startsWith('garmin/activities?') ? answer([{ activityId: 1 }]) : answer(null)
+    );
+    importFitFileToDatabase.mockRejectedValueOnce(new Error('database down'));
+
+    await expect(syncGarminActivities('user-1', null, NOW)).rejects.toThrow('database down');
+    expect(markGarminSynced).not.toHaveBeenCalled();
+  });
+});

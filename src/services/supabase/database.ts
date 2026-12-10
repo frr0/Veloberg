@@ -707,14 +707,48 @@ export async function disconnectProviderConnection(
   return count ?? 0;
 }
 
+/** The ride is already in the account, from this or another source. */
+export class DuplicateActivityError extends Error {}
+
+/**
+ * External ids of the rides imported from Garmin Connect that start on or after
+ * `sinceDate` (YYYY-MM-DD). Their .FIT files are named `garmin-<id>.fit`, so the
+ * id is `fit_garmin-<id>_fit_<start>`.
+ */
+export async function garminImportedExternalIds(userId: string, sinceDate: string): Promise<string[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from('activities')
+    .select('external_id')
+    .eq('user_id', userId)
+    .eq('provider', 'garmin')
+    .like('external_id', 'fit_garmin-%')
+    .gte('start_date_local', `${sinceDate}T00:00:00`);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((row) => String(row.external_id));
+}
+
+/** Records when Garmin Connect was last read, so the next sync starts there. */
+export async function markGarminSynced(userId: string, at: Date): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client
+    .from('provider_connections')
+    .update({ last_synced_at: at.toISOString() })
+    .eq('user_id', userId)
+    .eq('provider', 'garmin');
+  if (error) throw new Error(error.message);
+}
+
 /**
  * Parses a Garmin `.FIT` file and persists it in Supabase `activities`.
  * Rejects duplicates if an activity with the same start time (±5 min) and duration already exists.
  */
-export async function importFitFileToDatabase(userId: string, file: File): Promise<Activity> {
+export async function importFitFileToDatabase(userId: string, file: File, name?: string): Promise<Activity> {
   const client = requireSupabase();
   const { parseFitFileToActivity } = await import('../fit/fitParser');
   const parsed = await parseFitFileToActivity(file);
+  // The title the ride has on its source, when it has one (Garmin Connect).
+  if (name?.trim()) parsed.name = name.trim().slice(0, 200);
 
   // Check for existing duplicate activity within ±10 minutes of parsed start time
   const parsedTime = Date.parse(parsed.start_date_local);
@@ -744,7 +778,7 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
       )
     );
     if (dup) {
-      throw new Error(
+      throw new DuplicateActivityError(
         `Questa attività è già presente in Veloberg ("${dup.name || 'Attività esistente'}") — nessun duplicato importato.`
       );
     }

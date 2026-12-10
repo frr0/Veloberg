@@ -16,6 +16,8 @@ export type ApiPath =
   | 'garmin/connect'
   | 'garmin/status'
   | 'garmin/key/delete'
+  | `garmin/activities?${string}`
+  | `garmin/activities/${string}/fit`
   | 'strava/authorize'
   | 'strava/exchange'
   | 'strava/sync'
