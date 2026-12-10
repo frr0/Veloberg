@@ -14,14 +14,8 @@ import {
 } from '../utils/sectionMatching';
 import { ActivityStream, getActivities, getActivityStreams } from './intervals/api';
 import { getDemoActivityStreams } from './intervals/mockStreams';
-import {
-  isLocalVelobergActivity,
-  loadCachedActivityStreams,
-  scopedStorageKey,
-  streamRefs,
-} from './localWorkouts';
+import { dedupeActivities, isLocalVelobergActivity, loadCachedActivityStreams, scopedStorageKey, streamRefs } from './localWorkouts';
 import { loadAllActivities, loadStravaStreams } from './supabase/database';
-import { dedupeActivities } from './localWorkouts';
 import { loadActivityStreams, saveActivityStreams } from './activityStreams';
 import { supabase } from './supabase/client';
 
