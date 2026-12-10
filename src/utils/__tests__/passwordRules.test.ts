@@ -7,7 +7,7 @@ describe('isStrongPassword', () => {
   });
 
   it.each([
-    ['shorter than 10', 'Abcde1!x'],
+    ['shorter than 10', 'Abcdef1!x'],
     ['no lowercase', 'ABCDEFG1!X'],
     ['no uppercase', 'abcdefg1!x'],
     ['no digit', 'Abcdefgh!x'],
