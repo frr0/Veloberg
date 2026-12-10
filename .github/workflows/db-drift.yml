@@ -35,6 +35,10 @@ jobs:
         run: |
           npx --no-install supabase migration list --remote=jennvtqwsulskgjofsry \
             | grep -o '{"migrations.*' > "$RUNNER_TEMP/list.json"
+          if [ "$(jq '.migrations | length' "$RUNNER_TEMP/list.json")" -eq 0 ]; then
+            echo "::error::The CLI listed no migrations"
+            exit 1
+          fi
           drift=$(jq -r '.migrations[] | select(.local != .remote) | "local=\(.local) remote=\(.remote)"' "$RUNNER_TEMP/list.json")
           if [ -n "$drift" ]; then
             echo "::error::Production migration history differs from supabase/migrations/"
