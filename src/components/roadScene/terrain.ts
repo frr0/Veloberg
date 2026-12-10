@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RoadWorld } from './types';
 import { worldShape } from '../../services/fit/worldShapes';
-import { SLOPE_RISE } from './math';
+import { SLOPE_RISE } from '../../utils/roadSceneMath';
 
 /**
  * The road of the world as a smooth closed curve, from the shape that also

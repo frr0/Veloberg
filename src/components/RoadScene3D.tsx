@@ -5,7 +5,7 @@ import { THEME_PALETTES } from './roadScene/palettes';
 import { buildRoadAndTerrain, createLoopCurve } from './roadScene/terrain';
 import { worldShape } from '../services/fit/worldShapes';
 import { createBuildingTextures, createRoadTexture } from './roadScene/textures';
-import { seededRandom, slopeLift } from './roadScene/math';
+import { seededRandom, slopeLift } from '../utils/roadSceneMath';
 import { createAlpsRace } from './alpsRace';
 import { addEiffelTower } from './roadScene/landmarks';
 import { createCyclistRig, type CyclistRig, updateArticulatedLeg } from './roadScene/cyclist';

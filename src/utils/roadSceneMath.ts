@@ -1,4 +1,4 @@
-import type { RoadWorld } from './types';
+import type { VirtualWorldId as RoadWorld } from '../services/fit/worldShapes';
 
 export function seededRandom(seed: number): () => number {
   let s = seed % 2147483647;

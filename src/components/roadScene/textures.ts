@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { RoadWorld } from './types';
-import { seededRandom } from './math';
+import { seededRandom } from '../../utils/roadSceneMath';
 
 /**
  * Tiny 128x256 procedural road texture tailored to each world.
