@@ -167,7 +167,17 @@ interface AppContextType {
   clearError: () => void;
 }
 
-const AppContext = createContext<AppContextType | undefined>(undefined);
+// One context per part of the app state, so a component re-renders only when
+// the part it reads changes. `useApp()` reads all of them.
+export type AuthState = Pick<AppContextType, 'isSupabaseMode' | 'authUser' | 'credentials' | 'login' | 'loginDemo' | 'signInWithEmail' | 'signUpWithEmail' | 'signInWithGoogle' | 'logout' | 'deleteAccount'>;
+export type RiderSettingsState = Pick<AppContextType, 'useImperial' | 'accountBikeWeightKg' | 'ftpPrefs' | 'ftpInfo' | 'riderSex' | 'toggleUnits' | 'saveBikeWeight' | 'saveFtpPrefs' | 'saveRiderSex'>;
+export type ConnectionsState = Pick<AppContextType, 'providerConnections' | 'connectIntervals' | 'disconnectProvider' | 'connectStrava' | 'syncStrava' | 'importGarminFit'>;
+export type TrainingDataState = Pick<AppContextType, 'athlete' | 'wellness' | 'activities' | 'hiddenActivityIds' | 'hasOlderActivities' | 'events' | 'powerCurve' | 'isPowerCurveLoading' | 'latestWellness' | 'recoveryScore' | 'weeklyLoad' | 'weeklyDurationSecs' | 'weeklyDistanceMeters' | 'isLoading' | 'isRefreshing' | 'error' | 'loadMoreActivities' | 'addPlannedWorkouts' | 'removePlannedWorkouts' | 'saveLocalSession' | 'deleteLocalSession' | 'deleteActivity' | 'refreshData' | 'clearError'>;
+
+const AuthContext = createContext<AuthState | undefined>(undefined);
+const RiderSettingsContext = createContext<RiderSettingsState | undefined>(undefined);
+const ConnectionsContext = createContext<ConnectionsState | undefined>(undefined);
+const TrainingDataContext = createContext<TrainingDataState | undefined>(undefined);
 
 /** Link the Worker opens to return to the phone app after Strava consent. */
 const STRAVA_APP_LINK = 'com.velopulse.app://strava';
@@ -1320,12 +1330,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [athlete, ftpInfo.watts, riderSex]);
 
   const hasOlder = Boolean(authUser) && hasOlderActivities;
-  const contextValue = useMemo<AppContextType>(
+  const authValue = useMemo<AuthState>(
     () => ({
       isSupabaseMode,
       authUser,
-      providerConnections,
       credentials,
+      login: stableActions.login,
+      loginDemo: stableActions.loginDemo,
+      signInWithEmail: stableActions.signInWithEmail,
+      signUpWithEmail: stableActions.signUpWithEmail,
+      signInWithGoogle: stableActions.signInWithGoogle,
+      logout: stableActions.logout,
+      deleteAccount: stableActions.deleteAccount,
+    }),
+    [isSupabaseMode, authUser, credentials, stableActions]
+  );
+  const riderSettingsValue = useMemo<RiderSettingsState>(
+    () => ({
+      useImperial,
+      accountBikeWeightKg,
+      ftpPrefs,
+      ftpInfo,
+      riderSex,
+      toggleUnits: stableActions.toggleUnits,
+      saveBikeWeight: stableActions.saveBikeWeight,
+      saveFtpPrefs: stableActions.saveFtpPrefs,
+      saveRiderSex: stableActions.saveRiderSex,
+    }),
+    [useImperial, accountBikeWeightKg, ftpPrefs, ftpInfo, riderSex, stableActions]
+  );
+  const connectionsValue = useMemo<ConnectionsState>(
+    () => ({
+      providerConnections,
+      connectIntervals: stableActions.connectIntervals,
+      disconnectProvider: stableActions.disconnectProvider,
+      connectStrava: stableActions.connectStrava,
+      syncStrava: stableActions.syncStrava,
+      importGarminFit: stableActions.importGarminFit,
+    }),
+    [providerConnections, stableActions]
+  );
+  const trainingDataValue = useMemo<TrainingDataState>(
+    () => ({
       athlete: athleteWithFtp,
       wellness,
       activities: visibleActivities,
@@ -1342,50 +1388,62 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isLoading,
       isRefreshing,
       error,
-      useImperial,
-      accountBikeWeightKg,
-      ftpPrefs,
-      ftpInfo,
-      riderSex,
-      ...stableActions,
+      loadMoreActivities: stableActions.loadMoreActivities,
+      addPlannedWorkouts: stableActions.addPlannedWorkouts,
+      removePlannedWorkouts: stableActions.removePlannedWorkouts,
+      saveLocalSession: stableActions.saveLocalSession,
+      deleteLocalSession: stableActions.deleteLocalSession,
+      deleteActivity: stableActions.deleteActivity,
+      refreshData: stableActions.refreshData,
+      clearError: stableActions.clearError,
     }),
-    [
-      isSupabaseMode,
-      authUser,
-      providerConnections,
-      credentials,
-      athleteWithFtp,
-      wellness,
-      visibleActivities,
-      hiddenActivityIds,
-      hasOlder,
-      allEvents,
-      powerCurve,
-      isPowerCurveLoading,
-      latestWellness,
-      recoveryScore,
-      weeklyLoad,
-      weeklyDurationSecs,
-      weeklyDistanceMeters,
-      isLoading,
-      isRefreshing,
-      error,
-      useImperial,
-      accountBikeWeightKg,
-      ftpPrefs,
-      ftpInfo,
-      riderSex,
-      stableActions,
-    ]
+    [athleteWithFtp, wellness, visibleActivities, hiddenActivityIds, hasOlder, allEvents, powerCurve, isPowerCurveLoading, latestWellness, recoveryScore, weeklyLoad, weeklyDurationSecs, weeklyDistanceMeters, isLoading, isRefreshing, error, stableActions]
   );
 
-  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
+  return (
+    <AuthContext.Provider value={authValue}>
+      <RiderSettingsContext.Provider value={riderSettingsValue}>
+        <ConnectionsContext.Provider value={connectionsValue}>
+          <TrainingDataContext.Provider value={trainingDataValue}>{children}</TrainingDataContext.Provider>
+        </ConnectionsContext.Provider>
+      </RiderSettingsContext.Provider>
+    </AuthContext.Provider>
+  );
 };
 
-export const useApp = () => {
-  const context = useContext(AppContext);
-  if (!context) {
-    throw new Error('useApp must be used within an AppProvider');
-  }
+/** The auth part of the app state. */
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within an AppProvider');
   return context;
+}
+
+/** The rider settings part of the app state. */
+export function useRiderSettings(): RiderSettingsState {
+  const context = useContext(RiderSettingsContext);
+  if (!context) throw new Error('useRiderSettings must be used within an AppProvider');
+  return context;
+}
+
+/** The connections part of the app state. */
+export function useConnections(): ConnectionsState {
+  const context = useContext(ConnectionsContext);
+  if (!context) throw new Error('useConnections must be used within an AppProvider');
+  return context;
+}
+
+/** The training data part of the app state. */
+export function useTrainingData(): TrainingDataState {
+  const context = useContext(TrainingDataContext);
+  if (!context) throw new Error('useTrainingData must be used within an AppProvider');
+  return context;
+}
+
+/** All the app state; prefer the narrow hooks above, which re-render less. */
+export const useApp = (): AppContextType => {
+  const auth = useAuth();
+  const settings = useRiderSettings();
+  const connections = useConnections();
+  const data = useTrainingData();
+  return useMemo(() => ({ ...auth, ...settings, ...connections, ...data }), [auth, settings, connections, data]);
 };
