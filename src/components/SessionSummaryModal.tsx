@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, CheckCircle2, Trophy, X, CloudUpload, Loader2, MapPin, AlertCircle, ArrowUpRight, Trash2 } from 'lucide-react';
 import { SessionSummary } from '../types';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
-import { uploadActivityFitToStrava } from '../services/supabase/database';
+import { uploadActivityFitToStrava } from '../services/stravaUpload';
 import { findDuplicateActivity, scopedStorageKey } from '../services/localWorkouts';
 import { useApp } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';

@@ -161,6 +161,7 @@ export const TrainingStatusBlock: React.FC<{ full?: boolean; compact?: boolean; 
   onOpen,
 }) => {
   const { wellness, activities } = useApp();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   const status = useMemo(() => trainingStatus(wellness, activities), [wellness, activities, getLang()]);
   const weeks = useMemo(() => weeklyLoads(activities, wellness, full ? 12 : compact ? 4 : 6), [activities, wellness, full, compact]);
   const rampText = status.ramp7 === null ? '--' : `${status.ramp7 > 0 ? '+' : ''}${status.ramp7.toFixed(1)}`;
@@ -242,6 +243,7 @@ export const HrvStatusBlock: React.FC<{ full?: boolean; compact?: boolean; onOpe
       : typeof latestWellness?.ctl === 'number' && typeof latestWellness?.atl === 'number'
       ? latestWellness.ctl - latestWellness.atl
       : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   const status = useMemo(() => hrvStatus(wellness, { tsb }), [wellness, tsb, getLang()]);
   const base = status.baseline;
 

@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import {
   Activity,
   Athlete,
@@ -23,6 +22,8 @@ import { encodePolyline } from '../../utils/polyline';
 import type { StreamProvider } from '../../../worker/streamKeys';
 import { isDuplicateActivity } from '../localWorkouts';
 import { getAccessToken } from '../auth';
+import { API_BASE, apiFetch, callBackend } from '../workerApi';
+import { saveActivityStreams } from '../activityStreams';
 import { supabase } from './client';
 import { DataProvider, DbProfile, ProviderConnection } from './types';
 
@@ -800,15 +801,6 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
   return parsed;
 }
 
-/**
- * Where the Worker API lives. The web app is served by the Worker itself, so it
- * uses relative URLs; the phone app runs from its own WebView origin and calls
- * the deployed Worker directly (override with VITE_API_BASE_URL).
- */
-const API_BASE = Capacitor.isNativePlatform()
-  ? (import.meta.env.VITE_API_BASE_URL || 'https://app.veloberg.cc').replace(/\/+$/, '')
-  : '';
-
 /** Intervals.icu API calls for signed-in accounts go through the Worker, which holds the key. */
 setIntervalsProxy(async (endpoint, init) => {
   const token = await getAccessToken();
@@ -819,120 +811,6 @@ setIntervalsProxy(async (endpoint, init) => {
     headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` },
   });
 });
-
-type ApiPath =
-  | 'intervals/connect'
-  | 'garmin/connect'
-  | 'garmin/status'
-  | 'garmin/key/delete'
-  | 'strava/authorize'
-  | 'strava/exchange'
-  | 'strava/sync'
-  | 'strava/disconnect'
-  | 'account/delete'
-  | `streams/${StreamProvider}/${string}`
-  | `streams?provider=${StreamProvider}`;
-
-/** Authenticated call to the Worker. Throws on any non-2xx answer. */
-async function apiFetch(
-  path: ApiPath,
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-  body?: unknown
-): Promise<Response> {
-  const token = await getAccessToken();
-  if (!token) throw new Error('Session expired. Please sign in again.');
-
-  const res = await fetch(`${API_BASE}/api/${path}`, {
-    method,
-    // The web flow needs the OAuth nonce cookie; the app never uses cookies.
-    credentials: API_BASE ? 'omit' : 'same-origin',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      // A Blob is sent as it is, with its own type.
-      ...(body ? { 'Content-Type': body instanceof Blob ? body.type : 'application/json' } : {}),
-    },
-    body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const payload = (await res.json().catch(() => ({}))) as { error?: string; status?: string };
-    const failure = new Error(payload.error || `Server error (HTTP ${res.status})`);
-    throw Object.assign(failure, { status: payload.status, httpStatus: res.status });
-  }
-  return res;
-}
-
-async function callBackend<T>(path: ApiPath, body?: Record<string, unknown>): Promise<T> {
-  const res = await apiFetch(path, 'POST', body);
-  return (await res.json().catch(() => ({}))) as T;
-}
-
-export interface GarminStatus {
-  /** Whether this account may use the Garmin Personal API (GARMIN_ALLOWED_USER_IDS on the Worker). */
-  allowed: boolean;
-  /** Whether a key is stored and Garmin has not refused it. */
-  keyStored: boolean;
-}
-
-/** Garmin Personal API availability for the signed-in user; `allowed: false` when the Worker cannot tell. */
-export async function getGarminStatus(): Promise<GarminStatus> {
-  try {
-    const res = await apiFetch('garmin/status', 'GET');
-    const body = (await res.json()) as Partial<GarminStatus>;
-    return { allowed: body.allowed === true, keyStored: body.keyStored === true };
-  } catch {
-    return { allowed: false, keyStored: false };
-  }
-}
-
-/**
- * Sends a Garmin Personal API key to the Worker, which checks it with Garmin
- * and stores it encrypted. The browser never sees it again.
- */
-export async function connectGarmin(apiKey: string): Promise<void> {
-  await callBackend('garmin/connect', { apiKey: apiKey.trim() });
-}
-
-/** Has the Worker forget the Garmin key. Activities imported from .FIT files stay. */
-export async function removeGarminKey(): Promise<void> {
-  await callBackend('garmin/key/delete');
-}
-
-/**
- * The upload body, gzipped here so that the Worker only has to hand it to R2.
- * Plain JSON where CompressionStream is missing (iOS older than 16.4).
- */
-async function encodeStreams(streams: ActivityStream[]): Promise<Blob> {
-  const text = JSON.stringify(streams);
-  if (typeof CompressionStream === 'undefined') return new Blob([text], { type: 'application/json' });
-  const gzipped = new Response(text).body!.pipeThrough(new CompressionStream('gzip'));
-  return new Blob([await new Response(gzipped).arrayBuffer()], { type: 'application/gzip' });
-}
-
-/** Stores an activity's streams in R2. The activity row must already exist. */
-export async function saveActivityStreams(
-  provider: StreamProvider,
-  externalId: string,
-  streams: ActivityStream[]
-): Promise<void> {
-  if (!streams || streams.length === 0) return;
-  await apiFetch(`streams/${provider}/${encodeURIComponent(externalId)}`, 'PUT', await encodeStreams(streams));
-}
-
-/** The stored streams of an activity, or null when there are none. */
-export async function loadActivityStreams(
-  provider: StreamProvider,
-  externalId: string
-): Promise<ActivityStream[] | null> {
-  try {
-    const res = await apiFetch(`streams/${provider}/${encodeURIComponent(externalId)}`, 'GET');
-    const streams: unknown = await res.json();
-    return Array.isArray(streams) && streams.length > 0 ? (streams as ActivityStream[]) : null;
-  } catch (err) {
-    if ((err as { httpStatus?: number }).httpStatus !== 404) console.warn('Could not load stored streams:', err);
-    return null;
-  }
-}
 
 /** Outcome of reading an activity's streams from Strava through the Worker. */
 export type StravaStreamsResult =
@@ -1011,46 +889,6 @@ export async function finishStravaAppAuthorization(params: {
 export async function syncStravaViaBackend(): Promise<{ synced: number; removed: number }> {
   const payload = await callBackend<{ synced?: number; removed?: number }>('strava/sync');
   return { synced: Number(payload.synced || 0), removed: Number(payload.removed || 0) };
-}
-
-/** Uploads a recorded .FIT activity file to Strava through the Worker (`/api/strava/upload`). */
-export async function uploadActivityFitToStrava(params: {
-  fitBytes: Uint8Array;
-  filename: string;
-  name?: string;
-  description?: string;
-}): Promise<{ id: number | null; status: string; activity_id: number | null }> {
-  const token = await getAccessToken();
-  if (!token) throw new Error('Session expired. Please sign in again.');
-
-  const formData = new FormData();
-  formData.append('data_type', 'fit');
-  formData.append('trainer', '1');
-  if (params.name) formData.append('name', params.name);
-  if (params.description) formData.append('description', params.description);
-  formData.append('file', new Blob([params.fitBytes], { type: 'application/octet-stream' }), params.filename);
-
-  const res = await fetch(`${API_BASE}/api/strava/upload`, {
-    method: 'POST',
-    credentials: API_BASE ? 'omit' : 'same-origin',
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    body: formData,
-  });
-  const payload = (await res.json().catch(() => ({}))) as {
-    id?: number | null;
-    status?: string;
-    activity_id?: number | null;
-    error?: string;
-  };
-  if (!res.ok) {
-    const failure = new Error(payload.error || `Strava upload failed (HTTP ${res.status})`);
-    throw Object.assign(failure, { status: payload.status, httpStatus: res.status });
-  }
-  return {
-    id: payload.id ?? null,
-    status: payload.status || 'Uploaded',
-    activity_id: payload.activity_id ?? null,
-  };
 }
 
 /**

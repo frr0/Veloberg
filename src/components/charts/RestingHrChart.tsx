@@ -105,6 +105,7 @@ export const RestingHrChart: React.FC<RestingHrChartProps> = ({
       overallAvg: mean,
       rhrAlert: alert,
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [chartData, defaultRHR, getLang()]);
   const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; restingHR: number; rhr7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);
