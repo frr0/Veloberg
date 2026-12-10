@@ -69,6 +69,9 @@ describe('parseFitFileToActivity on real files', () => {
     });
     expect(a.average_watts).toBeUndefined();
     expect(a.weighted_average_watts).toBeUndefined();
+    // No heart-rate strap: the session says 0 bpm, which means no data.
+    expect(a.average_heartrate).toBeUndefined();
+    expect(a.max_heartrate).toBeUndefined();
     expectTrack(a);
   });
 

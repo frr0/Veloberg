@@ -59,6 +59,15 @@ function mapSportToType(sport: unknown, subSport: unknown): string {
 }
 
 /**
+ * Some devices write 0 in the session for a sensor that was not paired (no
+ * heart-rate strap, no power meter). For heart rate and power 0 means "no
+ * data", so it is dropped instead of entering averages and statistics.
+ */
+function positiveRounded(value: unknown): number | undefined {
+  return typeof value === 'number' && value > 0 ? Math.round(value) : undefined;
+}
+
+/**
  * Parses a Garmin / cycling computer `.fit` file in the browser using
  * `@garmin/fitsdk` and converts it into Veloberg's normalized `Activity`.
  */
@@ -146,16 +155,10 @@ export async function parseFitFileToActivity(file: File): Promise<Activity> {
         : typeof session.maxSpeed === 'number'
         ? session.maxSpeed
         : undefined,
-    average_heartrate:
-      typeof session.avgHeartRate === 'number' ? Math.round(session.avgHeartRate) : undefined,
-    max_heartrate:
-      typeof session.maxHeartRate === 'number' ? Math.round(session.maxHeartRate) : undefined,
-    average_watts:
-      typeof session.avgPower === 'number' ? Math.round(session.avgPower) : undefined,
-    weighted_average_watts:
-      typeof session.normalizedPower === 'number'
-        ? Math.round(session.normalizedPower)
-        : undefined,
+    average_heartrate: positiveRounded(session.avgHeartRate),
+    max_heartrate: positiveRounded(session.maxHeartRate),
+    average_watts: positiveRounded(session.avgPower),
+    weighted_average_watts: positiveRounded(session.normalizedPower),
     icu_training_load:
       typeof session.trainingStressScore === 'number'
         ? Math.round(session.trainingStressScore)
