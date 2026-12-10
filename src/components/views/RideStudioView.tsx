@@ -345,6 +345,8 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const freeEffortRef = useRef<string | null>(null);
   const crrRef = useRef(settings.crr);
   crrRef.current = settings.crr;
+  // The FTP the sample workout loaded at mount is scaled to.
+  const initialFtpRef = useRef(settings.ftp);
   // The result of a 20-minute FTP test just finished; null for any other session.
   const [testResult, setTestResult] = useState<{ kind: FtpTestKind; watts: number; effortWatts: number } | null>(null);
 
@@ -389,13 +391,14 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
 
     // Load initial sample workout if none is present
     try {
-      const defaultSample = parseZwoWorkout(SAMPLE_WORKOUTS[0].xml, settings.ftp);
+      const defaultSample = parseZwoWorkout(SAMPLE_WORKOUTS[0].xml, initialFtpRef.current);
       setCurrentWorkout(defaultSample);
       we.loadWorkout(defaultSample);
     } catch (e) {
       console.warn('Initial workout load:', e);
     }
-  }, []);
+    // bluetoothManager is created once by App, so this runs once, at mount.
+  }, [bluetoothManager]);
 
   // Watch for active workout passed in from Calendar or external trigger
   useEffect(() => {
@@ -587,7 +590,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [sessionStatus, settings]);
+  }, [sessionStatus, settings, bluetoothManager]);
 
   // When the free ride mode, the world or the trainer changes, the trainer gets
   // its instruction again: the grade on the next second, or the ERG watts now.
@@ -596,7 +599,7 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
     if (isFreeRide && freeRideMode === 'erg') {
       void bluetoothManager.setTargetPower(freeRideTarget());
     }
-  }, [isFreeRide, freeRideMode, roadWorld, devicesState.trainer.connected]);
+  }, [isFreeRide, freeRideMode, roadWorld, devicesState.trainer.connected, bluetoothManager]);
 
   // --- WORKOUT CONTROLS ---
   const handleStartSession = () => {

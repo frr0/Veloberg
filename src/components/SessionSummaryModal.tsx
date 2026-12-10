@@ -220,6 +220,13 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     }
   }, [isOpen, summary]);
 
+  // The upload handlers of the latest render, for the auto-upload effects below:
+  // they run when the ride or the settings change, not on every new handler.
+  const uploadIntervalsRef = useRef(handleUploadIntervals);
+  uploadIntervalsRef.current = handleUploadIntervals;
+  const uploadStravaRef = useRef(handleUploadStrava);
+  uploadStravaRef.current = handleUploadStrava;
+
   // Trigger automatic upload to Intervals.icu if enabled by the user (only for rides >= 60s)
   useEffect(() => {
     if (
@@ -233,7 +240,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     ) {
       autoUploadedSummaryRef.current = summary;
       // Errors end up in the upload state shown in the modal.
-      void handleUploadIntervals();
+      void uploadIntervalsRef.current();
     }
   }, [isOpen, summary, autoUpload, canUploadIntervals, allowAutoUpload]);
 
@@ -251,7 +258,7 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
     ) {
       autoUploadedStravaSummaryRef.current = summary;
       // Errors end up in the upload state shown in the modal.
-      void handleUploadStrava();
+      void uploadStravaRef.current();
     }
   }, [isOpen, summary, autoUploadStrava, canUploadStrava, hasStravaWriteScope, allowAutoUpload]);
 

@@ -31,8 +31,8 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   // A value set from outside (import, modal reopened) replaces the text,
   // unless the text already says the same number.
   useEffect(() => {
-    setDraft((current) => (parseNumberDraft(current, limits) === value ? current : String(value)));
-  }, [value]);
+    setDraft((current) => (parseNumberDraft(current, { min, max, integer }) === value ? current : String(value)));
+  }, [value, min, max, integer]);
 
   return (
     <input

@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronDown, Loader2, Mountain, Route, Trophy } from 'lucide-react';
 import { StravaWaitNote } from './StravaWaitNote';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { t } from '../i18n';
 import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
@@ -96,9 +96,9 @@ export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) =>
   const all = history ?? activities;
   const allTotals = useMemo(() => rideTotals(all), [all]);
   const years = allTotals.years.map((y) => y.year);
-  const inYear = (act: Activity) => year === null || yearOf(act) === year;
-  const totals = useMemo(() => (year === null ? allTotals : rideTotals(all.filter(inYear))), [all, allTotals, year]);
-  const records = useMemo(() => bestByDistance(rides.filter((r) => inYear(r.activity))), [rides, year]);
+  const inYear = useCallback((act: Activity) => year === null || yearOf(act) === year, [year]);
+  const totals = useMemo(() => (year === null ? allTotals : rideTotals(all.filter(inYear))), [all, allTotals, year, inYear]);
+  const records = useMemo(() => bestByDistance(rides.filter((r) => inYear(r.activity))), [rides, inYear]);
   const byKm = new Map(records.map((r) => [r.km, r]));
 
   const open = (activity: Activity) => (onSelectActivity ? () => onSelectActivity(activity) : undefined);
