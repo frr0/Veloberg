@@ -25,6 +25,12 @@ import { isDuplicateActivity } from '../localWorkouts';
 import { getAccessToken } from '../auth';
 import { supabase } from './client';
 import { DataProvider, DbProfile, ProviderConnection } from './types';
+import type { Database, Json } from '../../types/database';
+
+/** App objects stored in a jsonb column: plain JSON once serialised (null only where the column allows it). */
+const asJson = (value: unknown): NonNullable<Json> => value as NonNullable<Json>;
+
+type UpsertTable = 'activities' | 'wellness' | 'calendar_events';
 
 export interface UserDatabaseBundle {
   profile: DbProfile | null;
@@ -265,7 +271,7 @@ const UPSERT_CHUNK_SIZE = 250;
 const UPSERT_CONCURRENCY = 2;
 
 async function upsertInChunks(
-  table: string,
+  table: UpsertTable,
   rows: Record<string, unknown>[],
   onConflict: string
 ): Promise<string | null> {
@@ -279,7 +285,10 @@ async function upsertInChunks(
   const worker = async () => {
     while (nextIdx < chunks.length && !firstError) {
       const chunk = chunks[nextIdx++];
-      const { error } = await client.from(table).upsert(chunk, { onConflict });
+      // Rows are built by the mappers above; the generated Insert type is checked per table there.
+      const { error } = await client
+        .from(table)
+        .upsert(chunk as unknown as Database['public']['Tables'][UpsertTable]['Insert'][], { onConflict });
       if (error && !firstError) firstError = error.message;
     }
   };
@@ -441,7 +450,7 @@ export async function loadUserBundle(
  */
 export async function saveRiderSettings(userId: string, riderSettings: Record<string, unknown>): Promise<void> {
   const client = requireSupabase();
-  const { error } = await client.from('profiles').upsert({ id: userId, rider_settings: riderSettings });
+  const { error } = await client.from('profiles').upsert({ id: userId, rider_settings: asJson(riderSettings) });
   if (error) throw new Error(error.message);
 }
 
@@ -515,7 +524,7 @@ export async function connectAndSyncIntervals(
     max_hr: fetchedAthlete?.maxHR ? Math.round(fetchedAthlete.maxHR) : null,
     resting_hr: fetchedAthlete?.restingHR ? Math.round(fetchedAthlete.restingHR) : null,
     vo2max: fetchedAthlete?.vo2max ?? null,
-    sport_settings: fetchedAthlete?.sportSettings ?? [],
+    sport_settings: asJson(fetchedAthlete?.sportSettings ?? []),
   });
 
   const upsertActivities =
@@ -624,8 +633,8 @@ export async function connectAndSyncIntervals(
           {
             user_id: userId,
             provider: 'intervals',
-            recent: fetchedPowerCurve.recent,
-            season: fetchedPowerCurve.season,
+            recent: asJson(fetchedPowerCurve.recent),
+            season: asJson(fetchedPowerCurve.season),
             weight_kg: fetchedPowerCurve.weightKg,
           },
           { onConflict: 'user_id,provider' }
@@ -674,7 +683,7 @@ export async function disconnectProviderConnection(
     .eq('user_id', userId)
     .eq('provider', provider);
   if (actErr) throw new Error(actErr.message);
-  for (const table of ['wellness', 'calendar_events', 'power_curves']) {
+  for (const table of ['wellness', 'calendar_events', 'power_curves'] as const) {
     const { error: tableErr } = await client.from(table).delete().eq('user_id', userId).eq('provider', provider);
     if (tableErr) throw new Error(tableErr.message);
   }
@@ -768,7 +777,7 @@ export async function importFitFileToDatabase(userId: string, file: File): Promi
       summary_polyline: summaryPolyline(parsed),
       start_latlng: parsed.start_latlng ?? null,
       end_latlng: parsed.end_latlng ?? null,
-      raw_data: compactRawData(parsed),
+      raw_data: asJson(compactRawData(parsed)),
     },
     { onConflict: 'user_id,provider,external_id' }
   );
@@ -1103,7 +1112,7 @@ export async function saveVelobergActivityToDatabase(
       summary_polyline: activity.summary_polyline || summaryPolyline(activity),
       start_latlng: activity.start_latlng ?? null,
       end_latlng: activity.end_latlng ?? null,
-      raw_data: compactRawData(activity),
+      raw_data: asJson(compactRawData(activity)),
     },
     { onConflict: 'user_id,provider,external_id' }
   );
@@ -1126,7 +1135,7 @@ export async function saveVelobergActivityToDatabase(
         ctl: updatedWellnessDay.ctl ?? null,
         atl: updatedWellnessDay.atl ?? null,
         tsb: updatedWellnessDay.tsb ?? null,
-        raw_data: updatedWellnessDay,
+        raw_data: asJson(updatedWellnessDay),
       },
       { onConflict: 'user_id,date' }
     );
@@ -1162,7 +1171,7 @@ export async function deleteVelobergActivityFromDatabase(
         ctl: updatedWellnessDay.ctl ?? null,
         atl: updatedWellnessDay.atl ?? null,
         tsb: updatedWellnessDay.tsb ?? null,
-        raw_data: updatedWellnessDay,
+        raw_data: asJson(updatedWellnessDay),
       },
       { onConflict: 'user_id,date' }
     );
