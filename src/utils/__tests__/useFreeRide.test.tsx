@@ -120,9 +120,12 @@ describe('useFreeRide', () => {
     expect(t.setSimulationGrade).not.toHaveBeenCalled();
   });
 
-  it('follows the workout target when a workout is loaded', () => {
+  it('follows the workout target when a workout is loaded, even after a manual change', async () => {
     const ride = mount(trainer(), { workout: { name: 'w' }, engineWatts: 240 });
     expect(ride.value!.roadSimActive).toBe(false);
+    await act(async () => {
+      ride.value!.adjustManualWatts(10);
+    });
     expect(ride.value!.freeRideTarget()).toBe(240);
   });
 });
