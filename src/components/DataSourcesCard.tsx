@@ -84,6 +84,8 @@ export const DataSourcesCard: React.FC = () => {
   // Result of the Strava OAuth flow, shown once: `/?strava=<status>` on the web,
   // a window event in the phone app (see STRAVA_STATUS_EVENT in AppContext).
   useEffect(() => {
+    // Nothing is shown outside account mode: leave the URL and the event alone.
+    if (!isSupabaseMode) return;
     const messages: Record<string, string> = {
       connected: 'Strava connected. Press "Sync Strava" to import your activities, then import your Strava archive below to have every recording at once.',
       cancelled: 'Strava authorization was cancelled.',
@@ -109,7 +111,7 @@ export const DataSourcesCard: React.FC = () => {
     const onAppStatus = (event: Event) => show(String((event as CustomEvent).detail));
     window.addEventListener(STRAVA_STATUS_EVENT, onAppStatus);
     return () => window.removeEventListener(STRAVA_STATUS_EVENT, onAppStatus);
-  }, []);
+  }, [isSupabaseMode]);
 
   // After every hook: the number of hooks must not depend on the account mode.
   if (!isSupabaseMode) return null;

@@ -57,4 +57,17 @@ describe('DataSourcesCard', () => {
     expect(() => act(() => root!.render(<DataSourcesCard />))).not.toThrow();
     expect(container.innerHTML).toBe('');
   });
+
+  it('leaves the Strava result in the address alone outside account mode', () => {
+    window.history.replaceState(null, '', '/?strava=connected');
+    const container = document.createElement('div');
+    root = createRoot(container);
+    act(() => root!.render(<DataSourcesCard />));
+    expect(window.location.search).toBe('?strava=connected');
+
+    app.isSupabaseMode = true;
+    act(() => root!.render(<DataSourcesCard />));
+    expect(window.location.search).toBe('');
+    expect(container.textContent).toContain('Strava connected');
+  });
 });
