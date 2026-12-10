@@ -5,8 +5,9 @@ name: Database backup
 # project from being paused for inactivity.
 #
 # Needs, in the `production` environment (master only):
-#   secrets.SUPABASE_ACCESS_TOKEN        a Supabase personal access token, used by
-#                                        the CLI to open a temporary login role
+#   secrets.SUPABASE_DB_URL              the Session pooler connection string (IPv4,
+#                                        with the database password): GitHub runners
+#                                        have no IPv6, the direct host is IPv6 only
 #   secrets.BACKUP_CLOUDFLARE_API_TOKEN  a Cloudflare token limited to R2 edit
 #   vars.BACKUP_AGE_RECIPIENT            the public key (age1...) dumps are encrypted to;
 #                                        the private key stays offline with the maintainer
@@ -29,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      PROJECT_REF: jennvtqwsulskgjofsry
       BUCKET: veloberg-db-backups
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,12 +48,13 @@ jobs:
       # history. Nothing is written unencrypted outside the runner's temp dir.
       - name: Dump
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           umask 077
           mkdir -p "$RUNNER_TEMP/dump"
-          npx --no-install supabase db dump --remote="$PROJECT_REF" --yes -f "$RUNNER_TEMP/dump/schema.sql"
-          npx --no-install supabase db dump --remote="$PROJECT_REF" --yes --data-only --use-copy \
+          test -n "$SUPABASE_DB_URL"
+          npx --no-install supabase db dump --remote="$SUPABASE_DB_URL" --yes -f "$RUNNER_TEMP/dump/schema.sql"
+          npx --no-install supabase db dump --remote="$SUPABASE_DB_URL" --yes --data-only --use-copy \
             -s public,auth,supabase_migrations -f "$RUNNER_TEMP/dump/data.sql"
           test -s "$RUNNER_TEMP/dump/schema.sql" && grep -q '^COPY "public"."activities"' "$RUNNER_TEMP/dump/data.sql"
 
