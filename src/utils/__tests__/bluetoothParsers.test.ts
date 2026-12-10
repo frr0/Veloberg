@@ -65,7 +65,11 @@ function fakeDevice(services: Record<number, Record<number, FakeCharacteristic>>
   return { device, server };
 }
 
+const openSensors: CadenceBluetoothService[] = [];
+
 afterEach(() => {
+  // Disconnecting clears the cadence watchdog interval.
+  openSensors.splice(0).forEach((sensor) => sensor.disconnect());
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -229,7 +233,7 @@ describe('Cycling Power Measurement (0x2A63) fallback', () => {
   it('reads instantaneous power when the device has no FTMS service', async () => {
     const { power, updates } = await connectPowerMeter();
     power.emit([...u16(0x0000), ...u16(300)]);
-    power.emit([...u16(0x0020), ...u16(-1 & 0xffff), 0x10, 0x00]);
+    power.emit([...u16(0x0020), ...u16(-1 & 0xffff), ...u16(16), ...u16(2048)]);
     expect(updates).toEqual([{ instantaneousPower: 300 }, { instantaneousPower: 0 }]);
   });
 
@@ -252,6 +256,7 @@ async function connectCadenceSensor() {
   fakeDevice({ [CSC_SERVICE_UUID]: { [CSC_MEASUREMENT_CHAR_UUID]: measurement } });
   const updates: CscDataUpdate[] = [];
   const sensor = new CadenceBluetoothService();
+  openSensors.push(sensor);
   await sensor.connect((u) => updates.push(u), () => {});
   return { sensor, measurement, updates };
 }
@@ -320,8 +325,13 @@ describe('CSC Measurement (0x2A5B)', () => {
     const { sensor, measurement, updates } = await connectCadenceSensor();
     measurement.emit(crank(10, 0));
     sensor.disconnect();
+    // A fresh characteristic, as after a real reconnection: one listener only.
+    const reconnected = new FakeCharacteristic();
+    fakeDevice({ [CSC_SERVICE_UUID]: { [CSC_MEASUREMENT_CHAR_UUID]: reconnected } });
     await sensor.connect((u) => updates.push(u), () => {});
-    measurement.emit(crank(12, 1024));
+    reconnected.emit(crank(12, 1024));
     expect(updates).toEqual([]);
+    reconnected.emit(crank(14, 2048));
+    expect(updates).toEqual([{ cadenceRpm: 120 }]);
   });
 });
