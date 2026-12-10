@@ -107,8 +107,10 @@ export const HrvChart: React.FC<HrvChartProps> = ({ data }) => {
       avg7d: latest7d,
       hrvStatus: status,
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   }, [chartData, getLang()]);
   // The 7-day status of the HRV status block, so the badge here says the same thing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   const weekStatus = useMemo(() => weekHrvStatus(data ?? []), [data, getLang()]);
   const zoom = useChartZoom(chartData);
   const readout = useChartReadout<{ id: string; hrv: number; hrv7d: number }>(zoom.rows, chartData[chartData.length - 1] ?? null, zoom.tapped);

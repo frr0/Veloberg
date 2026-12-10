@@ -12,16 +12,13 @@ import {
   routeMayContain,
   SectionEffort,
 } from '../utils/sectionMatching';
-import { ActivityStream, getActivityStreams } from './intervals/api';
+import { ActivityStream, getActivities, getActivityStreams } from './intervals/api';
 import { getDemoActivityStreams } from './intervals/mockStreams';
-import {
-  isLocalVelobergActivity,
-  loadCachedActivityStreams,
-  scopedStorageKey,
-  streamRefs,
-} from './localWorkouts';
-import { loadActivityStreams, loadStravaStreams, saveActivityStreams } from './supabase/database';
+import { dedupeActivities, isLocalVelobergActivity, loadCachedActivityStreams, scopedStorageKey, streamRefs } from './localWorkouts';
+import { loadAllActivities, loadStravaStreams } from './supabase/database';
+import { loadActivityStreams, saveActivityStreams } from './activityStreams';
 import { supabase } from './supabase/client';
+import type { Json } from '../types/database';
 
 export type SectionSport = 'ride' | 'run' | 'other';
 
@@ -39,6 +36,28 @@ export interface SavedSection {
 
 /** Where sections are kept: the account's table, or this device. */
 export type SectionStore = { kind: 'account'; userId: string } | { kind: 'device' };
+
+/**
+ * Every activity a stretch can be searched in. With an account: what was synced
+ * to it plus, with Intervals.icu connected, the entire Intervals.icu history from
+ * the very first ride, so no gap or older ride is ever missed. Without one: the
+ * Intervals.icu history.
+ */
+export function loadSearchHistory(store: SectionStore, credentials: AuthCredentials | null): Promise<Activity[]> {
+  const intervals = () => getActivities(credentials!.apiKey, credentials!.athleteId, '2000-01-01');
+  if (store.kind !== 'account') return intervals();
+  return (
+    loadAllActivities(store.userId)
+      .then(async (rows) => {
+        if (!credentials?.apiKey) return rows;
+        const allIntervals = await intervals().catch(() => [] as Activity[]);
+        return [...rows, ...allIntervals];
+      })
+      // The same ride from several sources becomes one activity, as in the
+      // app's own list: its records then say where each source keeps the streams.
+      .then(dedupeActivities)
+  );
+}
 
 export function sportOf(type: string | undefined): SectionSport {
   const lower = (type || '').toLowerCase();
@@ -107,7 +126,7 @@ export async function listSections(store: SectionStore): Promise<SavedSection[]>
       .select('id,name,sport,points,distance_m,source_activity_id,created_at,efforts')
       .eq('user_id', store.userId)
       .order('created_at', { ascending: false });
-    if (!error) return (data as SectionRow[]).map(fromRow);
+    if (!error) return (data as unknown as SectionRow[]).map(fromRow);
     // Graceful fallback before migration 0013 is applied in Supabase.
     if (!/efforts/i.test(error.message || '')) throw error;
     effortsColumnSupported = false;
@@ -118,7 +137,7 @@ export async function listSections(store: SectionStore): Promise<SavedSection[]>
     .eq('user_id', store.userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data as SectionRow[]).map(fromRow);
+  return (data as unknown as SectionRow[]).map(fromRow);
 }
 
 /** Saves the compact checked-activities cache onto the section row so other devices skip re-scanning. */
@@ -127,7 +146,7 @@ async function saveSectionEfforts(store: SectionStore | undefined, sectionId: st
   try {
     const { error } = await supabase
       .from('saved_sections')
-      .update({ efforts: cache })
+      .update({ efforts: cache as unknown as NonNullable<Json> })
       .eq('id', sectionId)
       .eq('user_id', store.userId);
     if (error && /efforts/i.test(error.message || '')) {
