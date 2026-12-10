@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contentSecurityPolicy } from '../../../csp';
+import { IMAGE_HOSTS, contentSecurityPolicy } from '../../../csp';
 
 const root = resolve(__dirname, '../../..');
 
@@ -23,5 +23,20 @@ describe('Content Security Policy', () => {
   it('lets the phone apps reach the Worker API', () => {
     expect(contentSecurityPolicy('meta', 'https://api.example')).toContain('https://api.example');
     expect(contentSecurityPolicy('meta')).not.toContain('frame-ancestors');
+  });
+
+  it('loads images only from the hosts the app uses, never from any https host', () => {
+    for (const policy of [contentSecurityPolicy('header'), contentSecurityPolicy('meta')]) {
+      const img = policy.split('; ').find((d) => d.startsWith('img-src'))!.split(' ');
+      expect(img).not.toContain('https:');
+      expect(img).toEqual(expect.arrayContaining(["'self'", 'data:', 'blob:', ...IMAGE_HOSTS]));
+    }
+  });
+
+  it('allows every map tile host used by the activity map', () => {
+    const map = readFileSync(resolve(root, 'src/components/ActivityMap.tsx'), 'utf8');
+    const tileHosts = [...map.matchAll(/url: '(https:\/\/[^/]+)\//g)].map((m) => m[1]);
+    expect(tileHosts.length).toBeGreaterThan(0);
+    for (const host of tileHosts) expect(IMAGE_HOSTS).toContain(host);
   });
 });
