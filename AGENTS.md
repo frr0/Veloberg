@@ -5,6 +5,8 @@ Rules for anyone changing this repository, human or AI agent. Read it in full be
 ## 1. What this is
 React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`), Supabase (Postgres + Auth, `supabase/migrations/`), R2 for activity streams, and Capacitor apps for Android and iOS. Production is `app.veloberg.cc`, deployed on every push to `master`.
 
+Words for training concepts (fitness, form, FTP, saved stretch...) are fixed in `CONTEXT.md`: use them in code, UI strings and issues.
+
 ## 2. Workflow
 1. Every change starts from an Issue (templates *Bug* or *Feature*). One Issue, one branch, one focused PR.
 2. Branch from an up-to-date `master`: `feat/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
