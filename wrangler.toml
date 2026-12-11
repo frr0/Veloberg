@@ -92,6 +92,9 @@ enabled = true
 # Preview secrets must be those of the preview project, and STRAVA_TOKEN_KEY a
 # key of its own.
 #   npx wrangler r2 bucket create veloberg-streams-preview --jurisdiction eu
+# The same preview setup also serves staging (deploy.yml): a fixed preview named
+# `staging`, published on every push to master, at
+# https://staging-velopulse.velopulse-app.workers.dev.
 [previews]
 
 [[previews.r2_buckets]]
