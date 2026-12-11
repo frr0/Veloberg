@@ -10,6 +10,18 @@ name: Deploy to Cloudflare
 #      push cancels an older run still waiting, so one approval ships everything
 #      merged since.
 # Pull requests are only checked by ci.yml and published by preview.yml.
+#
+# Which URL uses which database:
+#   https://app.veloberg.cc                                   production: Supabase
+#     "VeloPulse" (jennvtqwsulskgjofsry), R2 veloberg-streams
+#   https://staging-velopulse.velopulse-app.workers.dev       staging, and
+#   https://pr-<n>-velopulse.velopulse-app.workers.dev        pull request previews:
+#     Supabase "Veloberg Preview" (omouirshiymgsanwmcdt), R2 veloberg-streams-preview
+#
+# The approval is a job of its own, not reviewers on `production`, so that
+# db-backup.yml and db-drift.yml, which use `production` too, keep running
+# unattended. What protects the gate is that workflow changes are merged by the
+# maintainer only (AGENTS.md section 4).
 on:
   push:
     branches:
@@ -62,8 +74,8 @@ jobs:
           URL: ${{ steps.staging.outputs.url }}
         run: |
           for i in 1 2 3 4 5 6; do
-            page=$(curl -s -o /dev/null -w '%{http_code}' "$URL/")
-            api=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/api/intervals/revoke")
+            page=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "$URL/")
+            api=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$URL/api/intervals/revoke")
             if [ "$page" = 200 ] && [ "$api" = 401 ]; then echo "Staging answers"; exit 0; fi
             echo "page $page, api $api: retrying"; sleep 10
           done
