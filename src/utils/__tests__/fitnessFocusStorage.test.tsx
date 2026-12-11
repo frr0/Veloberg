@@ -63,4 +63,19 @@ describe('FitnessView opened on one chart', () => {
 
     expect(localStorage.getItem(PART_KEY)).toBe('records');
   });
+
+  it('still saves a chart selection the rider changes while a chart is focused', async () => {
+    localStorage.setItem(FILTER_KEY, JSON.stringify(['fitness', 'ramp']));
+    await show('hrv');
+
+    const menu = host.querySelector<HTMLButtonElement>('button[aria-haspopup="true"]');
+    expect(menu).not.toBeNull();
+    await act(async () => menu!.click());
+    const all = host.querySelector<HTMLButtonElement>('button[role="menuitemcheckbox"]');
+    expect(all?.getAttribute('aria-checked')).toBe('false');
+    await act(async () => all!.click());
+
+    // Every chart: stored as no filter at all.
+    expect(localStorage.getItem(FILTER_KEY)).toBeNull();
+  });
 });
