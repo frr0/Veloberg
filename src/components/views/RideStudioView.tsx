@@ -34,7 +34,7 @@ import { FreeRideControl, FreeRideMode, formatGrade, gradeColor } from '../FreeR
 import { WorkoutEngine, WorkoutEngineState } from '../../services/workout/workoutEngine';
 import { getPowerZoneInfo, getPowerZoneNumber, getHeartRateZoneInfo } from '../../utils/zones';
 import { SAMPLE_WORKOUTS, parseZwoWorkout } from '../../services/workout/zwoParser';
-import { useApp } from '../../context/AppContext';
+import { useAuth, useRiderSettings, useTrainingData } from '../../context/AppContext';
 
 import {
   CriticalPowerResult,
@@ -141,7 +141,9 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
   const phoneLayout = useIsMobile();
   // The phone keeps only the data cockpit for a quick ride on the trainer.
   const roadAvailable = !phoneLayout;
-  const { powerCurve, credentials, saveLocalSession, deleteLocalSession, authUser, ftpInfo, ftpPrefs, saveFtpPrefs } = useApp();
+  const { credentials, authUser } = useAuth();
+  const { ftpInfo, ftpPrefs, saveFtpPrefs } = useRiderSettings();
+  const { powerCurve, saveLocalSession, deleteLocalSession } = useTrainingData();
   // The athlete's real FTP (imported, typed or estimated). null when there is none yet: the
   // trainer targets still use the settings value, but a ride is never saved with that default.
   const knownFtp = ftpInfo.watts;

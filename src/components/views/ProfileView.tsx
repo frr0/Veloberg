@@ -12,7 +12,7 @@ import {
 import { profileValues } from '../../utils/athleteProfile';
 import React from 'react';
 import { WhatsNewSection } from '../WhatsNewSection';
-import { useApp } from '../../context/AppContext';
+import { useAuth, useRiderSettings, useTrainingData } from '../../context/AppContext';
 import { UserSettings } from '../../types';
 import { DataSourcesCard } from '../DataSourcesCard';
 import { DeleteAccountSection } from '../DeleteAccountSection';
@@ -32,21 +32,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenSettings,
   onOpenBluetooth,
 }) => {
-  const {
-    isSupabaseMode,
-    authUser,
-    athlete,
-    wellness,
-    credentials,
-    useImperial,
-    toggleUnits,
-    refreshData,
-    isRefreshing,
-    logout,
-    ftpInfo,
-    riderSex,
-    saveRiderSex,
-  } = useApp();
+  const { isSupabaseMode, authUser, credentials, logout } = useAuth();
+  const { useImperial, toggleUnits, ftpInfo, riderSex, saveRiderSex } = useRiderSettings();
+  const { athlete, wellness, refreshData, isRefreshing } = useTrainingData();
 
   const isDemo = credentials?.isDemo;
   const displayName = athlete?.name || athlete?.firstname || t('Athlete');
