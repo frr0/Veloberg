@@ -196,13 +196,27 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
   // null: the default order.
   const [order, setOrder] = useState<SectionId[] | null>(loadOrder);
 
+  // A selection opened from elsewhere (a figure on Home) is shown, not saved:
+  // the athlete's own choice is saved again only once they change it here.
+  const filterChosen = useRef(focus === null);
+  const viewChosen = useRef(focus === null);
+  const chooseFilter: typeof setFilter = (next) => {
+    filterChosen.current = true;
+    setFilter(next);
+  };
+  const chooseView = (next: FitnessPart) => {
+    viewChosen.current = true;
+    setView(next);
+  };
+
   useEffect(() => {
-    saveFilter(filter);
+    if (filterChosen.current) saveFilter(filter);
   }, [filter]);
   useEffect(() => {
     saveOrder(order);
   }, [order]);
   useEffect(() => {
+    if (!viewChosen.current) return;
     try {
       localStorage.setItem(PART_KEY, view);
     } catch {
@@ -285,13 +299,13 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
 
   // Ticking a box adds or removes a chart; "Only" keeps just that one; "All charts" ticks or clears all.
   const toggle = (id: SectionId) => {
-    setFilter(() => {
+    chooseFilter(() => {
       const current = isAll ? available : activeFilter!;
       const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
       return next.length === available.length ? null : next;
     });
   };
-  const toggleAll = () => setFilter(isAll ? [] : null);
+  const toggleAll = () => chooseFilter(isAll ? [] : null);
 
   const parts: { id: FitnessPart; label: string; icon: React.ElementType; color: string }[] = [
     { id: 'charts', label: t('Charts'), icon: TrendingUp, color: '#00E5A3' },
@@ -708,7 +722,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                       <button
                         type="button"
                         onClick={() => {
-                          setFilter([section.id]);
+                          chooseFilter([section.id]);
                           setMenuOpen(false);
                         }}
                         className="shrink-0 px-2.5 py-2 text-[11px] font-bold text-slate-500 hover:text-v-mint"
@@ -766,7 +780,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
-                    setView(part.id);
+                    chooseView(part.id);
                     setMenuOpen(false);
                   }}
                   className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
