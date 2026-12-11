@@ -366,7 +366,7 @@ export const DataSourcesCard: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                {t('Imports your activity summaries and routes, and weight and FTP from your profile. Disconnecting revokes access and deletes all Strava data.')}
+                {t('Imports your activity summaries and routes, and weight and FTP from your profile. Disconnecting revokes access and deletes the data synced from Strava; activities imported from your Strava archive stay.')}
               </p>
               {stravaConn && stravaConn.scope && !stravaConn.scope.split(',').includes('profile:read_all') && (
                 <p className="text-xs text-[#FC5200] mt-1">
@@ -414,7 +414,8 @@ export const DataSourcesCard: React.FC = () => {
               )}
             </div>
           </div>
-          {stravaConn && supportsServerIntegrations() && authUser && <StravaArchiveImport userId={authUser.id} />}
+          {/* The archive is the rider's own data: it can be imported with or without Strava connected. */}
+          {supportsServerIntegrations() && authUser && <StravaArchiveImport userId={authUser.id} />}
         </div>
 
         {/* 3. Garmin Connect (.FIT import) */}

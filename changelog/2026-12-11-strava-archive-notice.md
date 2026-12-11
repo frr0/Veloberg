@@ -1,0 +1,2 @@
+en: You can import your Strava archive also without connecting Strava. Soon, under Strava's rules, synced Strava activities will stay in Veloberg for 7 days only: the archive keeps your whole history.
+it: Puoi importare l'archivio di Strava anche senza collegare Strava. A breve, per le regole di Strava, le attività sincronizzate resteranno in Veloberg solo 7 giorni: l'archivio conserva tutto il tuo storico.
