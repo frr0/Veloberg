@@ -11,6 +11,8 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { STRAVA_STATUS_EVENT, useAuth, useConnections, useTrainingData } from '../context/AppContext';
 import { connectGarmin, getGarminStatus, removeGarminKey, type GarminStatus } from '../services/garmin';
+import { getIntervalsAuthorizeUrl, openIntervalsConsent } from '../services/intervals/oauth';
+import { Capacitor } from '@capacitor/core';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 import { StravaArchiveImport } from './StravaArchiveImport';
 
@@ -73,6 +75,49 @@ export const DataSourcesCard: React.FC = () => {
       setBusyProvider(null);
     }
   };
+
+  // Web: Intervals.icu OAuth when this deployment has it (Intervals.icu API terms
+  // ask apps for many riders to use OAuth); otherwise, and in the phone app for
+  // now, the API key form as before.
+  const handleIntervalsConnect = async () => {
+    if (showIntervalsForm || Capacitor.isNativePlatform()) {
+      setShowIntervalsForm(!showIntervalsForm);
+      return;
+    }
+    setBusyProvider('intervals');
+    setFeedback(null);
+    try {
+      const url = await getIntervalsAuthorizeUrl();
+      if (url) {
+        openIntervalsConsent(url);
+        return;
+      }
+      setShowIntervalsForm(true);
+    } catch (err: any) {
+      setFeedback({ text: err?.message ? t(err.message) : t('Intervals.icu connection error.'), isError: true });
+    }
+    setBusyProvider(null);
+  };
+
+  // Result of the Intervals.icu OAuth flow, shown once: `/?intervals=<status>`.
+  useEffect(() => {
+    if (!isSupabaseMode) return;
+    const messages: Record<string, string> = {
+      connected: 'Intervals.icu connected.',
+      cancelled: 'Intervals.icu authorization was cancelled.',
+      invalid_state: 'The Intervals.icu authorization link expired or was opened in another browser. Please try again.',
+    };
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('intervals');
+    if (!status) return;
+    setFeedback({
+      text: t(messages[status] || 'Intervals.icu connection failed. Please try again.'),
+      isError: status !== 'connected',
+    });
+    params.delete('intervals');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  }, [isSupabaseMode]);
 
   // Result of the Strava OAuth flow, shown once: `/?strava=<status>` on the web,
   // a window event in the phone app (see STRAVA_STATUS_EVENT in AppContext).
@@ -271,10 +316,11 @@ export const DataSourcesCard: React.FC = () => {
                 <>
                   <button
                     type="button"
-                    onClick={() => setShowIntervalsForm(!showIntervalsForm)}
+                    disabled={busyProvider === 'intervals'}
+                    onClick={handleIntervalsConnect}
                     className="px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-slate-200 transition-colors"
                   >
-                    {t('Update Key')}
+                    {t('Reconnect')}
                   </button>
                   <button
                     type="button"
@@ -289,7 +335,8 @@ export const DataSourcesCard: React.FC = () => {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setShowIntervalsForm(!showIntervalsForm)}
+                  disabled={busyProvider === 'intervals'}
+                  onClick={handleIntervalsConnect}
                   className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-v-mint text-v-on-mint font-extrabold text-xs hover:bg-v-mint-hi"
                 >
                   <Link2 className="w-3.5 h-3.5" />
