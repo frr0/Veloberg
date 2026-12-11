@@ -4,7 +4,7 @@
  * No imports: the migration script (scripts/migrate-streams-to-r2.ts) uses this
  * file too, so both always write the same keys.
  */
-export const STREAM_PROVIDERS = ['intervals', 'strava', 'garmin', 'manual'] as const;
+export const STREAM_PROVIDERS = ['intervals', 'strava', 'garmin', 'manual', 'strava_archive'] as const;
 export type StreamProvider = (typeof STREAM_PROVIDERS)[number];
 
 const EXTERNAL_ID = /^[A-Za-z0-9_.-]{1,128}$/;

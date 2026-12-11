@@ -204,7 +204,7 @@ export interface Activity {
   indoor?: boolean;
   trainer?: boolean;
   /** Where this record comes from (Supabase `provider`, or 'velopulse' for local sessions). */
-  source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'velopulse';
+  source?: 'intervals' | 'strava' | 'garmin' | 'manual' | 'velopulse' | 'strava_archive';
   /** All sources that reported this same ride, after de-duplication. */
   sources?: string[];
   /** The records merged into this one: their streams are stored under their own ids. */

@@ -51,6 +51,27 @@ export function elevationGain(altitude: (number | null)[]): number {
   return gain;
 }
 
+/**
+ * The activity type, from the sport the file names (FIT `cycling`, GPX
+ * `cycling`, TCX `Biking`...) or else the type in `activities.csv`, which
+ * follows the language of the Strava account. Unknown sports are not taken
+ * for rides, so they stay out of the cycling figures.
+ */
+export function archiveActivityType(sport?: string, subSport?: string, csvType?: string): string {
+  const s = `${sport ?? ''} ${csvType ?? ''}`.toLowerCase();
+  const sub = (subSport ?? '').toLowerCase();
+  if (/cycl|bik|ride|bici|vélo|velo|rad/.test(s)) {
+    return /virtual|indoor|trainer/.test(`${sub} ${s}`) ? 'VirtualRide' : 'Ride';
+  }
+  if (/run|corsa|lauf|course/.test(s)) return 'Run';
+  if (/swim|nuoto|schwimm|natation/.test(s)) return 'Swim';
+  if (/walk|hik|cammin|escurs|wander|marche|randonn/.test(s)) return 'Walk';
+  return 'Workout';
+}
+
+/** At most this many points of the route are kept on the row, for lists and maps. */
+const ROUTE_POINTS = 500;
+
 export interface ArchiveSummaryInput {
   /** External id the row gets: the Strava activity id. */
   id: string;
@@ -132,6 +153,7 @@ export function activityFromArchiveStreams({ id, startMs, utcOffsetMinutes, stre
     average_watts: averageWatts !== undefined && averageWatts > 0 ? Math.round(averageWatts) : undefined,
     weighted_average_watts: np !== null && np > 0 ? Math.round(np) : undefined,
     icu_average_cadence: averageCadence !== undefined ? Math.round(averageCadence) : undefined,
+    icu_latlng: latlng.length > 1 ? latlng.filter((_, i) => i % Math.ceil(latlng.length / ROUTE_POINTS) === 0) : undefined,
     start_latlng: latlng[0],
     end_latlng: latlng[latlng.length - 1],
     indoor,

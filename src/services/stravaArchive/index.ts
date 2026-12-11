@@ -1,17 +1,19 @@
 /**
  * Import of the archive Strava sends on request (strava.com: Settings, My
  * Account, Download or Delete Your Account): a .zip with `activities.csv` and
- * the original file of every activity. Their recorded streams are kept in the
- * account, so records, sections and activity charts never have to ask Strava,
- * which sends only about 100 activities every 15 minutes.
+ * the original file of every activity. It is the rider's own data, so every
+ * activity with a recording is kept in the account as a row of its own
+ * (provider `strava_archive`) with its streams: the history stays when Strava
+ * API data is removed (at most 7 days, Strava API Policy) and records,
+ * sections and charts never have to ask Strava.
  */
 import { Unzip, UnzipInflate, strFromU8 } from 'fflate';
-import type { Activity } from '../../types/intervals';
-import { loadAllActivities } from '../supabase/bundle';
+import { saveArchiveActivity } from '../supabase/archiveActivities';
 import { saveActivityStreams } from '../activityStreams';
 import { scopedStorageKey } from '../localWorkouts';
 import { archiveActivities } from './csv';
-import { streamsFromArchiveFile } from './tracks';
+import { archiveActivityType, activityFromArchiveStreams } from './summary';
+import { readArchiveFile, streamsFromPoints } from './tracks';
 
 export interface ArchiveProgress {
   phase: 'reading' | 'saving';
@@ -21,10 +23,8 @@ export interface ArchiveProgress {
 }
 
 export interface ArchiveResult {
-  /** Activities whose streams are now in the account. */
+  /** Activities now kept in the account, with their streams. */
   saved: number;
-  /** Activities of the archive that are not in the account (not synced from Strava). */
-  notInAccount: number;
   /** Activities without a usable recording (manual entries, files without samples). */
   withoutTrack: number;
   /** Activities that could not be read or saved. */
@@ -106,7 +106,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function saveWithRetry(id: string, streams: Parameters<typeof saveActivityStreams>[2]): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await saveActivityStreams('strava', id, streams);
+      await saveActivityStreams('strava_archive', id, streams);
       return;
     } catch (err) {
       const status = (err as { httpStatus?: number }).httpStatus;
@@ -135,9 +135,9 @@ export function stravaArchiveImported(userId: string): { at: number; saved: numb
 }
 
 /**
- * Keeps in the account the streams of every activity of the archive that is
- * stored there (synced from Strava). Activities not synced yet are counted, not
- * created: syncing Strava first, then importing, covers them.
+ * Keeps in the account every activity of the archive that has a recording:
+ * its row first (the Worker stores streams only for an existing row), then
+ * its streams. Importing again updates the same rows.
  */
 export async function importStravaArchive(
   file: Blob,
@@ -145,23 +145,11 @@ export async function importStravaArchive(
   onProgress: (progress: ArchiveProgress) => void,
   signal?: AbortSignal
 ): Promise<ArchiveResult> {
-  const [archive, stored] = await Promise.all([
-    readArchive(file, (read) => onProgress({ phase: 'reading', done: read, total: file.size }), signal),
-    loadAllActivities(userId),
-  ]);
+  const archive = await readArchive(file, (read) => onProgress({ phase: 'reading', done: read, total: file.size }), signal);
   if (!archive.csv) throw new NotStravaArchiveError('activities.csv not found');
 
-  const inAccount = new Set(
-    stored.filter((act: Activity) => String(act.source).toLowerCase() === 'strava').map((act) => String(act.id))
-  );
-  const rows = archiveActivities(archive.csv);
-  const todo = rows.filter((row) => inAccount.has(row.id));
-  const result: ArchiveResult = {
-    saved: 0,
-    notInAccount: rows.length - todo.length,
-    withoutTrack: 0,
-    failed: 0,
-  };
+  const todo = archiveActivities(archive.csv);
+  const result: ArchiveResult = { saved: 0, withoutTrack: 0, failed: 0 };
 
   let next = 0;
   let done = 0;
@@ -171,10 +159,20 @@ export async function importStravaArchive(
       const row = todo[next++];
       const bytes = archive.files.get(row.file);
       try {
-        const streams = bytes ? await streamsFromArchiveFile(row.file, bytes) : [];
+        const read = bytes ? await readArchiveFile(row.file, bytes) : { points: [] };
+        const streams = streamsFromPoints(read.points);
         if (streams.length === 0) {
           result.withoutTrack++;
         } else {
+          const startMs = read.points.reduce((min, p) => (Number.isFinite(p.t) && p.t < min ? p.t : min), Infinity);
+          const activity = activityFromArchiveStreams({
+            id: row.id,
+            startMs,
+            streams,
+            name: row.name,
+            type: archiveActivityType(read.sport, read.subSport, row.type),
+          });
+          await saveArchiveActivity(userId, activity);
           await saveWithRetry(row.id, streams);
           result.saved++;
         }

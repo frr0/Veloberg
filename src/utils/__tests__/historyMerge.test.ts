@@ -37,4 +37,16 @@ describe('whole history', () => {
     expect(list[0].icu_training_load).toBe(120);
     expect(streamRefs(list[0])).toContainEqual({ provider: 'intervals', id: 'i1' });
   });
+
+  it('treats the Strava archive like Strava: what watches sent Intervals.icu alone is left out', async () => {
+    intervalsList.splice(0, intervalsList.length,
+      ride({ id: 'i3', name: 'Allenamento', type: 'Workout', start_date_local: '2025-06-02T08:00:00', source: 'ZEPP' as Activity['source'] })
+    );
+    const archived = ride({ id: '556', name: 'Superga', source: 'strava_archive' });
+    const list = await loadActivityHistory([archived], {
+      credentials: { apiKey: 'merge-test-key-archive', athleteId: '0' },
+      withAccount: false,
+    });
+    expect(list.map((act) => act.id)).toEqual(['556']);
+  });
 });

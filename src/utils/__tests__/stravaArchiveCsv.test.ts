@@ -77,8 +77,8 @@ describe('archiveActivities', () => {
       '222,"Nov 21, 2026, 8:00:00 AM",Evening Ride,Ride,activities/222.fit.gz',
     ].join('\n');
     expect(archiveActivities(csv)).toEqual([
-      { id: '111', file: 'activities/111.fit.gz' },
-      { id: '222', file: 'activities/222.fit.gz' },
+      { id: '111', file: 'activities/111.fit.gz', name: 'Morning Ride', type: 'Ride' },
+      { id: '222', file: 'activities/222.fit.gz', name: 'Evening Ride', type: 'Ride' },
     ]);
   });
 
@@ -87,7 +87,7 @@ describe('archiveActivities', () => {
       'ID attività,Data attività,Nome attività,Tipo di attività,Nome del file',
       '333,"20 nov 2026, 08:00:00",Giro mattutino,Giro in bici,activities/333.fit.gz',
     ].join('\r\n');
-    expect(archiveActivities(csv)).toEqual([{ id: '333', file: 'activities/333.fit.gz' }]);
+    expect(archiveActivities(csv)).toEqual([{ id: '333', file: 'activities/333.fit.gz', name: 'Giro mattutino', type: 'Giro in bici' }]);
   });
 
   it('skips rows without a recording', () => {

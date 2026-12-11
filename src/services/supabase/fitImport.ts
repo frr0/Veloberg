@@ -42,6 +42,39 @@ export async function markGarminSynced(userId: string, at: Date): Promise<void> 
   if (error) throw new Error(error.message);
 }
 
+/** The `activities` row of an activity Veloberg keeps (a .FIT file, a Strava archive file). */
+export function activityRow(userId: string, provider: 'garmin' | 'strava_archive', parsed: Activity) {
+  return {
+    user_id: userId,
+    provider,
+    external_id: parsed.id,
+    name: parsed.name,
+    type: parsed.type,
+    start_date_local: parsed.start_date_local,
+    distance_m: parsed.distance ?? null,
+    moving_time_s: parsed.moving_time ?? null,
+    elapsed_time_s: parsed.elapsed_time ?? null,
+    total_elevation_gain_m: parsed.total_elevation_gain ?? null,
+    average_speed: parsed.average_speed ?? null,
+    max_speed: parsed.max_speed ?? null,
+    average_heartrate: parsed.average_heartrate ?? null,
+    max_heartrate: parsed.max_heartrate ?? null,
+    average_watts: parsed.average_watts ?? null,
+    weighted_average_watts: parsed.weighted_average_watts ?? null,
+    training_load: parsed.icu_training_load ?? null,
+    intensity: parsed.icu_intensity ?? null,
+    joules: parsed.icu_joules ?? null,
+    average_cadence: parsed.icu_average_cadence ?? null,
+    indoor: parsed.indoor ?? null,
+    trainer: parsed.trainer ?? null,
+    description: parsed.description ?? null,
+    summary_polyline: summaryPolyline(parsed),
+    start_latlng: parsed.start_latlng ?? null,
+    end_latlng: parsed.end_latlng ?? null,
+    raw_data: asJson(compactRawData(parsed)),
+  };
+}
+
 /**
  * Parses a Garmin `.FIT` file and persists it in Supabase `activities`.
  * Rejects duplicates if an activity with the same start time (±5 min) and duration already exists.
@@ -88,35 +121,7 @@ export async function importFitFileToDatabase(userId: string, file: File, name?:
   }
 
   const { error } = await client.from('activities').upsert(
-    {
-      user_id: userId,
-      provider: 'garmin',
-      external_id: parsed.id,
-      name: parsed.name,
-      type: parsed.type,
-      start_date_local: parsed.start_date_local,
-      distance_m: parsed.distance ?? null,
-      moving_time_s: parsed.moving_time ?? null,
-      elapsed_time_s: parsed.elapsed_time ?? null,
-      total_elevation_gain_m: parsed.total_elevation_gain ?? null,
-      average_speed: parsed.average_speed ?? null,
-      max_speed: parsed.max_speed ?? null,
-      average_heartrate: parsed.average_heartrate ?? null,
-      max_heartrate: parsed.max_heartrate ?? null,
-      average_watts: parsed.average_watts ?? null,
-      weighted_average_watts: parsed.weighted_average_watts ?? null,
-      training_load: parsed.icu_training_load ?? null,
-      intensity: parsed.icu_intensity ?? null,
-      joules: parsed.icu_joules ?? null,
-      average_cadence: parsed.icu_average_cadence ?? null,
-      indoor: parsed.indoor ?? null,
-      trainer: parsed.trainer ?? null,
-      description: parsed.description ?? null,
-      summary_polyline: summaryPolyline(parsed),
-      start_latlng: parsed.start_latlng ?? null,
-      end_latlng: parsed.end_latlng ?? null,
-      raw_data: asJson(compactRawData(parsed)),
-    },
+    activityRow(userId, 'garmin', parsed),
     { onConflict: 'user_id,provider,external_id' }
   );
 

@@ -49,6 +49,10 @@ export interface ArchiveActivity {
   id: string;
   /** Path of the recording inside the archive, e.g. `activities/12345.fit.gz`. */
   file: string;
+  /** Third column: the activity name. */
+  name?: string;
+  /** Fourth column: the activity type, in the language of the Strava account. */
+  type?: string;
 }
 
 /**
@@ -70,7 +74,9 @@ export function archiveActivities(csvText: string): ArchiveActivity[] {
   for (const r of body) {
     const id = (r[0] ?? '').trim();
     const file = (r[fileCol] ?? '').trim();
-    if (/^\d{1,20}$/.test(id) && file) out.push({ id, file });
+    if (/^\d{1,20}$/.test(id) && file) {
+      out.push({ id, file, name: r[2]?.trim() || undefined, type: r[3]?.trim() || undefined });
+    }
   }
   return out;
 }
