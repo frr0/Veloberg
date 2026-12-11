@@ -106,6 +106,8 @@ describe('POST /api/intervals/connect', () => {
     expect(await decryptToken(row.api_key, TOKEN_KEY, 'intervals:alice')).toBe(KEY);
     await expect(decryptToken(row.api_key, TOKEN_KEY, 'alice')).rejects.toThrow();
     expect(row).toMatchObject({ user_id: 'alice', provider: 'intervals', status: 'connected', external_athlete_id: 'i42' });
+    // A key replaces an OAuth connection: its token and scope are cleared.
+    expect(row).toMatchObject({ access_token: null, scope: null });
   });
 
   it('refuses a key Intervals.icu rejects, and stores nothing', async () => {

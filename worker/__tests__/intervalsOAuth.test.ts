@@ -3,6 +3,7 @@ import worker from '../index';
 import { fakeJwt } from './fakeJwt';
 import type { ConfiguredEnv } from '../env';
 import { decryptToken, encryptToken } from '../crypto';
+import { signState } from '../strava/state';
 import { resetIntervalsKeyCache } from '../intervals';
 
 const TOKEN_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
@@ -88,6 +89,8 @@ describe('Intervals.icu OAuth', () => {
     expect(url.searchParams.get('scope')).toBe('ACTIVITY:WRITE,WELLNESS:READ,CALENDAR:READ,SETTINGS:READ');
     expect(cookie).toContain('Path=/api/intervals');
     expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('Secure');
+    expect(cookie).toContain('SameSite=Lax');
   });
 
   it('stores the token encrypted, drops the API key and returns to the app', async () => {
@@ -114,6 +117,28 @@ describe('Intervals.icu OAuth', () => {
     const res = await call('GET', `/api/intervals/callback?code=c1&state=${encodeURIComponent(state)}`);
     expect(res.headers.get('Location')).toBe('https://app.example/?intervals=invalid_state');
     expect(calls.some((c) => c.url === 'https://intervals.icu/api/oauth/token')).toBe(false);
+  });
+
+  it('refuses a state of the Strava flow, even with a matching cookie', async () => {
+    const calls = stub();
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    for (const payload of [{ uid: 'alice', nonce: 'n1', exp }, { uid: 'alice', nonce: 'n1', exp, app: true }]) {
+      const state = await signState(payload, 'state');
+      const res = await call('GET', `/api/intervals/callback?code=c1&state=${encodeURIComponent(state)}`, {
+        Cookie: 'intervals_oauth_nonce=n1',
+      });
+      expect(res.headers.get('Location')).toBe('https://app.example/?intervals=invalid_state');
+    }
+    expect(calls.some((c) => c.url === 'https://intervals.icu/api/oauth/token')).toBe(false);
+  });
+
+  it('the Strava callback refuses a state of the Intervals.icu flow', async () => {
+    stub();
+    const { state, nonce } = await start();
+    const res = await call('GET', `/api/strava/callback?code=c1&scope=activity:read_all&state=${encodeURIComponent(state)}`, {
+      Cookie: `strava_oauth_nonce=${nonce}`,
+    });
+    expect(res.headers.get('Location')).toBe('https://app.example/?strava=invalid_state');
   });
 
   it('reports a declined consent and a failed exchange', async () => {

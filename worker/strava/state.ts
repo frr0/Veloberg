@@ -24,6 +24,8 @@ export interface StatePayload {
    * `/api/strava/exchange` together with its session, which does the same job.
    */
   app?: boolean;
+  /** Set by the Intervals.icu flow, so its states and Strava's are never interchangeable. */
+  p?: 'intervals';
 }
 
 const encoder = new TextEncoder();

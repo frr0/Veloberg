@@ -173,6 +173,7 @@ export async function handleIntervalsConnect(request: Request, env: Env): Promis
     api_key: await encryptToken(apiKey, env.STRAVA_TOKEN_KEY, keyContext(userId)),
     // A key replaces an OAuth token: one credential per connection.
     access_token: null,
+    scope: null,
     last_error: null,
   });
   setCachedKey(userId, basicAuth(apiKey));

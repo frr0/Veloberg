@@ -47,7 +47,7 @@ export async function handleIntervalsAuthorize(request: Request, env: Env): Prom
 
   const nonce = randomNonce();
   const state = await signState(
-    { uid: userId, nonce, exp: Math.floor(Date.now() / 1000) + STATE_TTL_SECONDS },
+    { uid: userId, nonce, exp: Math.floor(Date.now() / 1000) + STATE_TTL_SECONDS, p: 'intervals' },
     env.STRAVA_STATE_SECRET
   );
   const url = new URL(AUTHORIZE_URL);
@@ -90,7 +90,7 @@ export async function handleIntervalsCallback(request: Request, env: Env): Promi
   if (!code || !state) return back('error');
 
   const payload = await verifyState(state, readCookie(request, NONCE_COOKIE), env.STRAVA_STATE_SECRET);
-  if (!payload || payload.app) return back('invalid_state');
+  if (!payload || payload.app || payload.p !== 'intervals') return back('invalid_state');
 
   const grant = await exchangeCode(env, code);
   if (!grant) return back('token_error');
