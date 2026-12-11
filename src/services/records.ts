@@ -291,10 +291,14 @@ export async function loadActivityHistory(loadedNow: Activity[], ctx: SearchCont
     const day = (act.start_date_local || '').slice(0, 10);
     byDay.set(day, [...(byDay.get(day) ?? []), i]);
   });
-  // With Strava in the account, Strava is the list of activities. Intervals.icu
-  // also keeps what watches send it directly (Zepp auto-detected workouts,
-  // Garmin pieces of rides already on Strava): those are left out.
-  const hasStrava = loaded.some((act) => String(act.source ?? '').toLowerCase() === 'strava');
+  // With Strava in the account (synced, or its archive imported), Strava is the
+  // list of activities. Intervals.icu also keeps what watches send it directly
+  // (Zepp auto-detected workouts, Garmin pieces of rides already on Strava):
+  // those are left out.
+  const hasStrava = loaded.some((act) => {
+    const source = String(act.source ?? '').toLowerCase();
+    return source === 'strava' || source === 'strava_archive';
+  });
   for (const raw of history) {
     if (loadedIds.has(raw.id)) continue;
     // The Intervals.icu record; where Intervals.icu got it from decides only what is left out.
