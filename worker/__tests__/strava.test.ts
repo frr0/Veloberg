@@ -355,6 +355,46 @@ describe('history import', () => {
     expect(await res.json()).toEqual({ synced: 0, removed: 0 });
   });
 
+  it('still removes, within the 7-day window, activities deleted on Strava', async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url === 'https://db.example/auth/v1/user') return Response.json({ id: 'user-1' });
+      if (url.startsWith('https://www.strava.com/api/v3/athlete/activities')) {
+        return Response.json([{ id: 11, name: 'Kept', sport_type: 'Ride', start_date_local: new Date().toISOString() }]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'GET') {
+        return Response.json([
+          {
+            user_id: 'user-1',
+            external_athlete_id: '42',
+            access_token: 'at',
+            refresh_token: 'rt',
+            token_expires_at: new Date(Date.now() + 3600_000).toISOString(),
+            scope: 'read,activity:read_all',
+            last_synced_at: null,
+            history_complete: false,
+            profile_synced_at: null,
+          },
+        ]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/activities') && method === 'GET') {
+        return Response.json([{ external_id: '11' }, { external_id: '12' }]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/activities') && method === 'DELETE') {
+        deleted.push(decodeURIComponent(new URL(url).searchParams.get('external_id') ?? ''));
+        return Response.json([{ id: 'row' }]);
+      }
+      if (url.startsWith('https://db.example/rest/v1/')) return new Response(null, { status: 201 });
+      throw new Error(`unexpected fetch ${method} ${url}`);
+    });
+    const res = await sync();
+    expect(res.status).toBe(200);
+    expect(deleted).toEqual(['in.(12)']);
+    expect(await res.json()).toEqual({ synced: 1, removed: 1 });
+  });
+
   it('asks Strava for no history once it is complete: one call for the recent window', async () => {
     const stub = stubHistory({
       oldest: '2018-06-27T09:58:34+00:00',
