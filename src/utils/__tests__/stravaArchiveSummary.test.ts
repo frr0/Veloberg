@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ActivityStream } from '../../services/intervals/api';
 import { activityFromArchiveStreams, elevationGain } from '../../services/stravaArchive/summary';
 import { streamsFromPoints, type TrackPoint } from '../../services/stravaArchive/tracks';
-import { toWallClockString } from '../activityTime';
 
 const START = Date.UTC(2024, 3, 23, 10, 0, 0);
 
@@ -21,12 +20,19 @@ function ride(secs: number, extra: (i: number) => Partial<TrackPoint> = () => ({
 describe('activityFromArchiveStreams', () => {
   it('sums up a ride with power, heart rate and cadence', () => {
     const streams = streamsFromPoints(ride(600, (i) => ({ watts: 200, hr: 140 + (i % 2) * 10, cad: 90 })));
-    const activity = activityFromArchiveStreams({ id: '123', startMs: START, streams, name: ' Superga ', type: 'Ride' });
+    const activity = activityFromArchiveStreams({
+      id: '123',
+      startMs: START,
+      utcOffsetMinutes: 120,
+      streams,
+      name: ' Superga ',
+      type: 'Ride',
+    });
 
     expect(activity.id).toBe('123');
     expect(activity.name).toBe('Superga');
     expect(activity.type).toBe('Ride');
-    expect(activity.start_date_local).toBe(toWallClockString(new Date(START)));
+    expect(activity.start_date_local).toBe('2024-04-23T12:00:00');
     expect(activity.distance).toBe(6000);
     expect(activity.elapsed_time).toBe(600);
     expect(activity.moving_time).toBe(600);
@@ -80,6 +86,49 @@ describe('activityFromArchiveStreams', () => {
     expect(activity.distance).toBeUndefined();
   });
 
+  it('gives the same normalized power for samples sharing a rounded second', () => {
+    // Variable power: 30 s blocks of 100 W and 300 W for 10 minutes.
+    const power = (sec: number) => (Math.floor(sec / 30) % 2 === 0 ? 100 : 300);
+    const once: ActivityStream[] = [
+      { type: 'time', data: Array.from({ length: 600 }, (_, i) => i) },
+      { type: 'watts', data: Array.from({ length: 600 }, (_, i) => power(i)) },
+    ];
+    // Two samples a second, as the archive time stream rounds them to whole seconds.
+    const twice: ActivityStream[] = [
+      { type: 'time', data: Array.from({ length: 1200 }, (_, i) => Math.floor(i / 2)) },
+      { type: 'watts', data: Array.from({ length: 1200 }, (_, i) => power(Math.floor(i / 2))) },
+    ];
+    const a = activityFromArchiveStreams({ id: '1', startMs: START, streams: once });
+    const b = activityFromArchiveStreams({ id: '1', startMs: START, streams: twice });
+
+    expect(a.average_watts).toBe(200);
+    expect(a.weighted_average_watts).toBeGreaterThan(200);
+    expect(b.weighted_average_watts).toBe(a.weighted_average_watts);
+  });
+
+  it('counts a sample without speed as moving', () => {
+    const activity = activityFromArchiveStreams({
+      id: '1',
+      startMs: START,
+      streams: [
+        { type: 'time', data: [0, 1, 2, 3, 4] },
+        { type: 'velocity_smooth', data: [5, null, null, 5, 0] },
+      ],
+    });
+    expect(activity.moving_time).toBe(3);
+    expect(activity.elapsed_time).toBe(4);
+  });
+
+  it('returns an activity without figures for empty streams', () => {
+    const activity = activityFromArchiveStreams({ id: '1', startMs: START, utcOffsetMinutes: 0, streams: [] });
+    expect(activity.start_date_local).toBe('2024-04-23T10:00:00');
+    expect(activity.distance).toBeUndefined();
+    expect(activity.moving_time).toBeUndefined();
+    expect(activity.elapsed_time).toBeUndefined();
+    expect(activity.average_watts).toBeUndefined();
+    expect(activity.total_elevation_gain).toBeUndefined();
+  });
+
   it('names an activity without a name after its source', () => {
     const activity = activityFromArchiveStreams({ id: '1', startMs: START, streams: streamsFromPoints(ride(60)) });
     expect(activity.name).toBe('Strava');
@@ -90,6 +139,10 @@ describe('activityFromArchiveStreams', () => {
 describe('elevationGain', () => {
   it('ignores jitter below the noise band', () => {
     expect(elevationGain([100, 101, 100, 101, 100, 101])).toBe(0);
+  });
+
+  it('does not count jitter on a climb twice', () => {
+    expect(elevationGain([100, 103, 102, 105])).toBe(5);
   });
 
   it('counts a steady climb and skips the descents', () => {

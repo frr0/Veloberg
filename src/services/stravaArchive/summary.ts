@@ -31,13 +31,17 @@ const largest = (values: number[]) => values.reduce((a, b) => (b > a ? b : a), 0
 
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined);
 
-/** Climbing with a dead band, so GPS and barometer jitter does not add up. */
+/**
+ * Climbing with a dead band both ways, so GPS and barometer jitter does not
+ * add up: the reference moves up after a rise, and down only after a drop, of
+ * at least ELEVATION_NOISE_M.
+ */
 export function elevationGain(altitude: (number | null)[]): number {
   let gain = 0;
   let base: number | null = null;
   for (const alt of altitude) {
     if (alt === null) continue;
-    if (base === null || alt < base) {
+    if (base === null || base - alt >= ELEVATION_NOISE_M) {
       base = alt;
     } else if (alt - base >= ELEVATION_NOISE_M) {
       gain += alt - base;
@@ -52,6 +56,12 @@ export interface ArchiveSummaryInput {
   id: string;
   /** Start of the recording, epoch ms (UTC). */
   startMs: number;
+  /**
+   * Offset from UTC (minutes) where the ride happened. The archive files mostly
+   * hold UTC only, so it defaults to the offset of the device importing them:
+   * a ride recorded in another time zone shows that device's wall-clock time.
+   */
+  utcOffsetMinutes?: number;
   streams: ActivityStream[];
   name?: string;
   type?: string;
@@ -62,7 +72,7 @@ export interface ArchiveSummaryInput {
  * and intensity are left out: they depend on the FTP, and the app computes
  * them from the power like for any other ride without them.
  */
-export function activityFromArchiveStreams({ id, startMs, streams, name, type }: ArchiveSummaryInput): Activity {
+export function activityFromArchiveStreams({ id, startMs, utcOffsetMinutes, streams, name, type }: ArchiveSummaryInput): Activity {
   const byType = new Map(streams.map((s) => [s.type, s]));
   const time = numbers(byType.get('time')).map((t) => t ?? 0);
   const distance = numbers(byType.get('distance'));
@@ -76,17 +86,21 @@ export function activityFromArchiveStreams({ id, startMs, streams, name, type }:
 
   const elapsed = time.length > 0 ? time[time.length - 1] - time[0] : 0;
 
-  // Moving time: gaps up to PAUSE_SECS between samples that are not stopped.
+  // Moving time: gaps up to PAUSE_SECS ending on a sample that is not stopped
+  // (a sample without speed counts as moving).
+  // Power time: the same gaps, a pause counts as one second, so stops do not
+  // enter normalized power as long stretches of 0 W.
   let moving = 0;
   const powerTimes: number[] = [];
   const powerValues: (number | null)[] = [];
   let powerClock = 0;
-  for (let i = 1; i < time.length; i++) {
-    const gap = time[i] - time[i - 1];
-    const stopped = speed.length > 0 && (speed[i] ?? 0) < STOPPED_SPEED;
+  for (let i = 0; i < time.length; i++) {
+    const gap = i > 0 ? time[i] - time[i - 1] : 0;
+    const v = speed[i];
+    const stopped = v !== null && v !== undefined && v < STOPPED_SPEED;
     if (gap > 0 && gap <= PAUSE_SECS && !stopped) moving += gap;
     if (watts[i] !== null && watts[i] !== undefined) {
-      powerClock += gap > 0 && gap <= PAUSE_SECS ? gap : 1;
+      if (powerTimes.length > 0) powerClock += gap > PAUSE_SECS ? 1 : Math.max(0, gap);
       powerTimes.push(powerClock);
       powerValues.push(watts[i]);
     }
@@ -106,7 +120,7 @@ export function activityFromArchiveStreams({ id, startMs, streams, name, type }:
     id,
     name: name?.trim().slice(0, 200) || 'Strava',
     type: type || 'Ride',
-    start_date_local: toWallClockString(new Date(startMs)),
+    start_date_local: toWallClockString(new Date(startMs), utcOffsetMinutes),
     distance: totalDistance > 0 ? round(totalDistance, 1) : undefined,
     moving_time: moving > 0 ? Math.round(moving) : elapsed > 0 ? Math.round(elapsed) : undefined,
     elapsed_time: elapsed > 0 ? Math.round(elapsed) : undefined,
