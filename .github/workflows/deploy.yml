@@ -1,7 +1,27 @@
 name: Deploy to Cloudflare
 
-# Every push to master (including merged pull requests) is tested, built and
-# deployed to the production Worker. Pull requests are only checked by ci.yml.
+# Every push to master (including merged pull requests) goes, on the same commit:
+#   1. to staging, at once: a fixed preview named `staging`
+#      (https://staging-velopulse.velopulse-app.workers.dev) with the `[previews]`
+#      bindings and the Preview base secrets of wrangler.toml, so the test
+#      database and bucket, never production data;
+#   2. to production, only after the maintainer approves the run in the
+#      `production-approval` environment (required reviewer, no secrets). A newer
+#      push cancels an older run still waiting, so one approval ships everything
+#      merged since.
+# Pull requests are only checked by ci.yml and published by preview.yml.
+#
+# Which URL uses which database:
+#   https://app.veloberg.cc                                   production: Supabase
+#     "VeloPulse" (jennvtqwsulskgjofsry), R2 veloberg-streams
+#   https://staging-velopulse.velopulse-app.workers.dev       staging, and
+#   https://pr-<n>-velopulse.velopulse-app.workers.dev        pull request previews:
+#     Supabase "Veloberg Preview" (omouirshiymgsanwmcdt), R2 veloberg-streams-preview
+#
+# The approval is a job of its own, not reviewers on `production`, so that
+# db-backup.yml and db-drift.yml, which use `production` too, keep running
+# unattended. What protects the gate is that workflow changes are merged by the
+# maintainer only (AGENTS.md section 4).
 on:
   push:
     branches:
@@ -11,13 +31,74 @@ on:
 permissions:
   contents: read
 
-# Never run two deploys at once; a newer push waits for the running one.
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
 jobs:
+  staging:
+    name: Publish staging
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    # master only, no reviewers; holds the Cloudflare token for previews.
+    environment: preview-maintenance
+    concurrency:
+      group: staging
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Public values of the preview Supabase project.
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.PREVIEW_VITE_SUPABASE_ANON_KEY }}
+
+      - id: staging
+        run: |
+          npx --no-install wrangler preview --name staging --message "$GITHUB_SHA" | tee wrangler-staging.log
+          url=$(grep -oE 'Preview URL: https://[^ ]+' wrangler-staging.log | head -1 | cut -d' ' -f3)
+          if [ -z "$url" ]; then echo "No preview URL in the output of wrangler preview" >&2; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staging: $url" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      # The app is served and the Worker answers its routes (401 without a session).
+      - name: Check staging answers
+        env:
+          URL: ${{ steps.staging.outputs.url }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            page=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "$URL/")
+            # Intervals.icu and Strava are not configured on previews (503). This route answers 401
+            # without a session only when the Worker has its Supabase and token-key secrets
+            # (200 otherwise), so the check also proves the preview secrets are set.
+            api=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "$URL/api/garmin/status")
+            if [ "$page" = 200 ] && [ "$api" = 401 ]; then echo "Staging answers"; exit 0; fi
+            echo "page $page, api $api: retrying"; sleep 10
+          done
+          exit 1
+
+  approval:
+    name: Wait for approval
+    needs: staging
+    runs-on: ubuntu-latest
+    # Required reviewer: the maintainer. No secrets here.
+    environment: production-approval
+    # A newer push cancels this run while it waits.
+    concurrency:
+      group: production-approval
+      cancel-in-progress: true
+    steps:
+      - run: echo "Approved for production"
+
   deploy:
+    needs: approval
     name: Test, build and deploy
     # Only master reaches production, also when started by hand from another
     # branch. The production environment should repeat the rule in GitHub
@@ -25,6 +106,10 @@ jobs:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
+    # Never run two deploys at once.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
