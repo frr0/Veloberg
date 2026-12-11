@@ -19,6 +19,16 @@ export async function getGarminStatus(): Promise<GarminStatus> {
 }
 
 /**
+ * Whether a refresh should read Garmin Connect: a connected `garmin` row is
+ * not enough, since importing a .FIT file creates one without any key. Only a
+ * key the Worker holds (and an account it allows) counts.
+ */
+export async function garminConnectReady(connections: Array<{ provider: string; status: string }>): Promise<boolean> {
+  if (!connections.some((c) => c.provider === 'garmin' && c.status === 'connected')) return false;
+  return (await getGarminStatus()).keyStored;
+}
+
+/**
  * Sends a Garmin Personal API key to the Worker, which checks it with Garmin
  * and stores it encrypted. The browser never sees it again.
  */

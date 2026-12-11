@@ -19,6 +19,7 @@ vi.mock('../../services/supabase/fitImport', () => ({
 
 import {
   GARMIN_FIRST_SYNC_DAYS,
+  garminConnectReady,
   garminActivitiesToImport,
   garminFitName,
   garminSyncStartDate,
@@ -142,5 +143,28 @@ describe('syncGarminActivities', () => {
 
     await expect(syncGarminActivities('user-1', null, NOW)).rejects.toThrow('database down');
     expect(markGarminSynced).not.toHaveBeenCalled();
+  });
+});
+
+describe('garminConnectReady', () => {
+  beforeEach(() => apiFetch.mockReset());
+  const status = (body: unknown) => apiFetch.mockResolvedValue({ json: async () => body });
+
+  it('is false for a connection made by a .FIT import, with no key on the Worker', async () => {
+    status({ allowed: false, keyStored: false });
+    expect(await garminConnectReady([{ provider: 'garmin', status: 'connected' }])).toBe(false);
+    status({ allowed: true, keyStored: false });
+    expect(await garminConnectReady([{ provider: 'garmin', status: 'connected' }])).toBe(false);
+  });
+
+  it('is true only with a stored key', async () => {
+    status({ allowed: true, keyStored: true });
+    expect(await garminConnectReady([{ provider: 'garmin', status: 'connected' }])).toBe(true);
+    expect(apiFetch).toHaveBeenCalledWith('garmin/status', 'GET');
+  });
+
+  it('does not ask the Worker without a connected garmin row', async () => {
+    expect(await garminConnectReady([{ provider: 'garmin', status: 'error' }, { provider: 'strava', status: 'connected' }])).toBe(false);
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 });
