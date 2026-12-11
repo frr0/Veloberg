@@ -365,6 +365,8 @@ describe('stream upload and disconnection', () => {
       'update wellness',
       'wellness.user_id=u1',
       'wellness.provider=manual',
+      // New with Intervals.icu OAuth (#325): access withdrawn on Intervals.icu before the connection goes.
+      'POST /api/intervals/revoke',
       'delete provider_connections',
       'provider_connections.user_id=u1',
       'provider_connections.provider=intervals',
@@ -373,6 +375,15 @@ describe('stream upload and disconnection', () => {
     const scrubbed = db.writes.find(([table]) => table === 'wellness')![1];
     expect(scrubbed).toMatchObject({ hrv: null, resting_hr: null, weight_kg: null, raw_data: {} });
     expect(Object.keys(scrubbed)).not.toEqual(expect.arrayContaining(['ctl']));
+  });
+
+  it('still disconnects when Intervals.icu cannot be reached for the revocation', async () => {
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      db.log.push(`${init.method} ${url}`);
+      return url.includes('intervals/revoke') ? new Response('{}', { status: 502 }) : new Response('{}');
+    });
+    expect(await disconnectProviderConnection('u1', 'intervals')).toBe(2);
+    expect(db.log.at(-3)).toBe('delete provider_connections');
   });
 
   it('deletes no rows when the streams cannot be deleted', async () => {

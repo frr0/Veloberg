@@ -195,15 +195,17 @@ export class SupabaseAdmin {
   }
 
   /** The Intervals.icu connection; `api_key` as stored (encrypted, or plain text from old versions). */
-  async getIntervalsConnection(userId: string): Promise<{ api_key: string | null; status: string } | null> {
+  async getIntervalsConnection(
+    userId: string
+  ): Promise<{ api_key: string | null; access_token: string | null; status: string } | null> {
     const res = await this.rest(
-      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals&select=api_key,status&limit=1`
+      `provider_connections?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals&select=api_key,access_token,status&limit=1`
     );
-    const rows = (await res.json()) as Array<{ api_key: string | null; status: string }>;
+    const rows = (await res.json()) as Array<{ api_key: string | null; access_token: string | null; status: string }>;
     return rows[0] ?? null;
   }
 
-  /** Writes the Intervals.icu connection. The caller encrypts `api_key`. */
+  /** Writes the Intervals.icu connection. The caller encrypts `api_key` and `access_token`. */
   async upsertIntervalsConnection(row: Record<string, unknown> & { user_id: string }): Promise<void> {
     await this.rest('provider_connections?on_conflict=user_id,provider', {
       method: 'POST',

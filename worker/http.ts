@@ -18,11 +18,16 @@ export function json(body: unknown, status = 200, headers: HeadersInit = {}): Re
 }
 
 /** Redirects back to the web app with a `?strava=<status>` flag the UI can read. */
-export function redirectToApp(origin: string, status: string, headers: HeadersInit = {}): Response {
+export function redirectToApp(
+  origin: string,
+  status: string,
+  headers: HeadersInit = {},
+  provider: 'strava' | 'intervals' = 'strava'
+): Response {
   return new Response(null, {
     status: 302,
     headers: {
-      Location: `${origin}/?strava=${encodeURIComponent(status)}`,
+      Location: `${origin}/?${provider}=${encodeURIComponent(status)}`,
       'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
       ...headers,

@@ -1,12 +1,14 @@
 name: Migration drift
 
-# Compares the migration history recorded in production with the files in
-# supabase/migrations/, read-only, and fails if they differ (a migration run by
-# hand in the SQL editor, or one never pushed). Weekly and on demand.
+# Compares the migration history recorded in production, and in the preview
+# project, with the files in supabase/migrations/, read-only, and fails if they
+# differ (a migration run by hand in the SQL editor, or one never pushed).
+# Weekly and on demand.
 #
-# Needs secrets.SUPABASE_ACCESS_TOKEN in the `production` environment (master only):
-# a personal access token limited to this project with the Database read
-# permission (`database_migrations_read`).
+# Needs secrets.SUPABASE_ACCESS_TOKEN in the `production` environment (master only)
+# and in the `preview-maintenance` environment: personal access tokens each
+# limited to its project with the Database read permission
+# (`database_migrations_read`). Without the preview one, that job warns and passes.
 on:
   schedule:
     - cron: '41 3 * * 1' # Mondays 03:41 UTC, after the backup
@@ -50,3 +52,42 @@ jobs:
             exit 1
           fi
           echo "$(wc -l < "$RUNNER_TEMP/remote.txt") migrations, production and files aligned."
+
+  drift-preview:
+    name: Preview history matches the files
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: preview-maintenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The Management API answers over IPv4; the database itself is IPv6 only
+      # without the pooler, and GitHub runners have no IPv6.
+      - name: Compare
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: omouirshiymgsanwmcdt
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::warning::No SUPABASE_ACCESS_TOKEN in the preview-maintenance environment: preview history not checked"
+            exit 0
+          fi
+          if ! curl -sS --fail-with-body -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$PROJECT_REF/database/migrations" > "$RUNNER_TEMP/remote.json"; then
+            # The error body names a missing permission, if that is the cause.
+            cat "$RUNNER_TEMP/remote.json"
+            exit 1
+          fi
+          jq -r '.[].version' "$RUNNER_TEMP/remote.json" | sort > "$RUNNER_TEMP/remote.txt"
+          ls supabase/migrations/*.sql | sed -E 's|.*/([0-9]+)_.*|\1|' | sort > "$RUNNER_TEMP/local.txt"
+          if [ ! -s "$RUNNER_TEMP/remote.txt" ]; then
+            echo "::error::The Management API listed no migrations"
+            exit 1
+          fi
+          drift=$(diff "$RUNNER_TEMP/local.txt" "$RUNNER_TEMP/remote.txt" | grep '^[<>]' | sed -e 's/^</only in the files:/' -e 's/^>/only in the preview project:/' || true)
+          if [ -n "$drift" ]; then
+            echo "::error::Preview migration history differs from supabase/migrations/"
+            echo "$drift"
+            exit 1
+          fi
+          echo "$(wc -l < "$RUNNER_TEMP/remote.txt") migrations, preview and files aligned."

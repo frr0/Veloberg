@@ -12,6 +12,10 @@
  * user and never as a Strava token. Keys saved in plain text by older app
  * versions are encrypted the first time they are used.
  *
+ * A connection made with Intervals.icu OAuth (intervalsOAuth.ts) holds an access
+ * token instead of the key, encrypted the same way under "intervals-oauth:<user id>",
+ * and the proxy sends it as a Bearer token. The OAuth token wins when both exist.
+ *
  * Only the read endpoints the app uses and the activity upload are forwarded;
  * the key could do more on Intervals.icu (edit or delete), but not through here.
  */
@@ -34,12 +38,14 @@ const API_KEY = /^[A-Za-z0-9_-]{8,256}$/;
 const ATHLETE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const keyContext = (userId: string) => `intervals:${userId}`;
+export const oauthTokenContext = (userId: string) => `intervals-oauth:${userId}`;
 
 const basicAuth = (apiKey: string) => `Basic ${btoa(`API_KEY:${apiKey}`)}`;
 
 const KEY_CACHE_TTL_MS = 15 * 1000;
 const KEY_CACHE_MAX_ENTRIES = 500;
-const keyCache = new Map<string, { apiKey: string; expiresAt: number }>();
+/** The Authorization header for each user, key or OAuth token, for a few seconds. */
+const keyCache = new Map<string, { authorization: string; expiresAt: number }>();
 
 /** Clears the per-isolate Intervals.icu key cache (tests). */
 export function resetIntervalsKeyCache(): void {
@@ -58,15 +64,15 @@ function getCachedKey(userId: string): string | null {
     keyCache.delete(userId);
     return null;
   }
-  return entry.apiKey;
+  return entry.authorization;
 }
 
-function setCachedKey(userId: string, apiKey: string): void {
+function setCachedKey(userId: string, authorization: string): void {
   if (keyCache.size >= KEY_CACHE_MAX_ENTRIES) {
     const first = keyCache.keys().next().value;
     if (first !== undefined) keyCache.delete(first);
   }
-  keyCache.set(userId, { apiKey, expiresAt: Date.now() + KEY_CACHE_TTL_MS });
+  keyCache.set(userId, { authorization, expiresAt: Date.now() + KEY_CACHE_TTL_MS });
 }
 
 function configured(env: Env): env is ConfiguredEnv {
@@ -86,19 +92,35 @@ export function proxiedPath(pathname: string, method: string): string | null {
   return null;
 }
 
-async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string, allowCache = true): Promise<string | null> {
+/** The Authorization header for the user's stored credential, or null without one. */
+async function storedAuthorization(
+  env: ConfiguredEnv,
+  db: SupabaseAdmin,
+  userId: string,
+  allowCache = true
+): Promise<string | null> {
   if (allowCache) {
     const cached = getCachedKey(userId);
     if (cached) return cached;
   }
 
   const conn = await db.getIntervalsConnection(userId);
-  if (!conn?.api_key || conn.status !== 'connected') return null;
+  if (!conn || conn.status !== 'connected') return null;
+  if (conn.access_token) {
+    try {
+      const token = await decryptToken(conn.access_token, env.STRAVA_TOKEN_KEY, oauthTokenContext(userId));
+      setCachedKey(userId, `Bearer ${token}`);
+      return `Bearer ${token}`;
+    } catch {
+      return null;
+    }
+  }
+  if (!conn.api_key) return null;
   if (isEncrypted(conn.api_key)) {
     try {
       const plain = await decryptToken(conn.api_key, env.STRAVA_TOKEN_KEY, keyContext(userId));
-      setCachedKey(userId, plain);
-      return plain;
+      setCachedKey(userId, basicAuth(plain));
+      return basicAuth(plain);
     } catch {
       return null;
     }
@@ -108,8 +130,8 @@ async function storedKey(env: ConfiguredEnv, db: SupabaseAdmin, userId: string, 
   await db.patchIntervalsConnection(userId, {
     api_key: await encryptToken(plain, env.STRAVA_TOKEN_KEY, keyContext(userId)),
   });
-  setCachedKey(userId, plain);
-  return plain;
+  setCachedKey(userId, basicAuth(plain));
+  return basicAuth(plain);
 }
 
 export async function handleIntervalsConnect(request: Request, env: Env): Promise<Response> {
@@ -149,9 +171,12 @@ export async function handleIntervalsConnect(request: Request, env: Env): Promis
     status: 'connected',
     external_athlete_id: verifiedId,
     api_key: await encryptToken(apiKey, env.STRAVA_TOKEN_KEY, keyContext(userId)),
+    // A key replaces an OAuth token: one credential per connection.
+    access_token: null,
+    scope: null,
     last_error: null,
   });
-  setCachedKey(userId, apiKey);
+  setCachedKey(userId, basicAuth(apiKey));
   return json({ athleteId: verifiedId });
 }
 
@@ -169,8 +194,8 @@ export async function handleIntervalsProxy(request: Request, env: Env): Promise<
   if (!userId) return json({ error: 'Invalid session.' }, 401);
   if (!(await withinLimit(env.INTERVALS_LIMITER, `intervals:${userId}`))) return tooManyRequests();
 
-  const apiKey = await storedKey(env, db, userId, isRead);
-  if (!apiKey) return json({ error: 'Intervals.icu is not connected.' }, 409);
+  const authorization = await storedAuthorization(env, db, userId, isRead);
+  if (!authorization) return json({ error: 'Intervals.icu is not connected.' }, 409);
 
   const target = new URL(`${INTERVALS_API}${path}`);
   target.search = url.search;
@@ -179,7 +204,7 @@ export async function handleIntervalsProxy(request: Request, env: Env): Promise<
     return json({ error: 'Not found' }, 404);
   }
 
-  const headers: Record<string, string> = { Authorization: basicAuth(apiKey), Accept: 'application/json' };
+  const headers: Record<string, string> = { Authorization: authorization, Accept: 'application/json' };
   let body: ArrayBuffer | undefined;
   if (!isRead) {
     const type = request.headers.get('Content-Type');

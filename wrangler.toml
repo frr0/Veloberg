@@ -97,6 +97,9 @@ crons = ["17 3 * * *"]
 # Preview secrets must be those of the preview project, and STRAVA_TOKEN_KEY a
 # key of its own.
 #   npx wrangler r2 bucket create veloberg-streams-preview --jurisdiction eu
+# The same preview setup also serves staging (deploy.yml): a fixed preview named
+# `staging`, published on every push to master, at
+# https://staging-velopulse.velopulse-app.workers.dev.
 [previews]
 
 [[previews.r2_buckets]]
@@ -149,3 +152,4 @@ namespace_id = "2005"
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_STATE_SECRET, STRAVA_TOKEN_KEY,
 #   STRAVA_WEBHOOK_VERIFY_TOKEN, STRAVA_WEBHOOK_SUBSCRIPTION_ID (optional),
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (also used by the stream and account routes)
+#   INTERVALS_CLIENT_ID, INTERVALS_CLIENT_SECRET (optional: Intervals.icu OAuth; without them riders connect with their API key)

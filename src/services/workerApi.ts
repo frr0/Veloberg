@@ -13,11 +13,14 @@ export const API_BASE = Capacitor.isNativePlatform()
 
 export type ApiPath =
   | 'intervals/connect'
+  | 'intervals/authorize'
+  | 'intervals/revoke'
   | 'garmin/connect'
   | 'garmin/status'
   | 'garmin/key/delete'
   | `garmin/activities?${string}`
   | `garmin/activities/${string}/fit`
+  | `garmin/wellness?${string}`
   | 'strava/authorize'
   | 'strava/exchange'
   | 'strava/sync'

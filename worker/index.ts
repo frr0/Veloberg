@@ -6,8 +6,9 @@
  * none reaches `serveStatic` in static.ts (app page or 404).
  */
 import { handleDeleteAccount } from './account';
-import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus } from './garmin';
+import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus, handleGarminWellness } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
+import { handleIntervalsAuthorize, handleIntervalsCallback, handleIntervalsRevoke } from './intervalsOAuth';
 import { isConfigured, type Env, type WorkerContext } from './env';
 import { expireStravaData } from './strava/expiry';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
@@ -34,8 +35,12 @@ const routes: Record<string, Handler> = {
   'POST /api/garmin/connect': handleGarminConnect,
   'GET /api/garmin/activities': handleGarminActivities,
   'GET /api/garmin/status': handleGarminStatus,
+  'GET /api/garmin/wellness': handleGarminWellness,
   'POST /api/garmin/key/delete': handleGarminKeyDelete,
   'POST /api/intervals/connect': handleIntervalsConnect,
+  'POST /api/intervals/authorize': handleIntervalsAuthorize,
+  'GET /api/intervals/callback': handleIntervalsCallback,
+  'POST /api/intervals/revoke': handleIntervalsRevoke,
   'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
   'GET /api/strava/callback': handleCallback,

@@ -6,21 +6,18 @@ branch = "agent/{number}-{slug}"
 # then runs the same gate as CI before every push.
 # Sandboxed agents have no network: orch also fetches the Playwright browser (inside node_modules).
 setup = "npm ci --silent --no-audit --no-fund && if [ -x node_modules/.bin/playwright ]; then PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium; fi"
-check = "npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build"
+check = "npx tsc --noEmit && npm run typecheck:worker && npm run lint && npm test && npm run build"
 check_timeout_min = 15
 
-# Software: agent PRs are tried and merged by a human (AGENTS.md section 2 and 4), except
-# PRs that only add or change unit tests: after CI + independent review they merge themselves
-# (the app does not change; a human click there adds nothing).
+# Agent PRs merge themselves after CI + independent review (AGENTS.md section 2): a merge only
+# reaches staging, production waits for the maintainer's approval. PRs touching a risk path
+# (AGENTS.md section 4) are left for a human.
 auto_merge = true
-auto_merge_only = ["src/utils/__tests__/", "worker/__tests__/", "e2e/"]
+auto_merge_only = []
 on_exhausted = "human"
-risk_paths = [                     # AGENTS.md section 4: called out in the hand-over comment
+risk_paths = [                     # AGENTS.md section 4: human merge
   "supabase/migrations/",
-  "worker/",
   "wrangler.toml",
-  "csp.ts",
-  "public/_headers",
   ".github/",
   "capacitor.config.ts",
   "android/",
@@ -29,6 +26,7 @@ risk_paths = [                     # AGENTS.md section 4: called out in the hand
   "package.json",                  # new dependencies need a reason (AGENTS.md section 5)
   "package-lock.json",
   ".gitleaksignore",               # can hide a secret from the secret scan
+  "AGENTS.md",
 ]
 
 review_focus = """
@@ -36,6 +34,8 @@ review_focus = """
 - New tables have RLS and policies in the same migration; existing migrations are never edited.
 - No secret, token or service-role key reaches the browser bundle.
 - No new dependency without a reason in the PR.
+- Any change that deletes or rewrites user data, or moves data between Supabase and R2, is a
+  human merge (AGENTS.md section 4) wherever it lives: say so as a problem, so it is not merged by itself.
 """
 
 # Models measured on 2026-12-09 (issues #188-#191, calibration PR #199): Haiku solved small,
