@@ -6,7 +6,7 @@
  * none reaches `serveStatic` in static.ts (app page or 404).
  */
 import { handleDeleteAccount } from './account';
-import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus } from './garmin';
+import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus, handleGarminWellness } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import { handleIntervalsAuthorize, handleIntervalsCallback } from './intervalsOAuth';
 import type { Env, WorkerContext } from './env';
@@ -34,6 +34,7 @@ const routes: Record<string, Handler> = {
   'POST /api/garmin/connect': handleGarminConnect,
   'GET /api/garmin/activities': handleGarminActivities,
   'GET /api/garmin/status': handleGarminStatus,
+  'GET /api/garmin/wellness': handleGarminWellness,
   'POST /api/garmin/key/delete': handleGarminKeyDelete,
   'POST /api/intervals/connect': handleIntervalsConnect,
   'POST /api/intervals/authorize': handleIntervalsAuthorize,
