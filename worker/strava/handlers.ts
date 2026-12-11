@@ -285,7 +285,7 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   if (!code || !state) return redirectToApp(origin, 'error', clear);
 
   const payload = await verifyState(state, readCookie(request, STATE_COOKIE), env.STRAVA_STATE_SECRET);
-  if (!payload || payload.app) return redirectToApp(origin, 'invalid_state', clear);
+  if (!payload || payload.app || payload.p) return redirectToApp(origin, 'invalid_state', clear);
 
   const granted = hasActivityScope(url.searchParams.get('scope') || '');
   if (!granted) return redirectToApp(origin, 'missing_scope', clear);
@@ -313,7 +313,7 @@ export async function handleExchange(request: Request, env: Env): Promise<Respon
   if (!code || !state) return json({ error: 'Missing code or state.' }, 400);
 
   const payload = await verifyState(state, str('nonce') || null, env.STRAVA_STATE_SECRET);
-  if (!payload || !payload.app || payload.uid !== auth.userId) {
+  if (!payload || !payload.app || payload.p || payload.uid !== auth.userId) {
     return json({ status: 'invalid_state', error: 'The Strava authorization expired or was started elsewhere.' }, 400);
   }
 

@@ -1,5 +1,6 @@
 /**
- * Signed OAuth `state` for the Strava authorization flow.
+ * Signed OAuth `state` for the Strava authorization flow, also used by the
+ * Intervals.icu one (worker/intervalsOAuth.ts).
  *
  * The state carries the Supabase user id, a random nonce and an expiry, signed
  * with HMAC-SHA256. The same nonce is stored in an HttpOnly cookie on the
@@ -23,6 +24,8 @@ export interface StatePayload {
    * `/api/strava/exchange` together with its session, which does the same job.
    */
   app?: boolean;
+  /** Set by the Intervals.icu flow, so its states and Strava's are never interchangeable. */
+  p?: 'intervals';
 }
 
 const encoder = new TextEncoder();
@@ -124,10 +127,11 @@ export async function verifyState(
   return payload;
 }
 
-export function stateCookie(nonce: string): string {
-  return `${STATE_COOKIE}=${nonce}; Path=/api/strava; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_TTL_SECONDS}`;
+/** The nonce cookie; Intervals.icu OAuth uses its own name and path. */
+export function stateCookie(nonce: string, name = STATE_COOKIE, path = '/api/strava'): string {
+  return `${name}=${nonce}; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_TTL_SECONDS}`;
 }
 
-export function clearStateCookie(): string {
-  return `${STATE_COOKIE}=; Path=/api/strava; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function clearStateCookie(name = STATE_COOKIE, path = '/api/strava'): string {
+  return `${name}=; Path=${path}; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
