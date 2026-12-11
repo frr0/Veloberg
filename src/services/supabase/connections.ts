@@ -53,6 +53,12 @@ export async function disconnectProviderConnection(
       .eq('provider', 'manual');
     if (wellErr) throw new Error(wellErr.message);
   }
+  if (provider === 'intervals') {
+    // Withdraws Veloberg's access on Intervals.icu (OAuth connections) while the
+    // token is still stored, right before the connection goes. Best effort: the
+    // data here is deleted either way.
+    await apiFetch('intervals/revoke', 'POST').catch(() => undefined);
+  }
   const { error } = await client
     .from('provider_connections')
     .delete()

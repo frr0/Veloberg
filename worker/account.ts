@@ -3,13 +3,14 @@
  *
  *   POST /api/account/delete   { confirm: true }, session JWT in the Authorization header
  *
- * Revokes the app on Strava, deletes the activity streams in R2, then deletes the
+ * Revokes the app on Strava and Intervals.icu (OAuth connections), deletes the activity streams in R2, then deletes the
  * Supabase Auth user. Every table references auth.users with `on delete cascade`,
  * so all rows go with it.
  */
 import { isConfigured, type ConfiguredEnv, type Env } from './env';
 import { bearerToken, json, readJsonWithLimit, tooManyRequests, withinLimit } from './http';
 import { evictIntervalsKey } from './intervals';
+import { revokeIntervalsAccess } from './intervalsOAuth';
 import { deauthorize, ensureAccessToken } from './strava/api';
 import { deleteUserStreams } from './streams';
 import { SupabaseAdmin } from './supabase';
@@ -42,6 +43,8 @@ export async function handleDeleteAccount(request: Request, env: Env): Promise<R
       // Already revoked or Strava unreachable: the deletion must not depend on it.
       console.warn('Strava deauthorization during account deletion failed', err);
     }
+    // Never throws: an unreachable Intervals.icu must not block the deletion.
+    await revokeIntervalsAccess(env, db, userId);
   }
 
   // Streams first: if R2 fails the account stays and the user can try again.

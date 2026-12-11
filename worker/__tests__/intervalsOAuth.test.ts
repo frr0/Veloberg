@@ -37,12 +37,17 @@ function stub(opts: { row?: Record<string, unknown>; tokenOk?: boolean } = {}) {
       return auth === `Bearer ${fakeJwt('jwt-alice')}` ? Response.json({ id: 'alice' }) : new Response(null, { status: 401 });
     }
     if (url.startsWith('https://db.example/rest/v1/provider_connections') && method === 'GET') {
-      return Response.json(opts.row ? [opts.row] : []);
+      // Only the Intervals.icu row exists; the Strava lookup of account deletion finds none.
+      return Response.json(opts.row && url.includes('provider=eq.intervals') ? [opts.row] : []);
     }
+    if (url === 'https://db.example/auth/v1/admin/users/alice' && method === 'DELETE') return new Response(null, { status: 200 });
     if (url.startsWith('https://db.example/rest/v1/')) return new Response(null, { status: 204 });
     if (url === 'https://intervals.icu/api/oauth/token') {
       if (opts.tokenOk === false) return new Response(null, { status: 400 });
       return Response.json({ token_type: 'Bearer', access_token: TOKEN, scope: 'ACTIVITY:WRITE', athlete: { id: 'i42', name: 'A' } });
+    }
+    if (url === 'https://intervals.icu/api/v1/disconnect-app') {
+      return new Response(null, { status: auth === `Bearer ${TOKEN}` && method === 'DELETE' ? 200 : 401 });
     }
     if (url.startsWith('https://intervals.icu/api/v1/')) {
       return auth === `Bearer ${TOKEN}` ? Response.json({ ok: true }) : new Response(null, { status: 401 });
@@ -158,5 +163,37 @@ describe('Intervals.icu OAuth', () => {
     const res = await call('GET', '/api/intervals/proxy/athlete/i42/wellness');
     expect(res.status).toBe(200);
     expect(calls.find((c) => c.url.startsWith('https://intervals.icu/api/v1/'))!.auth).toBe(`Bearer ${TOKEN}`);
+  });
+
+  it('revokes the OAuth access on Intervals.icu before a disconnect', async () => {
+    const stored = await encryptToken(TOKEN, TOKEN_KEY, 'intervals-oauth:alice');
+    const calls = stub({ row: { api_key: null, access_token: stored, status: 'connected' } });
+    const res = await call('POST', '/api/intervals/revoke');
+    expect(await res.json()).toEqual({ revoked: true });
+    const revoke = calls.find((c) => c.url === 'https://intervals.icu/api/v1/disconnect-app')!;
+    expect(revoke).toMatchObject({ method: 'DELETE', auth: `Bearer ${TOKEN}` });
+  });
+
+  it('has nothing to revoke for a connection made with the API key', async () => {
+    const calls = stub({ row: { api_key: 'v1:whatever', access_token: null, status: 'connected' } });
+    const res = await call('POST', '/api/intervals/revoke');
+    expect(await res.json()).toEqual({ revoked: false });
+    expect(calls.some((c) => c.url.startsWith('https://intervals.icu/'))).toBe(false);
+  });
+
+  it('revokes the OAuth access when the account is deleted', async () => {
+    const stored = await encryptToken(TOKEN, TOKEN_KEY, 'intervals-oauth:alice');
+    const calls = stub({ row: { api_key: null, access_token: stored, status: 'connected' } });
+    const res = await worker.fetch(
+      new Request('https://app.example/api/account/delete', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${fakeJwt('jwt-alice')}` },
+        body: JSON.stringify({ confirm: true }),
+      }),
+      env,
+      { waitUntil: () => undefined }
+    );
+    expect(res.status).toBe(200);
+    expect(calls.some((c) => c.url === 'https://intervals.icu/api/v1/disconnect-app' && c.method === 'DELETE')).toBe(true);
   });
 });
