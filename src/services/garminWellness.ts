@@ -7,7 +7,11 @@ import { apiFetch } from './workerApi';
  * still empty. Nothing Intervals.icu wrote is ever replaced.
  */
 
-/** Days read on each refresh: the Worker's maximum. */
+/**
+ * Days read on each refresh: the Worker's maximum. Not only the days since the
+ * last read: each Intervals.icu sync rewrites its recent rows whole, dropping
+ * the values Garmin added, so they are filled again here.
+ */
 export const GARMIN_WELLNESS_DAYS = 28;
 
 /** One day as the Worker sends it (worker/garminWellness.ts). */
@@ -49,6 +53,9 @@ const COLUMNS = {
   vo2max: 'vo2max',
 } as const;
 
+/** Columns that are integers in Postgres: a fractional value would fail the write. */
+const INTEGER_COLUMNS = new Set<string>(['resting_hr', 'sleep_secs', 'sleep_score']);
+
 /** Garmin fields without a column, kept in `raw_data` under the same name. */
 const RAW_KEYS = ['deepSleepSecs', 'lightSleepSecs', 'remSleepSecs', 'awakeSleepSecs', 'avgSleepingHR', 'steps'] as const;
 
@@ -75,7 +82,9 @@ export function planGarminWellness(stored: StoredWellnessDay[], days: GarminWell
     for (const [field, column] of Object.entries(COLUMNS) as Array<[keyof typeof COLUMNS, ColumnName]>) {
       const value = day[field];
       // A value Intervals.icu (or a manual entry) gave, in its column or in raw_data, wins.
-      if (value !== undefined && !isValue(row?.[column]) && !isValue(raw[field])) patch[column] = value;
+      if (value !== undefined && !isValue(row?.[column]) && !isValue(raw[field])) {
+        patch[column] = INTEGER_COLUMNS.has(column) ? Math.round(value) : value;
+      }
     }
     const rawAdded: Record<string, unknown> = {};
     for (const key of RAW_KEYS) {

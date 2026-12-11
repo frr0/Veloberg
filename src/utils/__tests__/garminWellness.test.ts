@@ -9,6 +9,7 @@ vi.mock('../../services/workerApi', () => ({
 /** A tiny stand-in for the Supabase query builder, recording every call. */
 const calls: Array<{ op: string; args: unknown[] }> = [];
 let storedRows: unknown[] = [];
+let writeError: { message: string } | null = null;
 function builder() {
   const b: Record<string, unknown> = {};
   for (const op of ['select', 'eq', 'gte', 'lte', 'upsert', 'update']) {
@@ -17,7 +18,8 @@ function builder() {
       return b;
     };
   }
-  b.then = (resolve: (v: unknown) => void) => resolve({ data: storedRows, error: null });
+  b.then = (resolve: (v: unknown) => void) =>
+    resolve({ data: storedRows, error: calls.some((c) => c.op === 'upsert' || c.op === 'update') ? writeError : null });
   return b;
 }
 vi.mock('../../services/supabase/shared', () => ({
@@ -56,6 +58,11 @@ describe('planGarminWellness', () => {
     ]);
   });
 
+  it('rounds the values of integer columns', () => {
+    const plan = planGarminWellness([], [{ id: '2026-12-10', restingHR: 46.6, sleepSecs: 27000.4, sleepScore: 81.5, hrv: 58.5 }]);
+    expect(plan.inserts[0]).toMatchObject({ resting_hr: 47, sleep_secs: 27000, sleep_score: 82, hrv: 58.5 });
+  });
+
   it('writes nothing for a day already complete', () => {
     const stored = [{ date: '2026-12-10', hrv: 61, weight_kg: 71.2, raw_data: {} }];
     expect(planGarminWellness(stored, [{ id: '2026-12-10', hrv: 58, weight: 71.4 }])).toEqual({ inserts: [], updates: [] });
@@ -73,6 +80,7 @@ describe('syncGarminWellness', () => {
   beforeEach(() => {
     calls.length = 0;
     storedRows = [];
+    writeError = null;
     apiFetch.mockReset();
   });
 
@@ -106,5 +114,11 @@ describe('syncGarminWellness', () => {
     expect(calls).toEqual([]);
     apiFetch.mockResolvedValue(Response.json([{ id: 'x' }]));
     await expect(syncGarminWellness('user-1')).rejects.toThrow('unexpected wellness data');
+  });
+
+  it('throws when a write fails', async () => {
+    apiFetch.mockResolvedValue(Response.json({ days: [{ id: '2026-12-10', hrv: 58 }], missing: [] }));
+    writeError = { message: 'new row violates row-level security policy' };
+    await expect(syncGarminWellness('user-1', new Date(2026, 11, 10, 9))).rejects.toThrow('row-level security');
   });
 });
