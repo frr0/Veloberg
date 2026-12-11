@@ -12,7 +12,8 @@ const app = {
   syncStrava: vi.fn(),
   importGarminFit: vi.fn(),
   isRefreshing: false,
-  authUser: null,
+  authUser: null as { id: string } | null,
+  refreshData: vi.fn(async () => undefined),
 };
 
 vi.mock('../../context/AppContext', () => ({
@@ -36,6 +37,8 @@ afterEach(() => {
   act(() => root?.unmount());
   root = null;
   app.isSupabaseMode = false;
+  app.authUser = null;
+  localStorage.clear();
 });
 
 describe('DataSourcesCard', () => {
@@ -65,5 +68,16 @@ describe('DataSourcesCard', () => {
     act(() => root!.render(<DataSourcesCard />));
     expect(window.location.search).toBe('');
     expect(container.textContent).toContain('Strava connected');
+  });
+
+  it('offers the Strava archive import also without Strava connected', () => {
+    app.isSupabaseMode = true;
+    app.authUser = { id: 'user-1' };
+    const container = document.createElement('div');
+    root = createRoot(container);
+    act(() => root!.render(<DataSourcesCard />));
+    expect(container.textContent).toContain('Not connected');
+    expect(container.textContent).toContain('Import your Strava history');
+    expect(container.textContent).toContain('7 days');
   });
 });

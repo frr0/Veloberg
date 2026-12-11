@@ -68,7 +68,7 @@ export const StravaArchiveImport: React.FC<{ userId: string }> = ({ userId }) =>
           <p className="text-xs font-bold text-white">{t('Import your Strava history')}</p>
           <p className="text-xs text-slate-400">
             {t(
-              'Strava lets apps read only about 100 activities every 15 minutes, so reading your whole history through Strava takes hours, even days. Its archive has every recording at once, and is read here, on this device.'
+              'Soon, under Strava’s rules for apps, activities synced from Strava will stay in Veloberg for 7 days only. Your Strava archive is your own data: its activities stay in your account, with their recordings. It is read here, on this device.'
             )}
           </p>
           <ol className="text-xs text-slate-400 list-decimal pl-4 space-y-0.5">
