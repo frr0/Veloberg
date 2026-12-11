@@ -297,11 +297,15 @@
 
       <h3>Intervals.icu</h3>
       <p>
-        If you connect Intervals.icu you enter your personal API key. In account mode
-        the key is stored in our database, readable only by your account, and used to
-        download your activities, wellness data, calendar and power curve, and to upload
-        sessions you record, when you ask us to or when you turn on automatic upload. In local mode it stays in your browser.
-        You can remove it at any time with the disconnect button: the activities,
+        If you connect Intervals.icu you sign in on Intervals.icu and allow Veloberg
+        access, or you enter your personal API key. In account mode the access token or
+        key is stored encrypted and only our server uses it, to download your activities,
+        wellness data, calendar and power curve, and to upload sessions you record, when
+        you ask us to or when you turn on automatic upload. In local mode the key stays in
+        your browser. The data downloaded is kept in your account, so it stays available
+        if Intervals.icu is unreachable, until you disconnect Intervals.icu or delete
+        your account. You can disconnect at any time: Veloberg then asks Intervals.icu to
+        revoke its access, and the activities,
         recordings, wellness, calendar and power curve data imported from Intervals.icu
         are then permanently deleted from this app. Values copied into your profile
         (such as FTP, weight and heart rate), and the fitness values of days on which
@@ -315,6 +319,18 @@
         resulting activity is stored in your account. The file itself is not uploaded.
         With the disconnect button next to Garmin you permanently delete all activities
         imported from <code>.fit</code> files and their recordings.
+      </p>
+
+      <h3>Garmin Connect</h3>
+      <p>
+        Only for accounts enabled one by one (Garmin's personal API terms): if you enter
+        your Garmin Connect personal API key, it is stored encrypted and only our server
+        uses it, to import your rides as <code>.fit</code> files and your daily data (heart
+        rate variability, sleep, resting heart rate, weight, VO2max, steps). Daily data
+        only fills the days Intervals.icu leaves empty. Removing the key stops the imports.
+        Disconnecting Garmin deletes the rides and the days that came only from Garmin;
+        values added to a day that also holds Intervals.icu data go when you disconnect
+        Intervals.icu or delete your account.
       </p>
 
       <h2>Where your data is stored, and who processes it</h2>
