@@ -75,7 +75,10 @@ jobs:
         run: |
           for i in 1 2 3 4 5 6; do
             page=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "$URL/")
-            api=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' -X POST "$URL/api/intervals/revoke")
+            # Intervals.icu and Strava are not configured on previews (503). This route answers 401
+            # without a session only when the Worker has its Supabase and token-key secrets
+            # (200 otherwise), so the check also proves the preview secrets are set.
+            api=$(curl -s --max-time 15 -o /dev/null -w '%{http_code}' "$URL/api/garmin/status")
             if [ "$page" = 200 ] && [ "$api" = 401 ]; then echo "Staging answers"; exit 0; fi
             echo "page $page, api $api: retrying"; sleep 10
           done
