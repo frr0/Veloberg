@@ -55,18 +55,12 @@ import {
   stateCookie,
   verifyState,
 } from './state';
+import { STRAVA_RETENTION_DAYS } from './expiry';
 
-const SYNC_WINDOW_DAYS = 60;
+/** No more than Veloberg may keep: Strava API data stays at most 7 days (./expiry.ts). */
+const SYNC_WINDOW_DAYS = STRAVA_RETENTION_DAYS;
 const SYNC_PAGE_SIZE = 100;
 const SYNC_MAX_PAGES = 5;
-/**
- * History older than the sync window is imported a batch at a time: each sync
- * reads at most this many pages, going back from the oldest stored activity.
- * 5 pages of 200 keep one sync within a handful of calls of Strava's shared
- * rate limit while importing up to 1000 activities.
- */
-const HISTORY_PAGE_SIZE = 200;
-const HISTORY_MAX_PAGES = 5;
 /**
  * The profile (weight, FTP) changes rarely: a sync reads it again only when the
  * last read is older than this, saving one Strava call on most syncs.
@@ -418,52 +412,16 @@ async function syncUser(
     );
   }
 
-  // Older activities uploaded later reach the account through the webhook, so
-  // once the history is complete a sync no longer asks Strava for it.
-  const history = conn.history_complete
-    ? { imported: 0, complete: true }
-    : await importHistory(db, token, conn.user_id);
-
+  // Only the last days: older Strava API data may not be kept (Policy 6.2).
+  // The rider's whole history comes from the Strava archive import.
   const now = new Date().toISOString();
   await db.patchStravaConnection(conn.user_id, {
     status: 'connected',
     last_synced_at: now,
     last_error: null,
     ...(profile ? { athlete_profile: profile, profile_synced_at: now } : {}),
-    ...(history.complete && !conn.history_complete ? { history_complete: true } : {}),
   });
-  return { synced: fetched.length + history.imported, removed };
-}
-
-/**
- * Imports activities older than the oldest stored Strava activity, at most
- * HISTORY_MAX_PAGES pages per call. Each page is saved as it arrives, so the
- * next sync carries on from where this one stopped. `complete` says Strava
- * returned a short page: nothing older is left, and later syncs skip this.
- *
- * `start_date_local` is local wall-clock time, while `before` is UTC: one day
- * of margin keeps time zones from skipping an activity. The overlap is
- * harmless, since rows are upserted on their Strava id.
- */
-async function importHistory(
-  db: SupabaseAdmin,
-  token: string,
-  userId: string
-): Promise<{ imported: number; complete: boolean }> {
-  const oldest = await db.oldestStravaActivityStart(userId);
-  const oldestMs = oldest ? Date.parse(oldest) : NaN;
-  const beforeEpoch = Number.isFinite(oldestMs)
-    ? Math.floor(oldestMs / 1000) + 86400
-    : Math.floor(Date.now() / 1000);
-
-  let imported = 0;
-  for (let page = 1; page <= HISTORY_MAX_PAGES; page++) {
-    const batch = await listActivities(token, { before: beforeEpoch }, page, HISTORY_PAGE_SIZE);
-    await db.upsertActivities(batch.map((a) => mapActivityRow(userId, a)));
-    imported += batch.length;
-    if (batch.length < HISTORY_PAGE_SIZE) return { imported, complete: true };
-  }
-  return { imported, complete: false };
+  return { synced: fetched.length, removed };
 }
 
 // --- Upload --------------------------------------------------------------------

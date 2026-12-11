@@ -246,17 +246,28 @@ export class SupabaseAdmin {
     return rows.map((r) => r.external_id);
   }
 
-  /** Start (`start_date_local`) of the user's oldest stored Strava activity, or null without any. */
-  async oldestStravaActivityStart(userId: string): Promise<string | null> {
+  async listStravaActivitiesWrittenBefore(beforeIso: string): Promise<Array<{ user_id: string; external_id: string }>> {
     const res = await this.rest(
-      `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava` +
-        `&select=start_date_local&order=start_date_local.asc&limit=1`
+      `activities?provider=eq.strava&updated_at=lt.${encodeURIComponent(beforeIso)}&select=user_id,external_id`
     );
-    const rows = (await res.json()) as Array<{ start_date_local: string | null }>;
-    return rows[0]?.start_date_local ?? null;
+    return (await res.json()) as Array<{ user_id: string; external_id: string }>;
   }
 
-    /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
+  /** Deletes the Strava API rows of every user last written before `beforeIso`. Returns how many. */
+  async deleteStravaActivitiesWrittenBefore(beforeIso: string): Promise<number> {
+    const res = await this.rest(
+      `activities?provider=eq.strava&updated_at=lt.${encodeURIComponent(beforeIso)}&select=id`,
+      { method: 'DELETE', headers: { Prefer: 'return=representation' } }
+    );
+    return ((await res.json()) as unknown[]).length;
+  }
+
+  /** Users with a Strava connection. */
+  async listStravaUserIds(): Promise<string[]> {
+    const res = await this.rest('provider_connections?provider=eq.strava&select=user_id');
+    return ((await res.json()) as Array<{ user_id: string }>).map((r) => r.user_id);
+  }
+
   async deleteStravaActivities(userId: string, externalIds?: string[]): Promise<number> {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;

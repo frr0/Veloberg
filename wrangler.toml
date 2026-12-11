@@ -81,6 +81,11 @@ namespace_id = "1004"
 [observability]
 enabled = true
 
+# Once a day: deletes Strava API data older than 7 days (Strava API Policy 6.2,
+# worker/strava/expiry.ts). Production only: previews run no cron triggers.
+[triggers]
+crons = ["17 3 * * *"]
+
 # Previews: one per pull request, built and published by .github/workflows/preview.yml
 # at https://pr-<number>-velopulse.velopulse-app.workers.dev and deleted when the
 # pull request closes. Previews get none of the bindings above unless repeated

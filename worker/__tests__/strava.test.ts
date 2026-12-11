@@ -341,40 +341,18 @@ describe('history import', () => {
 
   const historyCalls = (listed: URL[]) => listed.filter((u) => u.searchParams.has('before'));
 
-  it('goes back from the oldest stored activity, with a day of margin', async () => {
-    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 145 });
+  it('reads only the last 7 days and never asks Strava for older history (Policy 6.2)', async () => {
+    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 5000 });
+    const start = Date.now();
     const res = await sync();
     expect(res.status).toBe(200);
-    const calls = historyCalls(stub.listed);
-    expect(calls).toHaveLength(1);
-    expect(Number(calls[0].searchParams.get('before'))).toBe(Date.parse('2026-12-03T18:51:59Z') / 1000 + 86400);
-    expect(stub.upserted()).toBe(145);
-    expect(await res.json()).toEqual({ synced: 145, removed: 0 });
-  });
-
-  it('starts from now when no Strava activity is stored yet', async () => {
-    const stub = stubHistory({ oldest: null, history: 0 });
-    const before = Math.floor(Date.now() / 1000);
-    expect((await sync()).status).toBe(200);
-    const calls = historyCalls(stub.listed);
-    expect(calls).toHaveLength(1);
-    expect(Number(calls[0].searchParams.get('before'))).toBeGreaterThanOrEqual(before);
-  });
-
-  it('reads at most five pages per sync and saves each page', async () => {
-    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 5000 });
-    expect((await sync()).status).toBe(200);
-    const calls = historyCalls(stub.listed);
-    expect(calls.map((u) => u.searchParams.get('page'))).toEqual(['1', '2', '3', '4', '5']);
-    expect(calls.every((u) => u.searchParams.get('per_page') === '200')).toBe(true);
-    expect(stub.upserted()).toBe(1000);
-    expect(stub.saved().history_complete).toBeUndefined();
-  });
-
-  it('marks the history complete once Strava returns a short page', async () => {
-    const stub = stubHistory({ oldest: '2026-12-03T18:51:59+00:00', history: 145 });
-    expect((await sync()).status).toBe(200);
-    expect(stub.saved().history_complete).toBe(true);
+    expect(historyCalls(stub.listed)).toHaveLength(0);
+    expect(stub.listed).toHaveLength(1);
+    const after = Number(stub.listed[0].searchParams.get('after')) * 1000;
+    expect(start - after).toBeGreaterThanOrEqual(7 * 86400_000 - 1000);
+    expect(start - after).toBeLessThan(7 * 86400_000 + 60_000);
+    expect(stub.upserted()).toBe(0);
+    expect(await res.json()).toEqual({ synced: 0, removed: 0 });
   });
 
   it('asks Strava for no history once it is complete: one call for the recent window', async () => {
