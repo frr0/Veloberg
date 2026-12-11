@@ -907,8 +907,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Garmin Connect (Personal API, allowed accounts only): new rides through
         // the .FIT path. A failure is shown; the refresh goes on.
         const garminConn = providerConnections.find((c) => c.provider === 'garmin' && c.status === 'connected');
-        const { garminConnectReady } = await import('../services/garmin');
-        if (garminConn && (await garminConnectReady(providerConnections))) {
+        if (garminConn) {
           try {
             const { syncGarminActivities } = await import('../services/garmin');
             const garmin = await syncGarminActivities(authUser.id, garminConn.last_synced_at);

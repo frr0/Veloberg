@@ -19,16 +19,6 @@ export async function getGarminStatus(): Promise<GarminStatus> {
 }
 
 /**
- * Whether a refresh should read Garmin Connect: a connected `garmin` row is
- * not enough, since importing a .FIT file creates one without any key. Only a
- * key the Worker holds (and an account it allows) counts.
- */
-export async function garminConnectReady(connections: Array<{ provider: string; status: string }>): Promise<boolean> {
-  if (!connections.some((c) => c.provider === 'garmin' && c.status === 'connected')) return false;
-  return (await getGarminStatus()).keyStored;
-}
-
-/**
  * Sends a Garmin Personal API key to the Worker, which checks it with Garmin
  * and stores it encrypted. The browser never sees it again.
  */
@@ -100,14 +90,18 @@ export interface GarminSyncResult {
 /**
  * Imports the cycling activities recorded on Garmin Connect since the last
  * sync: each original .FIT file goes through the same parser and duplicate
- * check as a manual upload. Throws on a list or download failure; rides
- * imported before the failure stay.
+ * check as a manual upload. Does nothing without a stored key. Throws on a
+ * list or download failure; rides imported before the failure stay.
  */
 export async function syncGarminActivities(
   userId: string,
   lastSyncedAt: string | null | undefined,
   now = new Date()
 ): Promise<GarminSyncResult> {
+  // A .FIT import marks Garmin as connected without any key: nothing to read then.
+  const status = await getGarminStatus();
+  if (!status.allowed || !status.keyStored) return { imported: 0, duplicates: 0 };
+
   const { DuplicateActivityError, garminImportedExternalIds, importFitFileToDatabase, markGarminSynced } =
     await import('./supabase/fitImport');
   const startDate = garminSyncStartDate(lastSyncedAt, now);
