@@ -863,6 +863,7 @@ export const it: Record<string, string> = {
   "Failed to start Strava OAuth.": "Impossibile avviare l'autorizzazione Strava.",
   "Strava sync failed.": "Sincronizzazione Strava non riuscita.",
   "Garmin Connect sync failed.": "Sincronizzazione Garmin Connect non riuscita.",
+  "Garmin Connect wellness sync failed.": "Lettura dei dati giornalieri da Garmin Connect non riuscita.",
   "Synced {n} activities from Strava to your database.": "Sincronizzate {n} attività da Strava nel tuo database.",
   "Activity \"{name}\" imported from .FIT and saved to Supabase!": "Attività \"{name}\" importata dal .FIT e salvata.",
   "Failed to import .FIT file.": "Impossibile importare il file .FIT.",

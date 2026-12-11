@@ -932,6 +932,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const bundle = await loadUserBundle(authUser.id, authUser.email);
           applySupabaseBundle(bundle, authUser.id);
         }
+        // Garmin daily wellness after Intervals.icu, which stays the main source:
+        // Garmin only fills the days and values still empty. A failure is shown.
+        if (garminConn) {
+          try {
+            const { syncGarminWellness } = await import('../services/garminWellness');
+            if ((await syncGarminWellness(authUser.id)) > 0) {
+              applySupabaseBundle(await loadUserBundle(authUser.id, authUser.email), authUser.id);
+            }
+          } catch (err: any) {
+            setError(syncError ?? (err?.message || t('Garmin Connect wellness sync failed.')));
+          }
+        }
       } catch (err: any) {
         setError(err?.message || t('Sync failed.'));
       } finally {
