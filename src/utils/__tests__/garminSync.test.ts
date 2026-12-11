@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiFetch = vi.fn();
+/** What `GET /api/garmin/status` answers; kept apart so the other calls keep their order. */
+let garminStatus = { allowed: true, keyStored: true };
+const statusFetch = vi.fn();
 vi.mock('../../services/workerApi', () => ({
-  apiFetch: (...args: unknown[]) => apiFetch(...args),
+  apiFetch: (...args: unknown[]) =>
+    args[0] === 'garmin/status' ? (statusFetch(), Promise.resolve(Response.json(garminStatus))) : apiFetch(...args),
   callBackend: vi.fn(),
 }));
 
@@ -74,6 +78,18 @@ describe('syncGarminActivities', () => {
     importFitFileToDatabase.mockReset();
     garminImportedExternalIds.mockReset().mockResolvedValue([]);
     markGarminSynced.mockReset().mockResolvedValue(undefined);
+    garminStatus = { allowed: true, keyStored: true };
+    statusFetch.mockReset();
+  });
+
+  it('asks nothing of Garmin for a connection made by a .FIT import, without a key', async () => {
+    for (const status of [{ allowed: false, keyStored: false }, { allowed: true, keyStored: false }]) {
+      garminStatus = status;
+      expect(await syncGarminActivities('user-1', null, NOW)).toEqual({ imported: 0, duplicates: 0 });
+    }
+    expect(statusFetch).toHaveBeenCalledTimes(2);
+    expect(apiFetch).not.toHaveBeenCalled();
+    expect(markGarminSynced).not.toHaveBeenCalled();
   });
 
   function answer(body: unknown) {

@@ -90,14 +90,18 @@ export interface GarminSyncResult {
 /**
  * Imports the cycling activities recorded on Garmin Connect since the last
  * sync: each original .FIT file goes through the same parser and duplicate
- * check as a manual upload. Throws on a list or download failure; rides
- * imported before the failure stay.
+ * check as a manual upload. Does nothing without a stored key. Throws on a
+ * list or download failure; rides imported before the failure stay.
  */
 export async function syncGarminActivities(
   userId: string,
   lastSyncedAt: string | null | undefined,
   now = new Date()
 ): Promise<GarminSyncResult> {
+  // A .FIT import marks Garmin as connected without any key: nothing to read then.
+  const status = await getGarminStatus();
+  if (!status.allowed || !status.keyStored) return { imported: 0, duplicates: 0 };
+
   const { DuplicateActivityError, garminImportedExternalIds, importFitFileToDatabase, markGarminSynced } =
     await import('./supabase/fitImport');
   const startDate = garminSyncStartDate(lastSyncedAt, now);
