@@ -183,9 +183,13 @@ const fitTime = (value: unknown): number => {
 };
 
 export async function pointsFromFit(bytes: Uint8Array): Promise<TrackPoint[]> {
+  return (await readFit(bytes)).points;
+}
+
+async function readFit(bytes: Uint8Array): Promise<ArchiveFile> {
   const { Decoder, Stream } = await import('@garmin/fitsdk');
   const stream = Stream.fromByteArray(bytes);
-  if (!Decoder.isFIT(stream)) return [];
+  if (!Decoder.isFIT(stream)) return { points: [] };
   const { messages } = new Decoder(stream).read({
     applyScaleAndOffset: true,
     expandSubFields: true,
@@ -195,7 +199,8 @@ export async function pointsFromFit(bytes: Uint8Array): Promise<TrackPoint[]> {
     mergeHeartRates: true,
   });
   const records = (messages?.recordMesgs ?? []) as Array<Record<string, unknown>>;
-  return records.map((r) => ({
+  const session = (messages?.sessionMesgs?.[0] ?? {}) as Record<string, unknown>;
+  const points = records.map((r) => ({
     t: fitTime(r.timestamp),
     lat: degrees(r.positionLat),
     lng: degrees(r.positionLong),
@@ -206,22 +211,45 @@ export async function pointsFromFit(bytes: Uint8Array): Promise<TrackPoint[]> {
     dist: num(r.distance),
     speed: num(r.enhancedSpeed) ?? num(r.speed),
   }));
+  return {
+    points,
+    sport: session.sport !== undefined ? String(session.sport) : undefined,
+    subSport: session.subSport !== undefined ? String(session.subSport) : undefined,
+  };
 }
 
 // ---------------------------------------------------------------------------
 
-/** The streams of one archive file, by its name (`.fit`, `.gpx`, `.tcx`, each also `.gz`). */
-export async function streamsFromArchiveFile(name: string, bytes: Uint8Array): Promise<ActivityStream[]> {
+/** The samples of one archive file and the sport it names, when it names one. */
+export interface ArchiveFile {
+  points: TrackPoint[];
+  sport?: string;
+  subSport?: string;
+}
+
+/** Reads one archive file, by its name (`.fit`, `.gpx`, `.tcx`, each also `.gz`). */
+export async function readArchiveFile(name: string, bytes: Uint8Array): Promise<ArchiveFile> {
   let lower = name.toLowerCase();
   let data = bytes;
   if (lower.endsWith('.gz')) {
     data = gunzipSync(bytes);
     lower = lower.slice(0, -3);
   }
-  if (lower.endsWith('.fit')) return streamsFromPoints(await pointsFromFit(data));
+  if (lower.endsWith('.fit')) return readFit(data);
   // Some exports put spaces or a byte order mark before the XML declaration.
-  const text = strFromU8(data).replace(/^﻿/, '');
-  if (lower.endsWith('.gpx')) return streamsFromPoints(pointsFromGpx(text));
-  if (lower.endsWith('.tcx')) return streamsFromPoints(pointsFromTcx(text));
-  return [];
+  const text = strFromU8(data).replace(/^\uFEFF/, '');
+  if (lower.endsWith('.gpx')) {
+    const trk = /<(?:[\w-]+:)?trk\b[^>]*>([\s\S]*?)<(?:[\w-]+:)?trkseg\b/i.exec(text);
+    return { points: pointsFromGpx(text), sport: trk ? tagText(trk[1], 'type')?.trim() : undefined };
+  }
+  if (lower.endsWith('.tcx')) {
+    const activity = /<(?:[\w-]+:)?Activity\b([^>]*)>/i.exec(text);
+    return { points: pointsFromTcx(text), sport: activity ? attr(activity[1], 'Sport') : undefined };
+  }
+  return { points: [] };
+}
+
+/** The streams of one archive file, by its name (`.fit`, `.gpx`, `.tcx`, each also `.gz`). */
+export async function streamsFromArchiveFile(name: string, bytes: Uint8Array): Promise<ActivityStream[]> {
+  return streamsFromPoints((await readArchiveFile(name, bytes)).points);
 }

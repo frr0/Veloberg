@@ -1158,7 +1158,6 @@ export const it: Record<string, string> = {
   "Import the Strava archive again": "Importa di nuovo l'archivio di Strava",
   "Choose the Strava archive (.zip)": "Scegli l'archivio di Strava (.zip)",
   "{n} activities imported: records, sections and charts now read them from your account.": "{n} attività importate: record, tratti e grafici ora le leggono dal tuo account.",
-  "{n} activities of the archive are not in your account (not synced from Strava): skipped.": "{n} attività dell'archivio non sono nel tuo account (non sincronizzate da Strava): saltate.",
   "{n} without a recording (manual entries).": "{n} senza registrazione (inserite a mano).",
   "{n} could not be imported: import the archive again to retry them.": "{n} non sono state importate: importa di nuovo l'archivio per riprovarle.",
   "This file is not a Strava archive: it has no activities.csv. Choose the .zip Strava sent you.": "Questo file non è un archivio di Strava: non contiene activities.csv. Scegli il file .zip che ti ha mandato Strava.",

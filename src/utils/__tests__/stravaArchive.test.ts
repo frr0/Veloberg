@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gzipSync, strToU8, zipSync } from 'fflate';
 import type { Activity } from '../../types/intervals';
 
-const mockLoadAll = vi.fn();
+const mockSaveRow = vi.fn();
 const mockSave = vi.fn();
 
 vi.mock('../../services/activityStreams', () => ({
   saveActivityStreams: (...args: unknown[]) => mockSave(...args),
 }));
-vi.mock('../../services/supabase/bundle', () => ({
-  loadAllActivities: (...args: unknown[]) => mockLoadAll(...args),
+vi.mock('../../services/supabase/archiveActivities', () => ({
+  saveArchiveActivity: (...args: unknown[]) => mockSaveRow(...args),
 }));
 
 import { archiveActivities, parseCsv } from '../../services/stravaArchive/csv';
@@ -68,9 +68,9 @@ describe('activities.csv', () => {
 
   it('finds the id and the file whatever the language of the columns', () => {
     expect(archiveActivities(CSV)).toEqual([
-      { id: '11247789832', file: 'activities/12000000001.gpx' },
-      { id: '9010632816', file: 'activities/9600000002.tcx.gz' },
-      { id: '777', file: 'activities/777.gpx' },
+      { id: '11247789832', file: 'activities/12000000001.gpx', name: 'Maddalena e Superga', type: 'Giro in bici' },
+      { id: '9010632816', file: 'activities/9600000002.tcx.gz', name: 'Superga 04/05', type: 'Giro in bici' },
+      { id: '777', file: 'activities/777.gpx', name: 'Not synced', type: 'Giro in bici' },
     ]);
   });
 });
@@ -132,11 +132,12 @@ describe('recordings', () => {
 });
 
 describe('importStravaArchive', () => {
-  const stravaRide = (id: string): Activity => ({ id, name: 'R', type: 'Ride', start_date_local: '2024-01-01T08:00:00', source: 'strava' });
+  const order: string[] = [];
 
   beforeEach(() => {
-    mockLoadAll.mockReset().mockResolvedValue([stravaRide('11247789832'), stravaRide('9010632816'), stravaRide('555')]);
-    mockSave.mockReset().mockResolvedValue(undefined);
+    order.length = 0;
+    mockSaveRow.mockReset().mockImplementation(async (_user: string, act: Activity) => void order.push(`row ${act.id}`));
+    mockSave.mockReset().mockImplementation(async (_provider: string, id: string) => void order.push(`streams ${id}`));
     globalThis.localStorage?.clear?.();
   });
 
@@ -152,15 +153,26 @@ describe('importStravaArchive', () => {
       }),
     ]);
 
-  it('keeps in the account the recordings of the activities stored there', async () => {
+  it('keeps every activity with a recording as a row of its own, with its streams', async () => {
     const progress = vi.fn();
     const result = await importStravaArchive(archive(), 'user-1', progress);
-    expect(result).toEqual({ saved: 2, notInAccount: 1, withoutTrack: 0, failed: 0 });
+    expect(result).toEqual({ saved: 3, withoutTrack: 0, failed: 0 });
     expect(mockSave.mock.calls.map((c) => [c[0], c[1]]).sort()).toEqual([
-      ['strava', '11247789832'],
-      ['strava', '9010632816'],
+      ['strava_archive', '11247789832'],
+      ['strava_archive', '777'],
+      ['strava_archive', '9010632816'],
     ]);
-    expect(progress).toHaveBeenLastCalledWith({ phase: 'saving', done: 2, total: 2 });
+    const rows = new Map(mockSaveRow.mock.calls.map((c) => [(c[1] as Activity).id, c[1] as Activity]));
+    expect(mockSaveRow.mock.calls.every((c) => c[0] === 'user-1')).toBe(true);
+    const superga = rows.get('11247789832')!;
+    expect(superga.name).toBe('Maddalena e Superga');
+    expect(superga.type).toBe('Ride');
+    expect(superga.distance).toBeGreaterThan(0);
+    expect(superga.moving_time).toBeGreaterThan(0);
+    expect(rows.get('9010632816')!.type).toBe('Ride');
+    // The Worker keeps streams only for an existing row.
+    for (const id of rows.keys()) expect(order.indexOf(`row ${id}`)).toBeLessThan(order.indexOf(`streams ${id}`));
+    expect(progress).toHaveBeenLastCalledWith({ phase: 'saving', done: 3, total: 3 });
   });
 
   it('waits and retries when the Worker says to', async () => {
@@ -174,8 +186,8 @@ describe('importStravaArchive', () => {
       // Reading the .zip is real work: the clock moves until the import is done.
       for (let i = 0; i < 50 && !settled; i++) await vi.advanceTimersByTimeAsync(5_000);
       const result = await pending;
-      expect(result.saved).toBe(2);
-      expect(mockSave).toHaveBeenCalledTimes(3);
+      expect(result.saved).toBe(3);
+      expect(mockSave).toHaveBeenCalledTimes(4);
     } finally {
       vi.useRealTimers();
     }

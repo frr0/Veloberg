@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityStream } from '../../services/intervals/api';
-import { activityFromArchiveStreams, elevationGain } from '../../services/stravaArchive/summary';
-import { streamsFromPoints, type TrackPoint } from '../../services/stravaArchive/tracks';
+import { activityFromArchiveStreams, archiveActivityType, elevationGain } from '../../services/stravaArchive/summary';
+import { readArchiveFile, streamsFromPoints, type TrackPoint } from '../../services/stravaArchive/tracks';
+import { strToU8 } from 'fflate';
 
 const START = Date.UTC(2024, 3, 23, 10, 0, 0);
 
@@ -147,5 +148,46 @@ describe('elevationGain', () => {
 
   it('counts a steady climb and skips the descents', () => {
     expect(elevationGain([100, 105, 110, 100, 95, 120, null, 125])).toBe(40);
+  });
+});
+
+describe('archiveActivityType', () => {
+  it('reads the sport the file names', () => {
+    expect(archiveActivityType('cycling')).toBe('Ride');
+    expect(archiveActivityType('cycling', 'indoor_cycling')).toBe('VirtualRide');
+    expect(archiveActivityType('Biking')).toBe('Ride');
+    expect(archiveActivityType('running')).toBe('Run');
+  });
+
+  it('falls back on the type in activities.csv, in the language of the account', () => {
+    expect(archiveActivityType(undefined, undefined, 'Giro in bici')).toBe('Ride');
+    expect(archiveActivityType(undefined, undefined, 'Virtual Ride')).toBe('VirtualRide');
+    expect(archiveActivityType(undefined, undefined, 'E-Bike Ride')).toBe('Ride');
+    expect(archiveActivityType(undefined, undefined, 'Corsa')).toBe('Run');
+    expect(archiveActivityType(undefined, undefined, 'Escursione')).toBe('Walk');
+  });
+
+  it('does not take an unknown sport for a ride', () => {
+    expect(archiveActivityType(undefined, undefined, 'Weight Training')).toBe('Workout');
+    expect(archiveActivityType()).toBe('Workout');
+  });
+});
+
+describe('readArchiveFile', () => {
+  it('reads the sport of a GPX track and of a TCX activity', async () => {
+    const gpx = '<gpx><trk><name>x</name><type>cycling</type><trkseg><trkpt lat="45" lon="7"><time>2024-04-23T10:00:00Z</time></trkpt></trkseg></trk></gpx>';
+    const tcx = '<TrainingCenterDatabase><Activities><Activity Sport="Running"><Lap><Track><Trackpoint><Time>2024-04-23T10:00:00Z</Time></Trackpoint></Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+    expect((await readArchiveFile('activities/1.gpx', strToU8(gpx))).sport).toBe('cycling');
+    expect((await readArchiveFile('activities/2.tcx', strToU8(tcx))).sport).toBe('Running');
+    expect((await readArchiveFile('activities/3.txt', strToU8('x'))).points).toEqual([]);
+  });
+});
+
+describe('route on the row', () => {
+  it('keeps at most about 500 points of the route', () => {
+    const activity = activityFromArchiveStreams({ id: '1', startMs: START, streams: streamsFromPoints(ride(3000)) });
+    expect(activity.icu_latlng!.length).toBeLessThanOrEqual(501);
+    expect(activity.icu_latlng!.length).toBeGreaterThan(400);
+    expect(activity.icu_latlng![0]).toEqual([45, 7]);
   });
 });

@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { t } from '../i18n';
 import { forgetAccountHistory } from '../services/records';
 import { stravaStreamsImported } from '../services/savedSections';
+import { useTrainingData } from '../context/AppContext';
 import {
   ArchiveProgress,
   ArchiveResult,
@@ -17,6 +18,7 @@ import { fileAccept } from '../utils/platform';
  * archive, until it was imported on this device, then a short line to do it again.
  */
 export const StravaArchiveImport: React.FC<{ userId: string }> = ({ userId }) => {
+  const { refreshData } = useTrainingData();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [imported, setImported] = useState(() => stravaArchiveImported(userId));
   const [progress, setProgress] = useState<ArchiveProgress | null>(null);
@@ -37,6 +39,8 @@ export const StravaArchiveImport: React.FC<{ userId: string }> = ({ userId }) =>
       setImported(stravaArchiveImported(userId));
       forgetAccountHistory();
       stravaStreamsImported();
+      // The archive activities are new rows: load them into the app.
+      void refreshData().catch(() => {});
     } catch (err) {
       setError(
         err instanceof NotStravaArchiveError
@@ -116,13 +120,6 @@ export const StravaArchiveImport: React.FC<{ userId: string }> = ({ userId }) =>
       {result && (
         <div className="text-xs text-v-mint space-y-0.5">
           <p>{t('{n} activities imported: records, sections and charts now read them from your account.', { n: result.saved })}</p>
-          {result.notInAccount > 0 && (
-            <p className="text-slate-400">
-              {t('{n} activities of the archive are not in your account (not synced from Strava): skipped.', {
-                n: result.notInAccount,
-              })}
-            </p>
-          )}
           {result.withoutTrack > 0 && (
             <p className="text-slate-400">{t('{n} without a recording (manual entries).', { n: result.withoutTrack })}</p>
           )}

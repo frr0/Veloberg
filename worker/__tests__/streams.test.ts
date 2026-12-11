@@ -152,6 +152,13 @@ describe('streams endpoints', () => {
     expect(JSON.parse(body)).toEqual(STREAMS);
   });
 
+  it('stores the streams of a Strava archive activity under their own provider', async () => {
+    const { call, r2 } = setup();
+    const sent = new Uint8Array(gzipSync(JSON.stringify(STREAMS)));
+    expect((await call('PUT', '/api/streams/strava_archive/ride-alice', 'alice', sent)).status).toBe(200);
+    expect(r2.keys()).toEqual(['streams/alice/strava_archive/ride-alice.json']);
+  });
+
   it('accepts plain JSON from apps that cannot compress', async () => {
     const { call, r2 } = setup();
     expect((await call('PUT', '/api/streams/intervals/i1', 'alice', JSON.stringify(STREAMS))).status).toBe(200);
@@ -269,6 +276,15 @@ describe('stream clean-up', () => {
       'streams/alice/manual/m.json',
       'streams/bob/strava/7.json',
     ]);
+  });
+
+  it('Strava disconnect keeps the streams of the Strava archive, which are the rider’s own', async () => {
+    const { call, r2 } = setup();
+    await seed(r2.bucket);
+    await r2.bucket.put('streams/alice/strava_archive/7.json', new ArrayBuffer(1));
+    expect((await call('POST', '/api/strava/disconnect', 'alice')).status).toBe(200);
+    expect(r2.keys()).toContain('streams/alice/strava_archive/7.json');
+    expect(r2.keys()).not.toContain('streams/alice/strava/7.json');
   });
 
   it('a Strava delete event removes the stream of that activity', async () => {
