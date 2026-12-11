@@ -46,7 +46,7 @@ const SOURCES = {
   weight: { dailyWeightSummaries: [{ summaryDate: '2026-12-10', latestWeight: { weight: 71.43, calendarDate: '2026-12-10' } }] },
   maxmet: [
     { generic: { calendarDate: '2026-12-09', vo2MaxPreciseValue: 51.6, vo2MaxValue: 52 }, cycling: { calendarDate: '2026-12-09', vo2MaxPreciseValue: 55.2 } },
-    { generic: { calendarDate: '2026-12-10', vo2MaxValue: 52 } },
+    { generic: { calendarDate: '2026-12-10', vo2MaxValue: 52 }, cycling: { calendarDate: '2026-12-10' } },
   ],
 };
 
@@ -93,7 +93,8 @@ describe('wellnessRange', () => {
 
 type Call = { method: string; url: string; auth: string | null };
 
-function stub(opts: { stored?: boolean; failing?: string[] } = {}): Call[] {
+function stub(opts: { stored?: boolean; failing?: string[]; empty?: boolean; refusedAfter?: number } = {}): Call[] {
+  let dataCalls = 0;
   const calls: Call[] = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -106,8 +107,15 @@ function stub(opts: { stored?: boolean; failing?: string[] } = {}): Call[] {
     if (url.startsWith('https://db.example/rest/v1/provider_connections')) {
       return Response.json(opts.stored === false ? [] : [{ api_key: await encryptToken(KEY, TOKEN_KEY, 'garmin:alice'), status: 'connected' }]);
     }
-    if (url.endsWith('/personal-api-key/token')) return new Response('a.eyJleHAiOjk5OTk5OTk5OTl9.b');
+    if (url.endsWith('/personal-api-key/token')) {
+      // With refusedAfter, Garmin refuses the key from the second exchange on.
+      if (opts.refusedAfter !== undefined && calls.filter((c) => c.url.endsWith('/token')).length > 1) return new Response(null, { status: 401 });
+      return new Response('a.eyJleHAiOjk5OTk5OTk5OTl9.b');
+    }
     const path = new URL(url).pathname;
+    dataCalls++;
+    if (opts.refusedAfter !== undefined && dataCalls > opts.refusedAfter) return new Response(null, { status: 401 });
+    if (opts.empty) return new Response(null, { status: 204 });
     if (opts.failing?.some((f) => path.includes(f))) return new Response(null, { status: 500 });
     if (path.startsWith('/hrv-service/')) return Response.json(SOURCES.hrv);
     if (path.startsWith('/sleep-service/')) return Response.json(SOURCES.sleep);
@@ -164,5 +172,21 @@ describe('GET /api/garmin/wellness', () => {
     expect((await get('start=2026-12-09&end=2026-12-10', 'jwt-alice', { GARMIN_ALLOWED_USER_IDS: 'carol' })).status).toBe(403);
     stub({ stored: false });
     expect((await get('start=2026-12-09&end=2026-12-10')).status).toBe(409);
+  });
+
+  it('treats 204 as no data, and 502 only when every endpoint fails', async () => {
+    stub({ empty: true });
+    const empty = await get('start=2026-12-09&end=2026-12-10');
+    expect(empty.status).toBe(200);
+    expect(await empty.json()).toEqual({ days: [], missing: [] });
+    stub({ failing: ['/hrv-service/', '/sleep-service/', '/usersummary-service/', '/weight-service/', '/metrics-service/'] });
+    expect((await get('start=2026-12-09&end=2026-12-10')).status).toBe(502);
+  });
+
+  it('stops with the key error when Garmin refuses the key mid-way', async () => {
+    stub({ refusedAfter: 2 });
+    const res = await get('start=2026-12-09&end=2026-12-10');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'garmin_key_refused' });
   });
 });

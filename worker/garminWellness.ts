@@ -97,8 +97,14 @@ export function mapGarminWellness(src: GarminWellnessSources): GarminWellnessDay
   for (const m of list(src.maxmet)) {
     const o = obj(m);
     // The cycling value when the device computes one, otherwise the generic one.
-    const v = obj(o?.cycling) ?? obj(o?.generic);
-    set(date(v?.calendarDate), 'vo2max', num(v?.vo2MaxPreciseValue) ?? num(v?.vo2MaxValue));
+    for (const v of [obj(o?.cycling), obj(o?.generic)]) {
+      const value = num(v?.vo2MaxPreciseValue) || num(v?.vo2MaxValue);
+      const id = date(v?.calendarDate);
+      if (id && value) {
+        set(id, 'vo2max', value);
+        break;
+      }
+    }
   }
 
   return [...days.values()].filter((d) => Object.keys(d).length > 1).sort((a, b) => a.id.localeCompare(b.id));

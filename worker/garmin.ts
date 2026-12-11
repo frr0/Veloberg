@@ -405,10 +405,14 @@ export async function handleGarminWellness(request: Request, env: Env): Promise<
       missing.push(name);
       continue;
     }
-    sources[name] = await upstream.json().catch(() => {
+    // 204 or an empty body: Garmin has nothing for the range, which is not a failure.
+    const text = upstream.status === 204 ? '' : await upstream.text();
+    if (!text.trim()) continue;
+    try {
+      sources[name] = JSON.parse(text);
+    } catch {
       missing.push(name);
-      return undefined;
-    });
+    }
   }
   if (missing.length === calls.length) return json({ error: 'Garmin wellness data could not be read.' }, 502);
   return json({ days: mapGarminWellness(sources), missing });
