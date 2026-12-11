@@ -94,7 +94,7 @@ async function request<T>(endpoint: string, apiKey: string): Promise<T> {
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
       throw new IntervalsApiError(
-        'Invalid API Key or unauthorized access. Please verify your Intervals.icu API Key.',
+        'Intervals.icu refused access. Reconnect Intervals.icu in Settings, Data Sources.',
         response.status
       );
     }
@@ -203,7 +203,7 @@ export async function uploadActivityFitToIntervals(params: {
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
       throw new IntervalsApiError(
-        'Intervals.icu ha rifiutato il caricamento: controlla la tua API Key.',
+        'Intervals.icu ha rifiutato il caricamento: ricollega Intervals.icu in Impostazioni, Fonti dati.',
         response.status
       );
     }
@@ -216,7 +216,7 @@ export async function uploadActivityFitToIntervals(params: {
 function describeStreamsError(err: unknown): string {
   if (err instanceof IntervalsApiError) {
     if (err.status === 401 || err.status === 403) {
-      return 'Intervals.icu ha rifiutato la richiesta: controlla la chiave API.';
+      return 'Intervals.icu ha rifiutato la richiesta: ricollega Intervals.icu in Impostazioni, Fonti dati.';
     }
     if (err.status === 404) {
       return 'Intervals.icu non trova questa attività.';

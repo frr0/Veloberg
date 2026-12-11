@@ -13,6 +13,7 @@ export const API_BASE = Capacitor.isNativePlatform()
 
 export type ApiPath =
   | 'intervals/connect'
+  | 'intervals/authorize'
   | 'garmin/connect'
   | 'garmin/status'
   | 'garmin/key/delete'

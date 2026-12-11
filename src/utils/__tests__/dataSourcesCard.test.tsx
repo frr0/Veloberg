@@ -28,6 +28,12 @@ vi.mock('../../services/garmin', () => ({
   getGarminStatus: vi.fn(async () => ({ allowed: false, keyStored: false })),
 }));
 
+const oauth = vi.hoisted(() => ({
+  getIntervalsAuthorizeUrl: vi.fn(async (): Promise<string | null> => null),
+  openIntervalsConsent: vi.fn(),
+}));
+vi.mock('../../services/intervals/oauth', () => oauth);
+
 import { DataSourcesCard } from '../../components/DataSourcesCard';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -79,5 +85,42 @@ describe('DataSourcesCard', () => {
     expect(container.textContent).toContain('Not connected');
     expect(container.textContent).toContain('Import your Strava history');
     expect(container.textContent).toContain('7 days');
+  });
+
+  const renderInAccount = () => {
+    app.isSupabaseMode = true;
+    app.authUser = { id: 'user-1' };
+    const container = document.createElement('div');
+    root = createRoot(container);
+    act(() => root!.render(<DataSourcesCard />));
+    return container;
+  };
+  const clickConnect = async (container: HTMLElement) => {
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Connect')!;
+    await act(async () => button.click());
+  };
+
+  it('connects Intervals.icu with OAuth when the deployment offers it', async () => {
+    oauth.getIntervalsAuthorizeUrl.mockResolvedValueOnce('https://intervals.icu/oauth/authorize?client_id=77');
+    const container = renderInAccount();
+    await clickConnect(container);
+    expect(oauth.openIntervalsConsent).toHaveBeenCalledWith('https://intervals.icu/oauth/authorize?client_id=77');
+    expect(container.querySelector('input[type="password"], input[placeholder*="API Key"]')).toBeNull();
+  });
+
+  it('falls back to the API key form without OAuth on the deployment', async () => {
+    oauth.getIntervalsAuthorizeUrl.mockResolvedValueOnce(null);
+    oauth.openIntervalsConsent.mockClear();
+    const container = renderInAccount();
+    await clickConnect(container);
+    expect(oauth.openIntervalsConsent).not.toHaveBeenCalled();
+    expect(container.querySelector('input[placeholder*="API Key"]')).not.toBeNull();
+  });
+
+  it('shows the Intervals.icu OAuth result once and clears it from the address', () => {
+    window.history.replaceState(null, '', '/?intervals=cancelled');
+    const container = renderInAccount();
+    expect(container.textContent).toContain('Intervals.icu authorization was cancelled.');
+    expect(window.location.search).toBe('');
   });
 });
