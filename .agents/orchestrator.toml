@@ -34,6 +34,8 @@ review_focus = """
 - New tables have RLS and policies in the same migration; existing migrations are never edited.
 - No secret, token or service-role key reaches the browser bundle.
 - No new dependency without a reason in the PR.
+- Any change that deletes or rewrites user data, or moves data between Supabase and R2, is a
+  human merge (AGENTS.md section 4) wherever it lives: say so as a problem, so it is not merged by itself.
 """
 
 # Models measured on 2026-12-09 (issues #188-#191, calibration PR #199): Haiku solved small,

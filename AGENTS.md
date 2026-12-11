@@ -3,7 +3,7 @@
 Rules for anyone changing this repository, human or AI agent. Read it in full before starting; it is short on purpose.
 
 ## 1. What this is
-React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`), Supabase (Postgres + Auth, `supabase/migrations/`), R2 for activity streams, and Capacitor apps for Android and iOS. Production is `app.veloberg.cc`, deployed on every push to `master`.
+React 19 + TypeScript web app (Vite, Tailwind), a Cloudflare Worker (`worker/`), Supabase (Postgres + Auth, `supabase/migrations/`), R2 for activity streams, and Capacitor apps for Android and iOS. Production is `app.veloberg.cc`. Every push to `master` goes to staging at once and to production after the maintainer approves the deploy (section 2).
 
 Words for training concepts (fitness, form, FTP, saved stretch...) are fixed in `CONTEXT.md`: use them in code, UI strings and issues.
 
@@ -26,7 +26,7 @@ Words for training concepts (fitness, form, FTP, saved stretch...) are fixed in 
 
 ## 4. Human merge (the agent prepares the PR, a human merges it)
 - `supabase/migrations/`: only **add** a new numbered migration, never edit an existing one. Every new table gets RLS and policies in the same migration. An agent may apply it to the preview database (staging); the maintainer applies it to production before approving the deploy that needs it.
-- `.github/`, `.agents/`, `wrangler.toml`, signing and release configuration, `capacitor.config.ts`: they decide what reaches production and could remove the approval itself.
+- `AGENTS.md`, `.github/`, `.agents/`, `wrangler.toml`, `.gitleaksignore`, signing and release configuration, `capacitor.config.ts`: they decide what reaches production, could remove the approval itself or hide a secret from the scan.
 - New or upgraded dependencies (`package.json`, lockfile).
 - Anything that deletes or rewrites user data, or moves data between Supabase and R2.
 
