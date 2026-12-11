@@ -8,7 +8,7 @@
 import { handleDeleteAccount } from './account';
 import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
-import { handleIntervalsAuthorize, handleIntervalsCallback } from './intervalsOAuth';
+import { handleIntervalsAuthorize, handleIntervalsCallback, handleIntervalsRevoke } from './intervalsOAuth';
 import type { Env, WorkerContext } from './env';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
 import { serveStatic } from './static';
@@ -38,6 +38,7 @@ const routes: Record<string, Handler> = {
   'POST /api/intervals/connect': handleIntervalsConnect,
   'POST /api/intervals/authorize': handleIntervalsAuthorize,
   'GET /api/intervals/callback': handleIntervalsCallback,
+  'POST /api/intervals/revoke': handleIntervalsRevoke,
   'DELETE /api/streams': handleDeleteStreams,
   'POST /api/strava/authorize': handleAuthorize,
   'GET /api/strava/callback': handleCallback,

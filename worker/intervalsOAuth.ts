@@ -4,6 +4,7 @@
  *
  *   POST /api/intervals/authorize   start OAuth; returns { url } (session JWT in the Authorization header)
  *   GET  /api/intervals/callback    redirect target registered on Intervals.icu
+ *   POST /api/intervals/revoke      before a disconnect: withdraws Veloberg's access on Intervals.icu
  *
  * Web only for now; the phone apps keep the API key until they get the flow.
  * The state is signed and bound to an HttpOnly nonce cookie, like Strava's
@@ -14,7 +15,7 @@
  *
  * Off until the Worker has INTERVALS_CLIENT_ID and INTERVALS_CLIENT_SECRET.
  */
-import { encryptToken } from './crypto';
+import { decryptToken, encryptToken } from './crypto';
 import type { ConfiguredEnv, Env } from './env';
 import { isConfigured } from './env';
 import { bearerToken, json, readCookie, redirectToApp, tooManyRequests, withinLimit } from './http';
@@ -23,6 +24,7 @@ import { STATE_TTL_SECONDS, clearStateCookie, randomNonce, signState, stateCooki
 import { SupabaseAdmin } from './supabase';
 
 const AUTHORIZE_URL = 'https://intervals.icu/oauth/authorize';
+const REVOKE_URL = 'https://intervals.icu/api/v1/disconnect-app';
 const TOKEN_URL = 'https://intervals.icu/api/oauth/token';
 /** What the app reads (activities, wellness, calendar, sport settings) and the .FIT upload. */
 export const INTERVALS_SCOPE = 'ACTIVITY:WRITE,WELLNESS:READ,CALENDAR:READ,SETTINGS:READ';
@@ -111,4 +113,40 @@ export async function handleIntervalsCallback(request: Request, env: Env): Promi
   }
   evictIntervalsKey(payload.uid);
   return back('connected');
+}
+
+/**
+ * Withdraws Veloberg's access on Intervals.icu for a connection made with OAuth
+ * (also stops its webhooks there). Best effort: false when there is no OAuth
+ * token or Intervals.icu does not confirm. A connection made with the API key
+ * has nothing to withdraw here: the rider deletes the key on Intervals.icu.
+ */
+export async function revokeIntervalsAccess(env: ConfiguredEnv, db: SupabaseAdmin, userId: string): Promise<boolean> {
+  evictIntervalsKey(userId);
+  try {
+    const conn = await db.getIntervalsConnection(userId);
+    if (!conn?.access_token) return false;
+    const token = await decryptToken(conn.access_token, env.STRAVA_TOKEN_KEY, oauthTokenContext(userId));
+    // Bounded: a slow Intervals.icu must not hold up a disconnect or an account deletion.
+    const res = await fetch(REVOKE_URL, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn('Intervals.icu revocation failed', err);
+    return false;
+  }
+}
+
+export async function handleIntervalsRevoke(request: Request, env: Env): Promise<Response> {
+  if (!isConfigured(env)) return json({ error: 'Intervals.icu is not configured.' }, 503);
+  const db = new SupabaseAdmin(env);
+  const jwt = bearerToken(request);
+  if (!jwt) return json({ error: 'Missing Authorization header.' }, 401);
+  const userId = await db.userIdFromJwt(jwt);
+  if (!userId) return json({ error: 'Invalid session.' }, 401);
+  if (!(await withinLimit(env.API_LIMITER, `intervals-revoke:${userId}`))) return tooManyRequests();
+  return json({ revoked: await revokeIntervalsAccess(env, db, userId) });
 }
