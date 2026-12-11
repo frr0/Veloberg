@@ -6,7 +6,7 @@ branch = "agent/{number}-{slug}"
 # then runs the same gate as CI before every push.
 # Sandboxed agents have no network: orch also fetches the Playwright browser (inside node_modules).
 setup = "npm ci --silent --no-audit --no-fund && if [ -x node_modules/.bin/playwright ]; then PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium; fi"
-check = "npx tsc --noEmit && npm run typecheck:worker && npm test && npm run build"
+check = "npx tsc --noEmit && npm run typecheck:worker && npm run lint && npm test && npm run build"
 check_timeout_min = 15
 
 # Software: agent PRs are tried and merged by a human (AGENTS.md section 2 and 4), except

@@ -4,11 +4,14 @@ name: Preview
 # https://pr-<number>-velopulse.velopulse-app.workers.dev, updated on every push
 # and deleted when the pull request is closed or merged. It uses its own
 # Supabase project and R2 bucket, never the production data (see the `previews`
-# block in wrangler.toml). Publishing waits for the maintainer's approval in the
-# `preview` environment, which holds the Cloudflare token.
+# block in wrangler.toml). Publishing runs the pull request's code, so it waits
+# for the maintainer's approval in the `preview` environment, which holds the
+# Cloudflare token. Deleting is in preview-delete.yml and needs no approval.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+    # `closed` only cancels a publish still running or waiting; the preview is
+    # deleted by preview-delete.yml.
 
 permissions:
   contents: read
@@ -74,25 +77,3 @@ jobs:
           else
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
           fi
-
-  delete:
-    name: Delete preview
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    # Needs the same token, so it waits for the same approval.
-    environment: preview
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      # A preview that was never published is not an error.
-      - run: npx --no-install wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation || true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
