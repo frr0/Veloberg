@@ -5,6 +5,8 @@
  *                                          and stores it encrypted
  *   GET  /api/garmin/activities            the athlete's activity list (JSON)
  *   GET  /api/garmin/activities/<id>/fit   the original .FIT file of one activity
+ *   GET  /api/garmin/wellness?start=&end=  daily resting HR, HRV, sleep, weight, VO2max, steps
+ *                                          (garminWellness.ts), at most 28 days per call
  *   GET  /api/garmin/status                whether this user may use Garmin Connect
  *                                          and has a key stored
  *   POST /api/garmin/key/delete            forgets the key, keeps the .FIT imports
@@ -28,6 +30,7 @@ import { unzipSync } from 'fflate';
 import { decryptToken, encryptToken } from './crypto';
 import type { ConfiguredEnv, Env } from './env';
 import { API_SECURITY_HEADERS, bearerToken, json, readJsonWithLimit, tooManyRequests, withinLimit } from './http';
+import { mapGarminWellness, type GarminWellnessSources } from './garminWellness';
 import { SupabaseAdmin } from './supabase';
 
 export const GARMIN_API = 'https://personal.connectapi.garmin.com';
@@ -360,4 +363,57 @@ export async function handleGarminFit(request: Request, env: Env, activityId: st
       ...API_SECURITY_HEADERS,
     },
   });
+}
+
+/** Longest range of one wellness call: Garmin's sleep endpoint takes at most 31 days. */
+export const WELLNESS_MAX_DAYS = 28;
+
+/** `{ start, end }` when both are dates, in order and at most WELLNESS_MAX_DAYS days apart. */
+export function wellnessRange(search: URLSearchParams): { start: string; end: string } | null {
+  const start = search.get('start') ?? '';
+  const end = search.get('end') ?? '';
+  if (!DATE.test(start) || !DATE.test(end)) return null;
+  const days = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000;
+  if (!Number.isFinite(days) || days < 0 || days >= WELLNESS_MAX_DAYS) return null;
+  return { start, end };
+}
+
+export async function handleGarminWellness(request: Request, env: Env): Promise<Response> {
+  if (!configured(env)) return notConfigured();
+  const range = wellnessRange(new URL(request.url).searchParams);
+  if (!range) return json({ error: `Invalid range: start and end dates, at most ${WELLNESS_MAX_DAYS} days.` }, 400);
+  const auth = await authenticate(request, env, true);
+  if (auth instanceof Response) return auth;
+
+  const { start, end } = range;
+  const calls: Array<[keyof GarminWellnessSources, string]> = [
+    ['hrv', `/hrv-service/hrv/daily/${start}/${end}`],
+    ['sleep', `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${start}&endDate=${end}`],
+    ['summaries', `/usersummary-service/v2/dailysummaries?startDate=${start}&endDate=${end}`],
+    ['weight', `/weight-service/weight/range/${start}/${end}?includeAll=false`],
+    ['maxmet', `/metrics-service/metrics/maxmet/daily/${start}/${end}`],
+  ];
+  // One after the other: the first call renews the token, the others reuse it.
+  const sources: GarminWellnessSources = {};
+  const missing: string[] = [];
+  for (const [name, path] of calls) {
+    const upstream = await garminGet(env, auth, path);
+    // Not connected or key refused: the same for every call.
+    if ('local' in upstream) return upstream.local;
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      missing.push(name);
+      continue;
+    }
+    // 204 or an empty body: Garmin has nothing for the range, which is not a failure.
+    const text = upstream.status === 204 ? '' : await upstream.text();
+    if (!text.trim()) continue;
+    try {
+      sources[name] = JSON.parse(text);
+    } catch {
+      missing.push(name);
+    }
+  }
+  if (missing.length === calls.length) return json({ error: 'Garmin wellness data could not be read.' }, 502);
+  return json({ days: mapGarminWellness(sources), missing });
 }
