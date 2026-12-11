@@ -1,6 +1,6 @@
 import { Zap } from 'lucide-react';
 import React from 'react';
-import { useApp } from '../context/AppContext';
+import { useAuth, useRiderSettings } from '../context/AppContext';
 import { t } from '../i18n';
 import { FTP_LIMITS, FTP_TEST_FACTOR, RAMP_TEST_FACTOR, type FtpSource } from '../utils/ftpSource';
 import { NumberInput } from './NumberInput';
@@ -10,7 +10,8 @@ import { NumberInput } from './NumberInput';
  * value typed by the athlete, or Veloberg's estimate from the power curve.
  */
 export const FtpSourceCard: React.FC = () => {
-  const { ftpPrefs, ftpInfo, saveFtpPrefs, credentials } = useApp();
+  const { credentials } = useAuth();
+  const { ftpPrefs, ftpInfo, saveFtpPrefs } = useRiderSettings();
   const isDemo = Boolean(credentials?.isDemo);
   const manualValue = ftpPrefs.manualFtp ?? ftpInfo.watts ?? 250;
 

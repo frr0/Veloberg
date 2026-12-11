@@ -6,7 +6,7 @@
 import { ChevronRight, Clock, Flame, Heart, Zap } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useTrainingData } from '../context/AppContext';
 import { useActivityHistory } from '../hooks/useActivityHistory';
 import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
 import { powerCurveIdFor } from '../services/records';
@@ -160,7 +160,7 @@ export const TrainingStatusBlock: React.FC<{ full?: boolean; compact?: boolean; 
   compact = false,
   onOpen,
 }) => {
-  const { wellness, activities } = useApp();
+  const { wellness, activities } = useTrainingData();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- getLang(): recomputed when the language changes
   const status = useMemo(() => trainingStatus(wellness, activities), [wellness, activities, getLang()]);
   const weeks = useMemo(() => weeklyLoads(activities, wellness, full ? 12 : compact ? 4 : 6), [activities, wellness, full, compact]);
@@ -236,7 +236,7 @@ export const HrvStatusBlock: React.FC<{ full?: boolean; compact?: boolean; onOpe
   compact = false,
   onOpen,
 }) => {
-  const { wellness, latestWellness } = useApp();
+  const { wellness, latestWellness } = useTrainingData();
   const tsb =
     typeof latestWellness?.tsb === 'number'
       ? latestWellness.tsb
@@ -385,7 +385,7 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
   compact = false,
   onOpen,
 }) => {
-  const { powerCurve, athlete } = useApp();
+  const { powerCurve, athlete } = useTrainingData();
   // 'recent', 'season' or a year (years on Fitness only). Opens on the season.
   const [shown, setShown] = useState<'recent' | 'season' | number>('season');
   const raw = athlete?.sex;
@@ -574,7 +574,7 @@ export const PowerLevelsRadar: React.FC<{ full?: boolean; compact?: boolean; onO
 // ---------------------------------------------------------------------------
 
 export const RecoveryTime: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { latestWellness, recoveryScore } = useApp();
+  const { latestWellness, recoveryScore } = useTrainingData();
   const hours = recoveryHours(latestWellness?.ctl, latestWellness?.atl, recoveryScore);
   if (hours === null) return null;
   const readyAt = new Date(Date.now() + hours * 3600000);

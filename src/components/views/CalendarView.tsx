@@ -12,7 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useTrainingData } from '../../context/AppContext';
 import { CalendarEvent } from '../../types/intervals';
 import { formatDateRelative, formatDuration, getSportDetails } from '../../utils/formatters';
 import { resolveCalendarWorkout, WorkoutDetailPanel } from '../WorkoutDetailPanel';
@@ -32,7 +32,7 @@ interface CalendarViewProps {
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ onRideWorkout, onSelectActivity }) => {
-  const { events, athlete, removePlannedWorkouts } = useApp();
+  const { events, athlete, removePlannedWorkouts } = useTrainingData();
   const { activities } = useActivityHistory();
   const localToday = isoDay(new Date());
   // Planned sessions an activity carried out (same day, same sport).

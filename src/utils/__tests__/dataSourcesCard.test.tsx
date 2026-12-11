@@ -17,7 +17,9 @@ const app = {
 
 vi.mock('../../context/AppContext', () => ({
   STRAVA_STATUS_EVENT: 'veloberg:strava-status',
-  useApp: () => app,
+  useAuth: () => app,
+  useConnections: () => app,
+  useTrainingData: () => app,
 }));
 vi.mock('../../services/garmin', () => ({
   connectGarmin: vi.fn(),

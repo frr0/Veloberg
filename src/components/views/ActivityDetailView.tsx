@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Activity } from '../../types/intervals';
 import { HrZoneCustom, UserSettings } from '../../types';
-import { useApp } from '../../context/AppContext';
+import { useAuth, useTrainingData } from '../../context/AppContext';
 import { ActivityMenu } from '../ActivityMenu';
 import {
   getActivityDetails,
@@ -129,7 +129,8 @@ export const ActivityDetailView: React.FC<ActivityDetailViewProps> = ({
   settings,
   focusSection = null,
 }) => {
-  const { credentials, powerCurve, isSupabaseMode, authUser, deleteActivity } = useApp();
+  const { credentials, isSupabaseMode, authUser } = useAuth();
+  const { powerCurve, deleteActivity } = useTrainingData();
   const phoneLayout = useIsMobile();
   const [detailedActivity, setDetailedActivity] = useState<Activity>(activity);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);

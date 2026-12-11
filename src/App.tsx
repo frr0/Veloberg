@@ -7,7 +7,7 @@ import { getInitialAuthMode } from './utils/authMode';
 import { Navbar, NavTab } from './components/Navbar';
 import type { AnalyticsTab } from './components/views/FitnessView';
 import type { SectionFocus } from './components/SavedSections';
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider, useAuth, useRiderSettings, useTrainingData } from './context/AppContext';
 import { BluetoothManager } from './services/bluetooth/bluetoothManager';
 import {
   Activity,
@@ -68,7 +68,9 @@ function MainApp() {
   // Re-render the whole tree when the language changes.
   useLang();
   const phoneLayout = useIsMobile();
-  const { authUser, credentials, athlete, isLoading, useImperial, accountBikeWeightKg, saveBikeWeight, saveFtpPrefs } = useApp();
+  const { authUser, credentials } = useAuth();
+  const { useImperial, accountBikeWeightKg, saveBikeWeight, saveFtpPrefs } = useRiderSettings();
+  const { athlete, isLoading } = useTrainingData();
   const hasSession = Boolean(authUser || credentials);
 
   // Password reset link: the link signs its account in, which then chooses a

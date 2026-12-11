@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   AppProvider,
-  useApp,
   useAuth,
   useConnections,
   useRiderSettings,
@@ -24,10 +23,9 @@ afterEach(() => {
 
 describe('AppProvider slices', () => {
   it('re-renders only the readers of the part that changed', async () => {
-    const renders = { auth: 0, settings: 0, connections: 0, data: 0, all: 0 };
+    const renders = { auth: 0, settings: 0, connections: 0, data: 0 };
     let data: ReturnType<typeof useTrainingData> | null = null;
     let auth: ReturnType<typeof useAuth> | null = null;
-    let all: ReturnType<typeof useApp> | null = null;
     const AuthReader = () => {
       auth = useAuth();
       renders.auth++;
@@ -48,11 +46,6 @@ describe('AppProvider slices', () => {
       renders.data++;
       return null;
     };
-    const AllReader = () => {
-      all = useApp();
-      renders.all++;
-      return null;
-    };
 
     root = createRoot(document.createElement('div'));
     await act(async () =>
@@ -62,14 +55,11 @@ describe('AppProvider slices', () => {
           <SettingsReader />
           <ConnectionsReader />
           <DataReader />
-          <AllReader />
         </AppProvider>
       )
     );
     await act(async () => auth!.loginDemo());
     expect(auth!.credentials?.isDemo).toBe(true);
-    expect(all!.credentials).toBe(auth!.credentials);
-    expect(all!.activities).toBe(data!.activities);
 
     const before = { ...renders };
     const eventsBefore = data!.events.length;
@@ -77,7 +67,6 @@ describe('AppProvider slices', () => {
 
     expect(data!.events.length).toBe(eventsBefore + 1);
     expect(renders.data).toBeGreaterThan(before.data);
-    expect(renders.all).toBeGreaterThan(before.all);
     expect(renders.auth).toBe(before.auth);
     expect(renders.settings).toBe(before.settings);
     expect(renders.connections).toBe(before.connections);

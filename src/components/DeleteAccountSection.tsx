@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AppContext';
 import { t } from '../i18n';
 
 /**
@@ -8,7 +8,7 @@ import { t } from '../i18n';
  * also shows which account is about to go.
  */
 export const DeleteAccountSection: React.FC = () => {
-  const { authUser, deleteAccount } = useApp();
+  const { authUser, deleteAccount } = useAuth();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);

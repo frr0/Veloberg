@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useApp } from '../../context/AppContext';
+import { useTrainingData } from '../../context/AppContext';
 import { t } from '../../i18n';
 import { formatDateShort, getFormStatus } from '../../utils/formatters';
 import { forecastForm } from '../../utils/trainingStats';
@@ -38,7 +38,7 @@ const isoToday = () => {
  * workouts (days without a plan count as rest).
  */
 export const FormForecastChart: React.FC = () => {
-  const { wellness, events } = useApp();
+  const { wellness, events } = useTrainingData();
   const [ahead, setAhead] = useState<Ahead>('28');
   const today = isoToday();
 

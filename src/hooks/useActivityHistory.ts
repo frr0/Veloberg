@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSectionStore } from './useSectionStore';
-import { useApp } from '../context/AppContext';
+import { useTrainingData } from '../context/AppContext';
 import { loadActivityHistory } from '../services/records';
 import type { Activity } from '../types/intervals';
 import { withoutHidden } from '../utils/hiddenActivities';
@@ -10,7 +10,7 @@ import { withoutHidden } from '../utils/hiddenActivities';
  * summaries, plus the loaded ones). Until it arrives, the loaded activities.
  */
 export function useActivityHistory(): { activities: Activity[]; complete: boolean } {
-  const { activities, hiddenActivityIds } = useApp();
+  const { activities, hiddenActivityIds } = useTrainingData();
   const { search } = useSectionStore();
   const [history, setHistory] = useState<Activity[] | null>(null);
 

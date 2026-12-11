@@ -1,6 +1,6 @@
 import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useTrainingData } from '../context/AppContext';
 import { useActivityHistory } from '../hooks/useActivityHistory';
 import { getLocale, t } from '../i18n';
 import type { Activity, CalendarEvent } from '../types/intervals';
@@ -67,7 +67,7 @@ const entryName = (entry: DayEntry) =>
 
 /** One month: past activities as dots coloured by load, planned workouts in a neutral colour. */
 export const MonthCalendar: React.FC<MonthCalendarProps> = ({ onSelectActivity, renderPlanned, openEventId, onToggleEvent }) => {
-  const { events, athlete } = useApp();
+  const { events, athlete } = useTrainingData();
   const th = useMemo<LoadThresholds>(() => {
     const ride = athlete?.sportSettings?.find((ss) => ss.types?.some((ty) => /ride/i.test(ty)));
     return {

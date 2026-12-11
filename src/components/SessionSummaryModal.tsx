@@ -4,7 +4,7 @@ import { SessionSummary } from '../types';
 import { uploadActivityFitToIntervals } from '../services/intervals/api';
 import { uploadActivityFitToStrava } from '../services/stravaUpload';
 import { findDuplicateActivity, scopedStorageKey } from '../services/localWorkouts';
-import { useApp } from '../context/AppContext';
+import { useAuth, useConnections, useTrainingData } from '../context/AppContext';
 import { toWallClockString } from '../utils/activityTime';
 
 import { t } from '../i18n';
@@ -51,7 +51,9 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   // A session not kept in Veloberg is not sent anywhere on its own either.
   const allowAutoUpload = saveState === 'saved' || saveState === 'none';
-  const { credentials, activities, providerConnections, connectStrava, refreshData } = useApp();
+  const { credentials } = useAuth();
+  const { providerConnections, connectStrava } = useConnections();
+  const { activities, refreshData } = useTrainingData();
   const canUploadIntervals = Boolean(credentials && !credentials.isDemo && credentials.apiKey);
   const stravaConn = !credentials?.isDemo
     ? providerConnections.find((c) => c.provider === 'strava' && c.status === 'connected')

@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { latestEftp, profileValues } from '../../utils/athleteProfile';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useTrainingData } from '../../context/AppContext';
 import { EfficiencyChart } from '../charts/EfficiencyChart';
 import { FormForecastChart } from '../charts/FormForecastChart';
 import { PowerCurveCompareChart } from '../charts/PowerCurveCompareChart';
@@ -183,7 +183,7 @@ interface FitnessViewProps {
 }
 
 export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelectActivity }) => {
-  const { wellness, athlete, powerCurve, isPowerCurveLoading } = useApp();
+  const { wellness, athlete, powerCurve, isPowerCurveLoading } = useTrainingData();
   const phoneLayout = useIsMobile();
   const focusPart: FitnessPart | null =
     focus === 'records' || focus === 'stretches' ? focus : focus ? 'charts' : null;

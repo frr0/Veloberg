@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronDown, Loader2, Mountain, Route, Trophy } from 'lucide-react';
 import { StravaWaitNote } from './StravaWaitNote';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useRiderSettings, useTrainingData } from '../context/AppContext';
 import { t } from '../i18n';
 import { usePowerCurveFor } from '../hooks/usePowerCurveFor';
 import { powerAtSecs } from '../services/intervals/api';
@@ -53,7 +53,8 @@ const Heading: React.FC<{ children: React.ReactNode; note?: React.ReactNode }> =
  * distance, for all time or for one year. Every record opens its activity.
  */
 export const RecordsPanel: React.FC<{ onSelectActivity?: (activity: Activity) => void }> = ({ onSelectActivity }) => {
-  const { activities, useImperial } = useApp();
+  const { useImperial } = useRiderSettings();
+  const { activities } = useTrainingData();
   const { search } = useSectionStore();
   const [history, setHistory] = useState<Activity[] | null>(null);
   const [rides, setRides] = useState<RideBests[]>([]);
