@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiFetch = vi.fn();
+let garminStatus = { allowed: true, keyStored: true };
 vi.mock('../../services/workerApi', () => ({
-  apiFetch: (...args: unknown[]) => apiFetch(...args),
+  apiFetch: (...args: unknown[]) =>
+    args[0] === 'garmin/status' ? Promise.resolve(Response.json(garminStatus)) : apiFetch(...args),
   callBackend: vi.fn(),
 }));
 
@@ -81,7 +83,15 @@ describe('syncGarminWellness', () => {
     calls.length = 0;
     storedRows = [];
     writeError = null;
+    garminStatus = { allowed: true, keyStored: true };
     apiFetch.mockReset();
+  });
+
+  it('asks nothing of Garmin without a stored key (a .FIT import connection)', async () => {
+    garminStatus = { allowed: true, keyStored: false };
+    expect(await syncGarminWellness('user-1')).toBe(0);
+    expect(apiFetch).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
   });
 
   it('reads Garmin through the Worker, then inserts new days and fills the others', async () => {

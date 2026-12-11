@@ -1,3 +1,4 @@
+import { getGarminStatus } from './garmin';
 import { apiFetch } from './workerApi';
 
 /**
@@ -109,9 +110,12 @@ export function garminWellnessRange(now: Date): { start: string; end: string } {
 
 /**
  * Reads the last days from Garmin and fills the gaps in the stored wellness.
- * Returns how many days changed. Throws when Garmin cannot be read or a write fails.
+ * Returns how many days changed; 0 without a stored key. Throws when Garmin cannot be read or a write fails.
  */
 export async function syncGarminWellness(userId: string, now = new Date()): Promise<number> {
+  // A .FIT import marks Garmin as connected without any key: nothing to read then.
+  const status = await getGarminStatus();
+  if (!status.allowed || !status.keyStored) return 0;
   const { start, end } = garminWellnessRange(now);
   const res = await apiFetch(`garmin/wellness?start=${start}&end=${end}`, 'GET');
   const body = (await res.json().catch(() => null)) as { days?: unknown } | null;
