@@ -6,10 +6,12 @@ name: Preview
 # Supabase project and R2 bucket, never the production data (see the `previews`
 # block in wrangler.toml). Publishing runs the pull request's code, so it waits
 # for the maintainer's approval in the `preview` environment, which holds the
-# Cloudflare token. Deleting runs only the base branch's code and needs none.
+# Cloudflare token. Deleting is in preview-delete.yml and needs no approval.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+    # `closed` only cancels a publish still running or waiting; the preview is
+    # deleted by preview-delete.yml.
 
 permissions:
   contents: read
@@ -75,33 +77,3 @@ jobs:
           else
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
           fi
-
-  delete:
-    name: Delete preview
-    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    # No approval: this job runs only the base branch's reviewed code, never the
-    # pull request's, so the `preview-maintenance` environment needs no reviewer.
-    environment: preview-maintenance
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.base.ref }}
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      # A preview that was never published is not an error.
-      - run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::No CLOUDFLARE_API_TOKEN in the preview-maintenance environment: preview $PREVIEW_NAME left in place"
-            exit 0
-          fi
-          npx --no-install wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation || true
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

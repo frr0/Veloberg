@@ -1,0 +1,44 @@
+name: Preview delete
+
+# Deletes the preview of a pull request when it is closed or merged (see
+# preview.yml). `pull_request_target` runs this file as it is on master, with
+# master's code: nothing from the pull request runs, so the job needs no
+# approval. Its `preview-maintenance` environment is limited to master.
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  delete:
+    name: Delete preview
+    # Previews exist only for branches of this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview-maintenance
+    env:
+      PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # No npm cache: a cache written by the pull request's own runs is not used here.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci
+
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No CLOUDFLARE_API_TOKEN in the preview-maintenance environment: preview $PREVIEW_NAME left in place"
+            exit 0
+          fi
+          # A preview that was never published is not an error, but any failure is shown.
+          if ! npx --no-install wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation; then
+            echo "::warning::Preview $PREVIEW_NAME not deleted (never published, or the token lacks a permission): see the output above"
+          fi
