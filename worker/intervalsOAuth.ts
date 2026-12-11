@@ -127,7 +127,12 @@ export async function revokeIntervalsAccess(env: ConfiguredEnv, db: SupabaseAdmi
     const conn = await db.getIntervalsConnection(userId);
     if (!conn?.access_token) return false;
     const token = await decryptToken(conn.access_token, env.STRAVA_TOKEN_KEY, oauthTokenContext(userId));
-    const res = await fetch(REVOKE_URL, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    // Bounded: a slow Intervals.icu must not hold up a disconnect or an account deletion.
+    const res = await fetch(REVOKE_URL, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    });
     return res.ok;
   } catch (err) {
     console.warn('Intervals.icu revocation failed', err);
