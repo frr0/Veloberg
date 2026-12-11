@@ -1,7 +1,7 @@
 import { AlertTriangle, Zap } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { StatStrip } from '../StatStrip';
-import { useApp } from '../../context/AppContext';
+import { useTrainingData } from '../../context/AppContext';
 import type { Activity } from '../../types/intervals';
 import { activityToOpen } from '../../utils/activityLookup';
 import {
@@ -97,7 +97,7 @@ export const PowerCurveChart: React.FC<PowerCurveChartProps> = ({
   isLoading = false,
   onSelectActivity,
 }) => {
-  const { activities } = useApp();
+  const { activities } = useTrainingData();
   const [metric, setMetric] = useState<PowerMetric>('watts');
   // 42 days, season or a year: the choice is kept on this device.
   const [mode, setModeState] = useState<ComparisonMode | number>(() => {

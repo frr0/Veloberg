@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useMemo, useRef, useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useAuth, useRiderSettings, useTrainingData } from '../../context/AppContext';
 import { Activity } from '../../types/intervals';
 import { formatDistance, formatDuration } from '../../utils/formatters';
 import { ActivityCard } from '../ActivityCard';
@@ -29,7 +29,9 @@ interface ActivitiesViewProps {
 type SportCategory = 'ALL' | 'RIDE' | 'RUN' | 'SWIM' | 'WORKOUT';
 
 export const ActivitiesView: React.FC<ActivitiesViewProps> = ({ onSelectActivity }) => {
-  const { activities: loaded, useImperial, hasOlderActivities, loadMoreActivities, deleteActivity, credentials } = useApp();
+  const { credentials } = useAuth();
+  const { useImperial } = useRiderSettings();
+  const { activities: loaded, hasOlderActivities, loadMoreActivities, deleteActivity } = useTrainingData();
   // The whole history, as the records see it: older activities can be found
   // without loading them page by page first.
   const { activities } = useActivityHistory();

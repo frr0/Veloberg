@@ -21,7 +21,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useTrainingData } from '../context/AppContext';
 import { getLocale, t } from '../i18n';
 import type { Activity } from '../types/intervals';
 import type { ActivitySeries, NumericSeries } from '../utils/activityAnalysis';
@@ -232,7 +232,7 @@ export const ClimbsSection: React.FC<{
 // ---------------------------------------------------------------------------
 
 export const RidePowerCurveSection: React.FC<{ timeSecs: number[]; watts: NumericSeries }> = React.memo(({ timeSecs, watts }) => {
-  const { powerCurve } = useApp();
+  const { powerCurve } = useTrainingData();
   const ride = useMemo(() => meanMaxPower(timeSecs, watts), [timeSecs, watts]);
   const best = powerCurve.season ?? powerCurve.recent;
 

@@ -8,7 +8,7 @@ import {
   Zap,
 } from 'lucide-react';
 import React from 'react';
-import { useApp } from '../context/AppContext';
+import { useAuth, useTrainingData } from '../context/AppContext';
 import { BluetoothDevicesState } from '../types';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useCanInstallApp } from '../hooks/useInstallPrompt';
@@ -29,12 +29,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentTab,
   onSelectTab,
 }) => {
-  const {
-    athlete,
-    credentials,
-    isRefreshing,
-    refreshData,
-  } = useApp();
+  const { credentials } = useAuth();
+  const { athlete, isRefreshing, refreshData } = useTrainingData();
 
   const isDemo = credentials?.isDemo;
   const displayName = athlete?.firstname || athlete?.name || t('Athlete');

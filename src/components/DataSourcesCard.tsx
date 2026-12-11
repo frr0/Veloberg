@@ -9,24 +9,16 @@ import {
   Upload,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { STRAVA_STATUS_EVENT, useApp } from '../context/AppContext';
+import { STRAVA_STATUS_EVENT, useAuth, useConnections, useTrainingData } from '../context/AppContext';
 import { connectGarmin, getGarminStatus, removeGarminKey, type GarminStatus } from '../services/garmin';
 import { fileAccept, supportsServerIntegrations } from '../utils/platform';
 import { StravaArchiveImport } from './StravaArchiveImport';
 
 import { t } from '../i18n';
 export const DataSourcesCard: React.FC = () => {
-  const {
-    isSupabaseMode,
-    providerConnections,
-    connectIntervals,
-    disconnectProvider,
-    connectStrava,
-    syncStrava,
-    importGarminFit,
-    isRefreshing,
-    authUser,
-  } = useApp();
+  const { isSupabaseMode, authUser } = useAuth();
+  const { providerConnections, connectIntervals, disconnectProvider, connectStrava, syncStrava, importGarminFit } = useConnections();
+  const { isRefreshing } = useTrainingData();
 
   const [apiKey, setApiKey] = useState('');
   const [athleteId, setAthleteId] = useState('');

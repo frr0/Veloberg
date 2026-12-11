@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useAuth, useTrainingData } from '../context/AppContext';
 import { t } from '../i18n';
 import { LanguageToggle } from './LanguageToggle';
 import { getInitialAuthMode } from '../utils/authMode';
@@ -33,16 +33,8 @@ export const LoginView: React.FC<{
   resetLinkFailed?: boolean;
 }> = ({ resetLinkFailed = false }) => {
   useDarkBrowserBar();
-  const {
-    isSupabaseMode,
-    login,
-    loginDemo,
-    signInWithEmail,
-    signUpWithEmail,
-    signInWithGoogle,
-    error,
-    clearError,
-  } = useApp();
+  const { isSupabaseMode, login, loginDemo, signInWithEmail, signUpWithEmail, signInWithGoogle } = useAuth();
+  const { error, clearError } = useTrainingData();
 
   // Supabase Auth state (preselect tab from ?mode=signup or ?mode=signin)
   const [authTab, setAuthTab] = useState<'signin' | 'signup'>(

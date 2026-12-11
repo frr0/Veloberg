@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Settings, Volume2, Save, Heart, Download, RefreshCw, CheckCircle2, Compass } from 'lucide-react';
 import { UserSettings, HrZoneCustom } from '../types';
-import { useApp } from '../context/AppContext';
+import { useAuth, useTrainingData } from '../context/AppContext';
 import { getAthleteSportSettings, sportSettingsToHrZones } from '../services/intervals/api';
 import { getDefaultHrZones } from '../utils/zones';
 import { NumberInput } from './NumberInput';
@@ -20,7 +20,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   onSaveSettings,
 }) => {
-  const { credentials, athlete } = useApp();
+  const { credentials } = useAuth();
+  const { athlete } = useTrainingData();
   const [formData, setFormData] = useState<UserSettings>(() => {
     const initialZones =
       settings.hrZones && settings.hrZones.length > 0

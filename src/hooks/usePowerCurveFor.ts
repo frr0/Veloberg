@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useApp } from '../context/AppContext';
+import { useAuth, useTrainingData } from '../context/AppContext';
 import { getPowerCurveFor } from '../services/intervals/api';
 import { SIMULATED_DEMO_POWER_CURVE } from '../services/intervals/mockData';
 import type { PowerCurveSeries } from '../types/intervals';
@@ -44,7 +44,8 @@ export function clearPowerCurveCache(): void {
  * with the ride behind every point. null curveId: nothing is loaded.
  */
 export function usePowerCurveFor(curveId: string | null): PowerCurveState {
-  const { credentials, athlete } = useApp();
+  const { credentials } = useAuth();
+  const { athlete } = useTrainingData();
   const apiKey = credentials?.apiKey ?? '';
   const athleteId = credentials?.athleteId ?? '';
   const isDemo = Boolean(credentials?.isDemo);

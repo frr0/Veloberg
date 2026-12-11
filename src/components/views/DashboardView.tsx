@@ -25,7 +25,7 @@ import { MiniWorkoutSparkline } from '../WorkoutSparkline';
 import { focusCalendarWorkout } from '../../utils/calendarFocus';
 import { isoDay, isSession } from '../../utils/calendarMonth';
 import { activityToOpen } from '../../utils/activityLookup';
-import { useApp } from '../../context/AppContext';
+import { useAuth, useRiderSettings, useConnections, useTrainingData } from '../../context/AppContext';
 import { Activity, CalendarEvent, Wellness } from '../../types/intervals';
 import {
   formatDistance,
@@ -75,19 +75,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onNavigateAnalytics,
   onRideWorkout,
 }) => {
-  const {
-    isSupabaseMode,
-    credentials,
-    providerConnections,
-    athlete,
-    latestWellness,
-    activities,
-    wellness,
-    events,
-    recoveryScore,
-    powerCurve,
-    useImperial,
-  } = useApp();
+  const { isSupabaseMode, credentials } = useAuth();
+  const { useImperial } = useRiderSettings();
+  const { providerConnections } = useConnections();
+  const { athlete, latestWellness, activities, wellness, events, recoveryScore, powerCurve } = useTrainingData();
 
   const ctl = typeof latestWellness?.ctl === 'number' ? latestWellness.ctl : null;
   const atl = typeof latestWellness?.atl === 'number' ? latestWellness.atl : null;

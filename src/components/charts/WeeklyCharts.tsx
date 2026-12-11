@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useApp } from '../../context/AppContext';
+import { useRiderSettings } from '../../context/AppContext';
 import { useActivityHistory } from '../../hooks/useActivityHistory';
 import { getLocale, t } from '../../i18n';
 import { formatDateShort } from '../../utils/formatters';
@@ -47,7 +47,7 @@ interface VolumeRow {
 
 /** Fitness: hours, distance, climbing or load of every week, with the 4-week average. */
 export const WeeklyVolumeChart: React.FC = () => {
-  const { useImperial } = useApp();
+  const { useImperial } = useRiderSettings();
   const { activities } = useActivityHistory();
   const [range, setRange] = useState<ChartRange>(() => lastWeeksRange(26));
   const { years, firstDay } = useActivityYears(activities);

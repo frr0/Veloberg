@@ -2,7 +2,7 @@ import { Bookmark, Check, ChevronDown, ChevronRight, Loader2, Trash2 } from 'luc
 import { StravaWaitNote } from './StravaWaitNote';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useApp } from '../context/AppContext';
+import { useAuth, useRiderSettings, useTrainingData } from '../context/AppContext';
 import { useSectionStore } from '../hooks/useSectionStore';
 import { t } from '../i18n';
 import {
@@ -55,7 +55,8 @@ export { useSectionStore } from '../hooks/useSectionStore';
 const historyCache = new Map<string, Promise<Activity[]>>();
 
 function useSearchHistory(): Activity[] | null {
-  const { activities, authUser, credentials } = useApp();
+  const { authUser, credentials } = useAuth();
+  const { activities } = useTrainingData();
   const { store } = useSectionStore();
   const key =
     store.kind === 'account'
@@ -211,7 +212,7 @@ let returnToSectionId: string | null = null;
 export const SavedSectionsPanel: React.FC<{
   onSelectActivity?: (activity: Activity, focus?: SectionFocus) => void;
 }> = ({ onSelectActivity }) => {
-  const { useImperial } = useApp();
+  const { useImperial } = useRiderSettings();
   const activities = useSearchHistory();
   const { store, search } = useSectionStore();
   const [sections, setSections] = useState<SavedSection[] | null>(null);

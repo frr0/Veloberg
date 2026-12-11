@@ -1,7 +1,7 @@
 import { ArrowLeft, CalendarPlus, Check, Clock, Flame, Loader2, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useApp } from '../context/AppContext';
+import { useTrainingData } from '../context/AppContext';
 import { getLang, t } from '../i18n';
 import { estimateLoad } from '../services/plannedWorkouts';
 import {
@@ -65,7 +65,7 @@ export const WorkoutLibraryModal: React.FC<{
   initialTab: LibraryTab;
   onClose: () => void;
 }> = ({ initialTab, onClose }) => {
-  const { addPlannedWorkouts, athlete } = useApp();
+  const { addPlannedWorkouts, athlete } = useTrainingData();
   const ftp = athlete?.ftp && athlete.ftp > 0 ? athlete.ftp : 250;
   const [tab, setTab] = useState<LibraryTab>(initialTab);
   const [category, setCategory] = useState<WorkoutCategory | 'All'>('All');

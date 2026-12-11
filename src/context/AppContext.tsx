@@ -168,7 +168,7 @@ interface AppContextType {
 }
 
 // One context per part of the app state, so a component re-renders only when
-// the part it reads changes. `useApp()` reads all of them.
+// the part it reads changes.
 export type AuthState = Pick<AppContextType, 'isSupabaseMode' | 'authUser' | 'credentials' | 'login' | 'loginDemo' | 'signInWithEmail' | 'signUpWithEmail' | 'signInWithGoogle' | 'logout' | 'deleteAccount'>;
 export type RiderSettingsState = Pick<AppContextType, 'useImperial' | 'accountBikeWeightKg' | 'ftpPrefs' | 'ftpInfo' | 'riderSex' | 'toggleUnits' | 'saveBikeWeight' | 'saveFtpPrefs' | 'saveRiderSex'>;
 export type ConnectionsState = Pick<AppContextType, 'providerConnections' | 'connectIntervals' | 'disconnectProvider' | 'connectStrava' | 'syncStrava' | 'importGarminFit'>;
@@ -1438,12 +1438,3 @@ export function useTrainingData(): TrainingDataState {
   if (!context) throw new Error('useTrainingData must be used within an AppProvider');
   return context;
 }
-
-/** All the app state; prefer the narrow hooks above, which re-render less. */
-export const useApp = (): AppContextType => {
-  const auth = useAuth();
-  const settings = useRiderSettings();
-  const connections = useConnections();
-  const data = useTrainingData();
-  return useMemo(() => ({ ...auth, ...settings, ...connections, ...data }), [auth, settings, connections, data]);
-};
