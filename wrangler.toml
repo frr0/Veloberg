@@ -144,3 +144,4 @@ namespace_id = "2005"
 #   STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_STATE_SECRET, STRAVA_TOKEN_KEY,
 #   STRAVA_WEBHOOK_VERIFY_TOKEN, STRAVA_WEBHOOK_SUBSCRIPTION_ID (optional),
 #   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (also used by the stream and account routes)
+#   INTERVALS_CLIENT_ID, INTERVALS_CLIENT_SECRET (optional: Intervals.icu OAuth; without them riders connect with their API key)

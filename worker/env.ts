@@ -63,6 +63,9 @@ export interface Env {
    * Unset: Garmin Connect is off for everyone.
    */
   GARMIN_ALLOWED_USER_IDS?: string;
+  /** Intervals.icu OAuth application (https://intervals.icu/settings/apps). Without them, connecting uses the API key. */
+  INTERVALS_CLIENT_ID?: string;
+  INTERVALS_CLIENT_SECRET?: string;
 }
 
 export interface RateLimiter {
