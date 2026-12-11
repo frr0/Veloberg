@@ -1,0 +1,2 @@
+en: Garmin Connect (Personal API): on every refresh, HRV, sleep, resting heart rate, weight and VO2max of the last 28 days fill the days that Intervals.icu leaves empty. Intervals.icu values are never replaced.
+it: Garmin Connect (Personal API): a ogni aggiornamento, HRV, sonno, battito a riposo, peso e VO2max degli ultimi 28 giorni riempiono i giorni che Intervals.icu lascia vuoti. I valori di Intervals.icu non vengono mai sostituiti.
