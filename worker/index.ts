@@ -9,7 +9,8 @@ import { handleDeleteAccount } from './account';
 import { GARMIN_FIT_PATH, handleGarminActivities, handleGarminConnect, handleGarminFit, handleGarminKeyDelete, handleGarminStatus, handleGarminWellness } from './garmin';
 import { PROXY_PREFIX, handleIntervalsConnect, handleIntervalsProxy } from './intervals';
 import { handleIntervalsAuthorize, handleIntervalsCallback, handleIntervalsRevoke } from './intervalsOAuth';
-import type { Env, WorkerContext } from './env';
+import { isConfigured, type Env, type WorkerContext } from './env';
+import { expireStravaData } from './strava/expiry';
 import { corsHeaders, json, tooManyRequests, withinLimit } from './http';
 import { serveStatic } from './static';
 import { handleDeleteStreams, handleGetStream, handlePutStream } from './streams';
@@ -82,6 +83,16 @@ function withHeaders(response: Response, headers: Record<string, string>): Respo
 }
 
 export default {
+  /** Cron trigger (wrangler.toml): removes Strava API data older than 7 days. */
+  async scheduled(_controller: unknown, env: Env, ctx: WorkerContext): Promise<void> {
+    if (!isConfigured(env)) return;
+    ctx.waitUntil(
+      expireStravaData(env)
+        .then((done) => console.log('Strava expiry', done))
+        .catch((err) => console.error('Strava expiry failed', err))
+    );
+  },
+
   async fetch(request: Request, env: Env, ctx: WorkerContext): Promise<Response> {
     const { pathname } = new URL(request.url);
 

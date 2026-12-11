@@ -15,7 +15,7 @@ export interface R2Bucket {
     prefix: string;
     cursor?: string;
     limit?: number;
-  }): Promise<{ objects: Array<{ key: string; size?: number }>; truncated: boolean; cursor?: string }>;
+  }): Promise<{ objects: Array<{ key: string; size?: number; uploaded?: Date }>; truncated: boolean; cursor?: string }>;
 }
 
 /**

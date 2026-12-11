@@ -248,17 +248,40 @@ export class SupabaseAdmin {
     return rows.map((r) => r.external_id);
   }
 
-  /** Start (`start_date_local`) of the user's oldest stored Strava activity, or null without any. */
-  async oldestStravaActivityStart(userId: string): Promise<string | null> {
+  /**
+   * Up to `limit` Strava API rows of any user last written (fetched from
+   * Strava) before `beforeIso`. Rows are written only by the sync and the
+   * webhook, so `updated_at` is when Strava last sent them.
+   */
+  async listStravaActivitiesWrittenBefore(
+    beforeIso: string,
+    limit: number
+  ): Promise<Array<{ id: string; user_id: string; external_id: string }>> {
     const res = await this.rest(
-      `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava` +
-        `&select=start_date_local&order=start_date_local.asc&limit=1`
+      `activities?provider=eq.strava&updated_at=lt.${encodeURIComponent(beforeIso)}` +
+        `&select=id,user_id,external_id&order=id.asc&limit=${limit}`
     );
-    const rows = (await res.json()) as Array<{ start_date_local: string | null }>;
-    return rows[0]?.start_date_local ?? null;
+    return (await res.json()) as Array<{ id: string; user_id: string; external_id: string }>;
   }
 
-    /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
+  /** Deletes Strava API rows by row id. Returns how many. */
+  async deleteStravaActivityRows(ids: string[]): Promise<number> {
+    const valid = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (valid.length === 0) return 0;
+    const res = await this.rest(`activities?provider=eq.strava&id=in.(${valid.join(',')})&select=id`, {
+      method: 'DELETE',
+      headers: { Prefer: 'return=representation' },
+    });
+    return ((await res.json()) as unknown[]).length;
+  }
+
+  /** Users with a Strava connection. */
+  async listStravaUserIds(): Promise<string[]> {
+    const res = await this.rest('provider_connections?provider=eq.strava&select=user_id');
+    return ((await res.json()) as Array<{ user_id: string }>).map((r) => r.user_id);
+  }
+
+  /** Deletes some (or, without ids, all) of the user's Strava activity rows. Returns how many. */
   async deleteStravaActivities(userId: string, externalIds?: string[]): Promise<number> {
     if (externalIds && externalIds.length === 0) return 0;
     let path = `activities?user_id=eq.${encodeURIComponent(userId)}&provider=eq.strava`;

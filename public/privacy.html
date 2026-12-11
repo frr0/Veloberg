@@ -240,9 +240,15 @@
           store your Strava athlete id and the access tokens Strava gives us.
         </li>
         <li>
-          <strong>How</strong>: when you press “Sync Strava” (the last 60 days), and
+          <strong>How</strong>: when you press “Sync Strava” (the last 7 days), and
           automatically when Strava notifies us that you created, changed or deleted an
           activity.
+        </li>
+        <li>
+          <strong>How long</strong>: at most 7 days. Under Strava’s API terms, activities
+          and recordings received from Strava are deleted automatically, at the latest 7
+          days after we last received them. To keep your whole Strava history in Veloberg, import your
+          Strava archive (see below).
         </li>
         <li>
           <strong>Who sees it</strong>: only you. Strava data is never shown to other
@@ -386,9 +392,10 @@
           months, we email you at least 30 days before deleting the account. If you do not
           open it by the date in the email, the account and all its data are permanently
           deleted, as if you had deleted it yourself.</li>
-        <li>Data from a connected service or imported from <code>.fit</code> files: until
-          you disconnect that source (for Strava, Intervals.icu and Garmin Connect, see above) or delete
-          your account.</li>
+        <li>Data received from Strava: at most 7 days (see above).</li>
+        <li>Data from another connected service or imported from <code>.fit</code> files:
+          until you disconnect that source (for Intervals.icu and Garmin Connect, see above)
+          or delete your account.</li>
         <li>Activities imported from your Strava archive: as long as your account
           exists, or until you ask us to delete them (see above).</li>
         <li>Technical logs: a few days at the hosting provider.</li>
