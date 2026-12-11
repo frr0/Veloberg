@@ -549,9 +549,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err: any) {
       console.error('Fetch error:', err);
       if (err instanceof IntervalsApiError) {
-        setError(err.message);
+        setError(t(err.message));
       } else {
-        setError(err.message ? t(err.message) : t('Unable to sync with Intervals.icu'));
+        setError(err.message || t('Unable to sync with Intervals.icu'));
       }
     } finally {
       setIsLoading(false);
@@ -809,7 +809,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err: any) {
       setIsLoading(false);
       if (err instanceof IntervalsApiError) {
-        setError(err.message);
+        setError(t(err.message));
         throw err;
       }
       const generic = t('Connection failed. Please verify your Intervals.icu API key.');

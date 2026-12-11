@@ -117,6 +117,14 @@ describe('DataSourcesCard', () => {
     expect(container.querySelector('input[placeholder*="API Key"]')).not.toBeNull();
   });
 
+  it('shows the error when the OAuth start fails, and opens no form', async () => {
+    oauth.getIntervalsAuthorizeUrl.mockRejectedValueOnce(new Error('Invalid session.'));
+    const container = renderInAccount();
+    await clickConnect(container);
+    expect(container.textContent).toContain('Invalid session.');
+    expect(container.querySelector('input[placeholder*="API Key"]')).toBeNull();
+  });
+
   it('shows the Intervals.icu OAuth result once and clears it from the address', () => {
     window.history.replaceState(null, '', '/?intervals=cancelled');
     const container = renderInAccount();

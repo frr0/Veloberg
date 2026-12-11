@@ -845,6 +845,7 @@ export const it: Record<string, string> = {
   "Strava authorization was cancelled.": "Autorizzazione Strava annullata.",
   "Reconnect": "Ricollega",
   "Intervals.icu connected.": "Intervals.icu collegato.",
+  "Unexpected Intervals.icu authorization URL.": "Indirizzo di autorizzazione di Intervals.icu inatteso.",
   "Intervals.icu authorization was cancelled.": "Autorizzazione Intervals.icu annullata.",
   "The Intervals.icu authorization link expired or was opened in another browser. Please try again.": "Il link di autorizzazione di Intervals.icu è scaduto o è stato aperto in un altro browser. Riprova.",
   "Intervals.icu connection failed. Please try again.": "Collegamento a Intervals.icu non riuscito. Riprova.",

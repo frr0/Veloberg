@@ -94,7 +94,7 @@ export const DataSourcesCard: React.FC = () => {
       }
       setShowIntervalsForm(true);
     } catch (err: any) {
-      setFeedback({ text: err?.message || t('Intervals.icu connection error.'), isError: true });
+      setFeedback({ text: err?.message ? t(err.message) : t('Intervals.icu connection error.'), isError: true });
     }
     setBusyProvider(null);
   };
