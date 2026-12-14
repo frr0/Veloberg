@@ -2,7 +2,7 @@ name: Preview
 
 # Every pull request gets its own copy of the app, Worker included, at
 # https://pr-<number>-velopulse.velopulse-app.workers.dev, updated on every push
-# and deleted when the pull request is closed or merged. It uses its own
+# and deleted within a day of the pull request being closed or merged. It uses its own
 # Supabase project and R2 bucket, never the production data (see the `previews`
 # block in wrangler.toml). Publishing runs the pull request's code, so it waits
 # for the maintainer's approval in the `preview` environment, which holds the

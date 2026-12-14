@@ -3,6 +3,13 @@
 One entry per problem that cost time: how to recognise it, and what fixes it. Add the
 entry in the same pull request as the fix. Newest first.
 
+## Workflow that never starts on `pull_request_target` (#347)
+- **Symptom:** every run ends in `startup_failure` with no job and no log; `gh run view`
+  only suggests a workflow file issue.
+- **Cause:** GitHub blocks `pull_request_target` on public repositories by default. The
+  message is only in the annotations of the run's web page.
+- **Fix:** do the work from a scheduled run on `master` instead of loosening the policy.
+
 ## A refused-key mark on a working Garmin connection (#214)
 - **Symptom:** a connected Garmin key shows "expired or deleted" although it works.
 - **Cause:** every non-200 from Garmin was read as a refused key, including 403 from
