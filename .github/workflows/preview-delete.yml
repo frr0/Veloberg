@@ -1,44 +1,68 @@
 name: Preview delete
 
-# Deletes the preview of a pull request when it is closed or merged (see
-# preview.yml). `pull_request_target` runs this file as it is on master, with
-# master's code: nothing from the pull request runs, so the job needs no
-# approval. Its `preview-maintenance` environment is limited to master.
+# Deletes the previews (see preview.yml) of pull requests closed or merged in
+# the last days. Runs daily on master, with master's code: nothing from a pull
+# request runs, so it needs no approval. Not on `pull_request_target`: GitHub
+# blocks that event on public repositories by default. The
+# `preview-maintenance` environment is limited to master.
 on:
-  pull_request_target:
-    types: [closed]
+  schedule:
+    - cron: '23 4 * * *' # daily, 04:23 UTC
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Pull requests closed in the last N days
+        type: number
+        default: 3
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: preview-delete
+  cancel-in-progress: false
 
 jobs:
   delete:
-    name: Delete preview
-    # Previews exist only for branches of this repository.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: Delete previews of closed pull requests
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: preview-maintenance
-    env:
-      PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # No npm cache: a cache written by the pull request's own runs is not used here.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
       - run: npm ci
 
-      - env:
+      # More than one day back, so a failed or skipped run is made up for.
+      - name: Find closed pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || 3 }}
+        run: |
+          since=$(date -u -d "$DAYS days ago" +%Y-%m-%d)
+          # Previews exist only for branches of this repository.
+          gh pr list --repo "$GITHUB_REPOSITORY" --state closed --search "closed:>=$since" --limit 1000 \
+            --json number,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .number' > "$RUNNER_TEMP/prs"
+          echo "Closed since $since: $(wc -l < "$RUNNER_TEMP/prs")"
+
+      - name: Delete their previews
+        env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::No CLOUDFLARE_API_TOKEN in the preview-maintenance environment: preview $PREVIEW_NAME left in place"
-            exit 0
+            echo "::error::No CLOUDFLARE_API_TOKEN in the preview-maintenance environment"
+            exit 1
           fi
-          # A preview that was never published is not an error, but any failure is shown.
-          if ! npx --no-install wrangler preview delete --name "$PREVIEW_NAME" --skip-confirmation; then
-            echo "::warning::Preview $PREVIEW_NAME not deleted (never published, or the token lacks a permission): see the output above"
-          fi
+          # A preview that was never published, or is already gone, is not an
+          # error, but any failure is shown.
+          while read -r pr; do
+            if ! npx --no-install wrangler preview delete --name "pr-$pr" --skip-confirmation < /dev/null; then
+              echo "::warning::Preview pr-$pr not deleted (never published, already gone, or the token lacks a permission): see the output above"
+            fi
+          done < "$RUNNER_TEMP/prs"
