@@ -26,6 +26,9 @@ export interface GarminWellnessDay {
   lightSleepSecs?: number;
   remSleepSecs?: number;
   awakeSleepSecs?: number;
+  sleepStartLocal?: string;
+  sleepEndLocal?: string;
+  awakeCount?: number;
   avgSleepingHR?: number;
   weight?: number;
   vo2max?: number;
@@ -58,7 +61,17 @@ const COLUMNS = {
 const INTEGER_COLUMNS = new Set<string>(['resting_hr', 'sleep_secs', 'sleep_score']);
 
 /** Garmin fields without a column, kept in `raw_data` under the same name. */
-const RAW_KEYS = ['deepSleepSecs', 'lightSleepSecs', 'remSleepSecs', 'awakeSleepSecs', 'avgSleepingHR', 'steps'] as const;
+const RAW_KEYS = [
+  'deepSleepSecs',
+  'lightSleepSecs',
+  'remSleepSecs',
+  'awakeSleepSecs',
+  'sleepStartLocal',
+  'sleepEndLocal',
+  'awakeCount',
+  'avgSleepingHR',
+  'steps',
+] as const;
 
 type ColumnName = (typeof COLUMNS)[keyof typeof COLUMNS];
 export type WellnessPatch = Partial<Record<ColumnName, number>> & { raw_data?: Record<string, unknown> };

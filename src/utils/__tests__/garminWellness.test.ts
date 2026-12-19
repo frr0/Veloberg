@@ -69,6 +69,36 @@ describe('planGarminWellness', () => {
     const stored = [{ date: '2026-12-10', hrv: 61, weight_kg: 71.2, raw_data: {} }];
     expect(planGarminWellness(stored, [{ id: '2026-12-10', hrv: 58, weight: 71.4 }])).toEqual({ inserts: [], updates: [] });
   });
+
+  it('persists sleepStartLocal, sleepEndLocal and awakeCount in raw_data without overwriting existing values', () => {
+    const inserted = planGarminWellness([], [
+      { id: '2026-12-10', sleepStartLocal: '23:10', sleepEndLocal: '06:50', awakeCount: 0 },
+    ]);
+    expect(inserted).toEqual({
+      inserts: [
+        {
+          date: '2026-12-10',
+          provider: 'garmin',
+          raw_data: { sleepStartLocal: '23:10', sleepEndLocal: '06:50', awakeCount: 0 },
+        },
+      ],
+      updates: [],
+    });
+
+    const updated = planGarminWellness(
+      [{ date: '2026-12-11', raw_data: { sleepStartLocal: '22:45', awakeCount: 0 } }],
+      [{ id: '2026-12-11', sleepStartLocal: '23:30', sleepEndLocal: '07:05', awakeCount: 3 }]
+    );
+    expect(updated).toEqual({
+      inserts: [],
+      updates: [
+        {
+          date: '2026-12-11',
+          patch: { raw_data: { sleepStartLocal: '22:45', awakeCount: 0, sleepEndLocal: '07:05' } },
+        },
+      ],
+    });
+  });
 });
 
 describe('garminWellnessRange', () => {
