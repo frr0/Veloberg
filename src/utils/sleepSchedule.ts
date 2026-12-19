@@ -32,7 +32,7 @@ export function formatClockHours(hours: number): string {
 
 /**
  * Map a sleep window into continuous hours with bedtime in [12, 36) and wake time > bedtime.
- * Rejects impossible windows (<= 0h or > 20h).
+ * Assumes nocturnal sleep not straddling the noon boundary; rejects impossible windows (<= 0h or > 20h).
  */
 export function sleepWindowHours(
   startLocal: string | undefined,

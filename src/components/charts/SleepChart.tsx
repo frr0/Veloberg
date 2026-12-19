@@ -388,7 +388,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {t('Schedule')}
+                  {t('Sleep times')}
                 </button>
               )}
             </div>
@@ -715,7 +715,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 {t('Bedtime Consistency')}
               </span>
               <span className="text-base sm:text-lg font-black text-v-indigo tabular-nums">
-                {scheduleSummary?.bedtimeSpreadMins !== null && scheduleSummary?.bedtimeSpreadMins !== undefined
+                {scheduleSummary?.bedtimeSpreadMins != null
                   ? `±${scheduleSummary.bedtimeSpreadMins}m`
                   : '--'}
               </span>
@@ -729,11 +729,13 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 { label: t('Bedtime'), value: scheduleReadout.point.schedule.startLocal, color: '#818CF8' },
                 { label: t('Wake'), value: scheduleReadout.point.schedule.endLocal, color: '#38BDF8' },
                 {
-                  label: t('Window'),
-                  value: `${scheduleReadout.point.schedule.startLocal} → ${scheduleReadout.point.schedule.endLocal}`,
+                  label: t('In Bed'),
+                  value: formatSecs(
+                    Math.round((scheduleReadout.point.schedule.endHour - scheduleReadout.point.schedule.startHour) * 3600)
+                  ),
                 },
                 ...(typeof scheduleReadout.point.awakeCount === 'number'
-                  ? [{ label: t('Awake'), value: `${scheduleReadout.point.awakeCount}`, color: '#F59E0B' }]
+                  ? [{ label: t('Wakeups'), value: `${scheduleReadout.point.awakeCount}`, color: '#F59E0B' }]
                   : []),
               ]}
             />
@@ -1029,7 +1031,7 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {t('Schedule')}
+                  {t('Sleep times')}
                 </button>
               )}
             </div>

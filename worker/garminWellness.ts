@@ -5,8 +5,9 @@
  *
  *   /hrv-service/hrv/daily/{from}/{to}                     hrvSummaries[].calendarDate, lastNightAvg (ms)
  *   /sleep-service/sleep/dailySleepSummariesByDate         [].calendarDate, sleepTimeSeconds, deep/light/rem/awakeSleepSeconds,
- *                                                          sleepStartTimestampLocal, sleepEndTimestampLocal, awakeCount,
- *                                                          avgHeartRate, sleepScores.overall.value (not described there: read if present)
+ *                                                          avgHeartRate; read if present (not described there):
+ *                                                          sleepScores.overall.value, sleepStartTimestampLocal,
+ *                                                          sleepEndTimestampLocal, awakeCount
  *   /usersummary-service/v2/dailysummaries                 data[].calendarDate, heartRate.restingValue, movement.steps.value
  *   /weight-service/weight/range/{from}/{to}               dailyWeightSummaries[].summaryDate, latestWeight.weight (kg)
  *   /metrics-service/metrics/maxmet/daily/{from}/{to}      [].cycling|generic.calendarDate, vo2MaxPreciseValue, vo2MaxValue
@@ -107,8 +108,8 @@ export function mapGarminWellness(src: GarminWellnessSources): GarminWellnessDay
     set(id, 'lightSleepSecs', num(o?.lightSleepSeconds));
     set(id, 'remSleepSecs', num(o?.remSleepSeconds));
     set(id, 'awakeSleepSecs', num(o?.awakeSleepSeconds));
-    set(id, 'sleepStartLocal', localTimeHHMM(o?.sleepStartTimestampLocal ?? o?.sleepStartLocal));
-    set(id, 'sleepEndLocal', localTimeHHMM(o?.sleepEndTimestampLocal ?? o?.sleepEndLocal));
+    set(id, 'sleepStartLocal', localTimeHHMM(o?.sleepStartTimestampLocal) ?? localTimeHHMM(o?.sleepStartLocal));
+    set(id, 'sleepEndLocal', localTimeHHMM(o?.sleepEndTimestampLocal) ?? localTimeHHMM(o?.sleepEndLocal));
     const awakeCount = num(o?.awakeCount);
     set(id, 'awakeCount', awakeCount !== undefined ? Math.round(awakeCount) : undefined);
     set(id, 'avgSleepingHR', num(o?.avgHeartRate) || undefined);
