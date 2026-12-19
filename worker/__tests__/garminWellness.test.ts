@@ -80,6 +80,59 @@ describe('mapGarminWellness', () => {
     expect(days).toEqual([{ id: '2026-12-10', weight: 71.43 }]);
     expect(mapGarminWellness({})).toEqual([]);
   });
+
+  it('extracts local bedtime, wake time and awakening count from sleep entries', () => {
+    const days = mapGarminWellness({
+      sleep: [
+        {
+          // Epoch ms (local wall-clock encoded as UTC): 2026-12-09T23:05:00Z -> 23:05, 2026-12-10T06:45:00Z -> 06:45
+          calendarDate: '2026-12-10',
+          sleepTimeSeconds: 27000,
+          sleepStartTimestampLocal: Date.UTC(2026, 11, 9, 23, 5),
+          sleepEndTimestampLocal: Date.UTC(2026, 11, 10, 6, 45),
+          awakeCount: 2,
+        },
+        {
+          // Epoch seconds + awakeCount: 0
+          calendarDate: '2026-12-11',
+          sleepTimeSeconds: 28000,
+          sleepStartTimestampLocal: Math.floor(Date.UTC(2026, 11, 10, 22, 30) / 1000),
+          sleepEndTimestampLocal: Math.floor(Date.UTC(2026, 11, 11, 6, 15) / 1000),
+          awakeCount: 0,
+        },
+        {
+          // ISO local datetime strings with space/T and seconds
+          calendarDate: '2026-12-12',
+          sleepTimeSeconds: 26000,
+          sleepStartTimestampLocal: '2026-12-11T23:42:10.0',
+          sleepEndTimestampLocal: '2026-12-12 07:08:00',
+          awakeCount: 1.6,
+        },
+        {
+          // Bare HH:MM fallback fields
+          calendarDate: '2026-12-13',
+          sleepTimeSeconds: 25000,
+          sleepStartLocal: '22:15',
+          sleepEndLocal: '05:55:30',
+        },
+        {
+          // Invalid values are ignored
+          calendarDate: '2026-12-14',
+          sleepTimeSeconds: 25000,
+          sleepStartTimestampLocal: 12345,
+          sleepEndTimestampLocal: '2026-12-14T25:99:00',
+          awakeCount: -1,
+        },
+      ],
+    });
+    expect(days).toEqual([
+      { id: '2026-12-10', sleepSecs: 27000, sleepStartLocal: '23:05', sleepEndLocal: '06:45', awakeCount: 2 },
+      { id: '2026-12-11', sleepSecs: 28000, sleepStartLocal: '22:30', sleepEndLocal: '06:15', awakeCount: 0 },
+      { id: '2026-12-12', sleepSecs: 26000, sleepStartLocal: '23:42', sleepEndLocal: '07:08', awakeCount: 2 },
+      { id: '2026-12-13', sleepSecs: 25000, sleepStartLocal: '22:15', sleepEndLocal: '05:55' },
+      { id: '2026-12-14', sleepSecs: 25000 },
+    ]);
+  });
 });
 
 describe('wellnessRange', () => {

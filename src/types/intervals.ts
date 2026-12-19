@@ -96,6 +96,9 @@ export interface Wellness {
   remSleepSecs?: number;
   lightSleepSecs?: number;
   awakeSleepSecs?: number;
+  sleepStartLocal?: string; // "HH:MM" local wall-clock bedtime
+  sleepEndLocal?: string; // "HH:MM" local wall-clock wake time
+  awakeCount?: number;
   avgSleepingHR?: number;
   soreness?: number; // 1-5
   fatigue?: number; // 1-5

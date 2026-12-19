@@ -22,13 +22,22 @@ import { formatDateShort } from '../../utils/formatters';
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 import { t } from '../../i18n';
+import { formatClockHours, sleepWindowHours, summarizeSleepSchedule } from '../../utils/sleepSchedule';
 import { ChartReadout, NO_TOOLTIP, READOUT_CURSOR, useChartReadout } from './ChartReadout';
 import { useChartZoom, ZoomFrame } from './ChartZoom';
 interface SleepChartProps {
   data: Wellness[];
 }
 
-type SleepTab = 'duration' | 'score' | 'stages';
+type SleepTab = 'duration' | 'score' | 'stages' | 'schedule';
+
+interface SleepScheduleEntry {
+  startLocal: string;
+  endLocal: string;
+  startHour: number;
+  endHour: number;
+  window: [number, number];
+}
 
 interface SleepStageEntry {
   secs: number;
@@ -54,6 +63,10 @@ interface SleepRow {
   score7d: number | null;
   sleepQuality?: number;
   stages: SleepStages | null;
+  sleepStartLocal?: string;
+  sleepEndLocal?: string;
+  awakeCount?: number;
+  schedule: SleepScheduleEntry | null;
 }
 
 function isPositiveNumber(v: unknown): v is number {
@@ -77,7 +90,12 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
     if (!data || data.length === 0) return [];
 
     const sorted = [...data]
-      .filter((d) => isPositiveNumber(d.sleepSecs) || isPositiveNumber(d.sleepScore))
+      .filter(
+        (d) =>
+          isPositiveNumber(d.sleepSecs) ||
+          isPositiveNumber(d.sleepScore) ||
+          Boolean(d.sleepStartLocal && d.sleepEndLocal)
+      )
       .sort((a, b) => new Date(a.id).getTime() - new Date(b.id).getTime());
 
     const bounds = rangeBounds(range);
@@ -140,6 +158,18 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         }
       }
 
+      const window = sleepWindowHours(item.sleepStartLocal, item.sleepEndLocal);
+      const schedule: SleepScheduleEntry | null =
+        window && item.sleepStartLocal && item.sleepEndLocal
+          ? {
+              startLocal: item.sleepStartLocal,
+              endLocal: item.sleepEndLocal,
+              startHour: window[0],
+              endHour: window[1],
+              window,
+            }
+          : null;
+
       return {
         id: item.id,
         hours,
@@ -149,6 +179,10 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
         score7d: score7dRaw !== null ? Math.round(score7dRaw) : null,
         sleepQuality: item.sleepQuality,
         stages,
+        sleepStartLocal: item.sleepStartLocal,
+        sleepEndLocal: item.sleepEndLocal,
+        awakeCount: item.awakeCount,
+        schedule,
       };
     }).filter((row) => inBounds(row.id, bounds));
   }, [data, range]);
@@ -168,6 +202,32 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
     [chartData]
   );
 
+  const scheduleData = useMemo(
+    () =>
+      chartData
+        .filter((d): d is SleepRow & { schedule: SleepScheduleEntry } => d.schedule !== null)
+        .map((d) => ({ ...d, window: d.schedule.window })),
+    [chartData]
+  );
+
+  const scheduleSummary = useMemo(
+    () => summarizeSleepSchedule(scheduleData.slice(-7).map((d) => d.schedule)),
+    [scheduleData]
+  );
+
+  const scheduleAxis = useMemo(() => {
+    if (scheduleData.length === 0) {
+      return { domain: [22, 34] as [number, number], ticks: [22, 24, 26, 28, 30, 32, 34] };
+    }
+    const minH = Math.floor(Math.min(...scheduleData.map((d) => d.schedule.startHour))) - 1;
+    const maxH = Math.ceil(Math.max(...scheduleData.map((d) => d.schedule.endHour))) + 1;
+    const start = Math.floor(minH / 2) * 2;
+    const end = Math.ceil(maxH / 2) * 2;
+    const ticks: number[] = [];
+    for (let h = start; h <= end; h += 2) ticks.push(h);
+    return { domain: [start, end] as [number, number], ticks };
+  }, [scheduleData]);
+
   const stageRows = useMemo(
     () =>
       stagesData.map((d) => ({
@@ -181,12 +241,20 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
   );
   const durationZoom = useChartZoom(durationData, { band: true });
   const scoreZoom = useChartZoom(scoreData, { band: true });
+  const scheduleZoom = useChartZoom(scheduleData, { band: true });
   const durationReadout = useChartReadout<(typeof durationData)[number]>(durationZoom.rows, durationData[durationData.length - 1] ?? null, durationZoom.tapped);
   const scoreReadout = useChartReadout<(typeof scoreData)[number]>(scoreZoom.rows, scoreData[scoreData.length - 1] ?? null, scoreZoom.tapped);
+  const scheduleReadout = useChartReadout<(typeof scheduleData)[number]>(scheduleZoom.rows, scheduleData[scheduleData.length - 1] ?? null, scheduleZoom.tapped);
   const stageReadout = useChartReadout<(typeof stageRows)[number]>(stageRows, stageRows[stageRows.length - 1] ?? null);
 
   const hasRealStagesData = stagesData.length > 0;
-  const effectiveTab: SleepTab = activeTab === 'stages' && !hasRealStagesData ? 'duration' : activeTab;
+  const hasScheduleData = scheduleData.length > 0;
+  const effectiveTab: SleepTab =
+    activeTab === 'stages' && !hasRealStagesData
+      ? 'duration'
+      : activeTab === 'schedule' && !hasScheduleData
+      ? 'duration'
+      : activeTab;
 
   // Selected specific night for stages (defaults to most recent night with real stages)
   const currentNight = useMemo(() => {
@@ -259,6 +327,8 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                 ? t('Duration & Sleep Debt')
                 : effectiveTab === 'score'
                 ? t('Sleep Quality Score')
+                : effectiveTab === 'schedule'
+                ? t('Sleep Schedule')
                 : t('Sleep Stages')}
             </span>
           </div>
@@ -267,6 +337,8 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
               ? t('Nightly Sleep Duration vs 8-Hour Target')
               : effectiveTab === 'score'
               ? t('Restoration & Physiological Sleep Quality %')
+              : effectiveTab === 'schedule'
+              ? t('Bedtime, Wake Time & Consistency')
               : t('Recorded Sleep Stages Breakdown')}
           </h3>
         </div>
@@ -305,6 +377,18 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   }`}
                 >
                   {t('Stages')}
+                </button>
+              )}
+              {hasScheduleData && (
+                <button
+                  onClick={() => setActiveTab('schedule')}
+                  className={`px-3 py-1 text-xs font-bold rounded-full transition-all ${
+                    effectiveTab === 'schedule'
+                      ? 'bg-v-indigo/20 text-v-indigo'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t('Schedule')}
                 </button>
               )}
             </div>
@@ -412,13 +496,25 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                     {t('Night of')} {currentNight.id}
                   </span>
-                  <div className="flex items-baseline gap-2 mt-0.5">
+                  <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
                     <span className="text-xl font-black text-white">
                       {currentNight.hoursFormatted ?? '--'}
                     </span>
                     <span className="text-xs text-slate-400 font-medium">
                       {t('in bed:')} {currentNight.stages.totalBedFormatted}
                     </span>
+                    {currentNight.sleepStartLocal && currentNight.sleepEndLocal && (
+                      <span className="text-xs text-v-indigo font-semibold tabular-nums">
+                        {currentNight.sleepStartLocal} → {currentNight.sleepEndLocal}
+                      </span>
+                    )}
+                    {typeof currentNight.awakeCount === 'number' && (
+                      <span className="text-xs text-v-amber font-medium">
+                        {currentNight.awakeCount === 1
+                          ? t('1 wakeup')
+                          : t('{n} wakeups', { n: currentNight.awakeCount })}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -595,6 +691,95 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
             </span>
           </div>
         )
+      ) : effectiveTab === 'schedule' ? (
+        <div className="space-y-3.5">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="bg-v-raised p-2.5 rounded-xl border border-white/5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                {t('7-Day Avg Bedtime')}
+              </span>
+              <span className="text-base sm:text-lg font-black text-white tabular-nums">
+                {scheduleSummary?.avgBedtime ?? '--'}
+              </span>
+            </div>
+            <div className="bg-v-raised p-2.5 rounded-xl border border-white/5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                {t('7-Day Avg Wake Time')}
+              </span>
+              <span className="text-base sm:text-lg font-black text-white tabular-nums">
+                {scheduleSummary?.avgWakeTime ?? '--'}
+              </span>
+            </div>
+            <div className="bg-v-raised p-2.5 rounded-xl border border-white/5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                {t('Bedtime Consistency')}
+              </span>
+              <span className="text-base sm:text-lg font-black text-v-indigo tabular-nums">
+                {scheduleSummary?.bedtimeSpreadMins !== null && scheduleSummary?.bedtimeSpreadMins !== undefined
+                  ? `±${scheduleSummary.bedtimeSpreadMins}m`
+                  : '--'}
+              </span>
+            </div>
+          </div>
+
+          {scheduleReadout.point && (
+            <ChartReadout
+              label={formatDateShort(scheduleReadout.point.id)}
+              items={[
+                { label: t('Bedtime'), value: scheduleReadout.point.schedule.startLocal, color: '#818CF8' },
+                { label: t('Wake'), value: scheduleReadout.point.schedule.endLocal, color: '#38BDF8' },
+                {
+                  label: t('Window'),
+                  value: `${scheduleReadout.point.schedule.startLocal} → ${scheduleReadout.point.schedule.endLocal}`,
+                },
+                ...(typeof scheduleReadout.point.awakeCount === 'number'
+                  ? [{ label: t('Awake'), value: `${scheduleReadout.point.awakeCount}`, color: '#F59E0B' }]
+                  : []),
+              ]}
+            />
+          )}
+
+          <div className={`w-full ${isAndroidApp ? 'h-[250px]' : 'h-[280px]'}`}>
+            <ZoomFrame zoom={scheduleZoom} className="w-full h-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={scheduleZoom.rows}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  {...scheduleReadout.chartProps}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--c-line))" vertical={false} />
+                  {scheduleSummary && (
+                    <>
+                      <ReferenceLine y={scheduleSummary.avgBedHour} stroke="#818CF8" strokeDasharray="4 4" />
+                      <ReferenceLine y={scheduleSummary.avgWakeHour} stroke="#38BDF8" strokeDasharray="4 4" />
+                    </>
+                  )}
+                  <XAxis
+                    dataKey="id"
+                    tickFormatter={(v) => formatDateShort(v)}
+                    stroke="#64748B"
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
+                  />
+                  <YAxis
+                    domain={scheduleAxis.domain}
+                    ticks={scheduleAxis.ticks}
+                    tickFormatter={formatClockHours}
+                    stroke="#64748B"
+                    tick={{ fill: '#94A3B8', fontSize: 10 }}
+                    fontSize={10}
+                    width={42}
+                    tickLine={false}
+                    axisLine={{ stroke: 'rgb(var(--c-line))' }}
+                  />
+                  <Tooltip content={NO_TOOLTIP} cursor={READOUT_CURSOR} isAnimationActive={false} />
+                  <Bar dataKey="window" fill="#818CF8" radius={[6, 6, 6, 6]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ZoomFrame>
+          </div>
+        </div>
       ) : (
         <>
         {effectiveTab === 'duration' && durationReadout.point && (
@@ -833,6 +1018,18 @@ export const SleepChart: React.FC<SleepChartProps> = ({ data }) => {
                   }`}
                 >
                   {t('Stages')}
+                </button>
+              )}
+              {hasScheduleData && (
+                <button
+                  onClick={() => setActiveTab('schedule')}
+                  className={`px-2 py-1 text-[11px] font-bold rounded-lg transition-all ${
+                    effectiveTab === 'schedule'
+                      ? 'bg-v-indigo text-on-accent shadow'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {t('Schedule')}
                 </button>
               )}
             </div>
