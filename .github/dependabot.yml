@@ -11,3 +11,11 @@ updates:
       # The types must match the Node version the project builds with (see ci.yml).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Capacitor packages only install together: move to a new major by hand.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-community/*"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint supports TypeScript below 6.1 only.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
