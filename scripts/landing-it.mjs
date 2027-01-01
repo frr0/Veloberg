@@ -50,9 +50,18 @@ function translateElements(html, strings) {
   return out + html.slice(pos);
 }
 
+/** Replaces aria-label on every tag that names its string in data-i18n-aria-label="key". */
+function translateAriaLabels(html, strings) {
+  return html.replace(/<[a-zA-Z][^>]*\bdata-i18n-aria-label="([^"]+)"[^>]*>/g, (tag, key) => {
+    if (!(key in strings)) throw new Error(`Missing Italian strings: ${key}`);
+    return tag.replace(/(\saria-label=")[^"]*(")/, (_, open, close) => open + escapeAttr(strings[key]) + close);
+  });
+}
+
 /** The Italian page for the English one: same markup, Italian text, paths one level down. */
 export function buildItalianLanding(enHtml, strings) {
   let html = translateElements(enHtml, strings);
+  html = translateAriaLabels(html, strings);
   html = html.replace('<html lang="en">', '<html lang="it">');
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${strings.title}</title>`);
   html = html.replace(
@@ -70,7 +79,7 @@ export function buildItalianLanding(enHtml, strings) {
   html = html.replace(' data-lang="en" aria-current="page">', ' data-lang="en">');
   html = html.replace(' data-lang="it">', ' data-lang="it" aria-current="page">');
   // Relative files live one level up.
-  html = html.replace(/\b(href|src)="(?![a-z]+:|#|\/)([^"]+)"/g, '$1="../$2"');
+  html = html.replace(/\b(href|src|poster)="(?![a-z]+:|#|\/)([^"]+)"/g, '$1="../$2"');
   html = html.replace(/\bsrcset="([^"]+)"/g, (_, set) =>
     `srcset="${set
       .split(',')

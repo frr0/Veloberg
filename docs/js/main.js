@@ -18,6 +18,33 @@
     });
   }
 
+  // --- Hero video: loops by itself unless less motion is asked for. ---
+  // Without JavaScript, or with reduced motion, it keeps the native controls and
+  // waits; otherwise it starts, with a button to pause it (WCAG 2.2.2).
+  var video = document.querySelector(".hero-video");
+  var videoToggle = document.querySelector(".video-toggle");
+  if (video && videoToggle && window.matchMedia && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var syncToggle = function () {
+      videoToggle.classList.toggle("is-paused", video.paused);
+    };
+    video.controls = false;
+    videoToggle.hidden = false;
+    video.addEventListener("play", syncToggle);
+    video.addEventListener("pause", syncToggle);
+    videoToggle.addEventListener("click", function () {
+      if (!video.paused) {
+        video.pause();
+        return;
+      }
+      var resumed = video.play();
+      if (resumed) resumed.catch(syncToggle);
+    });
+    syncToggle();
+    var started = video.play();
+    // Autoplay refused (data or battery saver): the button still starts it.
+    if (started) started.catch(syncToggle);
+  }
+
   var yearEls = document.querySelectorAll("[data-year]");
   var year = new Date().getFullYear();
   yearEls.forEach(function (el) {

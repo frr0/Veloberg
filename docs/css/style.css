@@ -283,6 +283,43 @@ picture {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.hero-video {
+  display: block;
+  aspect-ratio: 16 / 10;
+}
+
+.video-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 10px 0 0;
+}
+
+.video-toggle {
+  background: transparent;
+  border: 1px solid var(--hairline-strong);
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.video-toggle:hover {
+  color: var(--text);
+}
+
+.video-toggle[hidden],
+.video-toggle .when-paused,
+.video-toggle.is-paused .when-playing {
+  display: none;
+}
+
+.video-toggle.is-paused .when-paused {
+  display: inline;
+}
+
 /* ---------- Sections ---------- */
 
 .section {
