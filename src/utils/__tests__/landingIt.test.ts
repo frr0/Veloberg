@@ -27,6 +27,14 @@ describe('Italian landing page (docs/it/index.html)', () => {
     expect(it).not.toMatch(/(href|src|srcset)="(?!\.\.\/|[a-z]+:|#|\/)/);
   });
 
+  it('points the hero video, its poster and its label at the right files and language', () => {
+    const it = buildItalianLanding(en, strings);
+    expect(it).toContain('poster="../screenshots/web-today.webp"');
+    expect(it).toContain('<source src="../media/hero.mp4" type="video/mp4" />');
+    expect(it).toContain(`aria-label="${strings['video.label']}"`);
+    expect(it).not.toMatch(/poster="(?!\.\.\/|[a-z]+:|\/)/);
+  });
+
   it('has an Italian string for every translated element of the English page', () => {
     const keys = [...en.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
     expect(keys.length).toBeGreaterThan(100);

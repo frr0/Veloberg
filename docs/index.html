@@ -27,7 +27,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="stylesheet" href="css/style.css?v=8" />
+    <link rel="stylesheet" href="css/style.css?v=9" />
   </head>
   <body>
     <a class="skip-link" href="#content" data-i18n="skip">Skip to content</a>
@@ -84,19 +84,41 @@
           </div>
 
           <figure class="hero-frame">
-            <picture>
-              <source srcset="screenshots/web-today.webp" type="image/webp" />
-              <img
-                  class="shot"
-                  src="screenshots/web-today.jpg"
-                  alt="Veloberg web app, Today page: the recovery ring and the recovery time, fitness, fatigue and form, the load of the last 7 days, and the first status blocks: training status, HRV status and power levels."
-                  width="2160"
-                  height="1350"
-                  loading="eager"
-                  decoding="async"
-                />
-            </picture>
+            <!-- Controls stay for visitors without JavaScript; js/main.js starts the loop. -->
+            <video
+              class="shot hero-video"
+              muted
+              loop
+              playsinline
+              controls
+              preload="metadata"
+              poster="screenshots/web-today.webp"
+              width="1440"
+              height="900"
+              aria-label="Silent tour of Veloberg with demo data: the indoor studio in three worlds, the Today page, fitness and form, an activity with its map and charts, the power curve and the form forecast."
+              data-i18n-aria-label="video.label"
+            >
+              <source src="media/hero.mp4" type="video/mp4" />
+              <picture>
+                <source srcset="screenshots/web-today.webp" type="image/webp" />
+                <img
+                    class="shot"
+                    src="screenshots/web-today.jpg"
+                    alt="Veloberg web app, Today page: the recovery ring and the recovery time, fitness, fatigue and form, the load of the last 7 days, and the first status blocks: training status, HRV status and power levels."
+                    width="2160"
+                    height="1350"
+                    loading="lazy"
+                    decoding="async"
+                  />
+              </picture>
+            </video>
           </figure>
+          <p class="video-actions">
+            <button type="button" class="video-toggle" hidden>
+              <span class="when-playing" data-i18n="video.pause">Pause video</span>
+              <span class="when-paused" data-i18n="video.play">Play video</span>
+            </button>
+          </p>
 
           <ul class="feature-strip" aria-label="What Veloberg does">
             <li><a href="#today" data-i18n="strip.today">Today</a></li>
@@ -737,6 +759,6 @@
       </div>
     </footer>
 
-    <script src="js/main.js?v=6" defer></script>
+    <script src="js/main.js?v=7" defer></script>
   </body>
 </html>

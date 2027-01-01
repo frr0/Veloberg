@@ -16,7 +16,9 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 **[Open the web app](https://app.veloberg.cc/)** · [Try the demo](https://app.veloberg.cc/demo) · [Website](https://veloberg.cc/) · [Install the app from your browser](#install-the-app-from-your-browser)
 
 <p align="center">
-  <img src="docs/screenshots/web-today.jpg" alt="Veloberg web app - Today: recovery ring and recovery time, fitness, fatigue and form, 7-day load, then training status, HRV status and power levels" width="100%" />
+  <a href="https://veloberg.cc/">
+    <img src="docs/media/hero.webp" alt="Veloberg in motion, with demo data: the indoor studio on an alpine climb, in the snow of a cyclocross course and in New York, the Today page, fitness and form, an activity with its map and charts, the power curve and the form forecast" width="100%" />
+  </a>
 </p>
 
 ## Contents
@@ -293,6 +295,8 @@ cd Veloberg
 npm install
 npm run dev
 ```
+To record the promo video of the website again after a UI change (needs ffmpeg and Chromium): `node scripts/hero-video.mjs`.
+
 Open [http://localhost:5173](http://localhost:5173). With `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY` in `.env.local` you sign in with your real account: the app
 calls the deployed Worker (app.veloberg.cc) for Strava and the other `/api/*` routes.
