@@ -289,26 +289,21 @@ function encode(master) {
     ffmpeg(['-i', master, '-an', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
     if (mb(mp4) <= 4) break;
   }
-  const webm = join(OUT, 'hero.webm');
-  ffmpeg(['-i', master, '-an', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '38', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '1', '-pix_fmt', 'yuv420p', webm]);
-  // Worth a second file only when clearly smaller.
-  if (mb(webm) > Math.min(3, mb(mp4) * 0.8)) rmSync(webm);
-
   const webp = join(OUT, 'hero.webp');
   for (const [fps, quality] of [[15, 72], [12, 68], [12, 55], [12, 40]]) {
     ffmpeg(['-i', master, '-an', '-vf', `fps=${fps},scale=960:-2:flags=lanczos`, '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', String(quality), '-compression_level', '5', '-loop', '0', webp]);
     if (mb(webp) <= 8) break;
   }
-  for (const f of [mp4, webm, webp]) {
-    try {
-      console.log(`${f}: ${mb(f).toFixed(2)} MB`);
-    } catch {
-      /* left out */
-    }
-  }
+  for (const f of [mp4, webp]) console.log(`${f}: ${mb(f).toFixed(2)} MB`);
 }
 
 // --- Main ---------------------------------------------------------------------
+
+const unknown = only.filter((name) => !(name in SCENES));
+if (unknown.length) {
+  console.error(`Unknown clips: ${unknown.join(', ')}. Choose from: ${Object.keys(SCENES).join(', ')}`);
+  process.exit(1);
+}
 
 const server = await startServer();
 let browser;

@@ -32,8 +32,12 @@
     video.addEventListener("play", syncToggle);
     video.addEventListener("pause", syncToggle);
     videoToggle.addEventListener("click", function () {
-      if (video.paused) video.play();
-      else video.pause();
+      if (!video.paused) {
+        video.pause();
+        return;
+      }
+      var resumed = video.play();
+      if (resumed) resumed.catch(syncToggle);
     });
     syncToggle();
     var started = video.play();
