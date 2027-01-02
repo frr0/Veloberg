@@ -46,12 +46,12 @@ export const StatRow: React.FC<StatRowProps> = ({
               {icon}
             </span>
           )}
-          <span className="text-[10px] font-bold text-v-muted uppercase tracking-[0.12em] truncate">
+          <span className="text-[10px] leading-tight font-bold text-v-muted uppercase tracking-wide">
             {label}
           </span>
         </div>
         {sub && (
-          <span className="block text-[10px] leading-tight mt-0.5 truncate" style={{ color: subColor ?? '#7c8191' }}>
+          <span className="block text-[10px] leading-tight mt-0.5 line-clamp-2" style={{ color: subColor ?? '#7c8191' }}>
             {sub}
           </span>
         )}
