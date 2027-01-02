@@ -222,9 +222,9 @@ async function step(page, ms) {
 }
 
 /**
- * The pointer of a clip. `clicks` are {at, on, then?}: the pointer travels to the
+ * The pointer of a clip. `clicks` are {at, on}: the pointer travels to the
  * element `on` (a locator, or a function giving a point) and clicks it at `at`
- * seconds; {at, until, from, to} drags across an element.
+ * seconds; {at, on, dragTo, until} drags from `on` to `dragTo`.
  */
 function pointer(page, clicks, start) {
   let pos = start ?? (page.touch ? { x: 300, y: 600 } : { x: 900, y: 620 });
