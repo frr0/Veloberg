@@ -17,7 +17,7 @@ the studio runs structured workouts on your smart trainer with automatic ERG con
 
 <p align="center">
   <a href="https://veloberg.cc/">
-    <img src="docs/media/hero.webp" alt="Veloberg in motion, with demo data: the indoor studio on an alpine climb, in the snow of a cyclocross course and in New York, the Today page, fitness and form, an activity with its map and charts, the power curve and the form forecast" width="100%" />
+    <img src="docs/media/hero.webp" alt="Veloberg in motion, with demo data: the indoor studio on an alpine climb, on a snowy cyclocross course and in New York, the Today page, fitness and HRV charts, the power curve, an activity with its map, a saved stretch, records, the training plan and the phone layout" width="100%" />
   </a>
 </p>
 
