@@ -27,6 +27,7 @@ import {
   type WeekLoad,
 } from '../utils/statusInsights';
 import { t, getLang, getLocale } from '../i18n';
+import { StatRow } from './StatRow';
 
 const LOAD_STATE_COLORS: Record<LoadState, string> = {
   low: '#64748B',
@@ -91,6 +92,8 @@ const Figure: React.FC<{ label: string; value: React.ReactNode; sub?: React.Reac
   </div>
 );
 
+const CompactFigure: React.FC<React.ComponentProps<typeof Figure>> = (props) => <StatRow layout="stacked" {...props} />;
+
 // ---------------------------------------------------------------------------
 // Weekly load against the optimal range
 // ---------------------------------------------------------------------------
@@ -141,7 +144,7 @@ export const WeeklyLoadChart: React.FC<{ weeks: WeekLoad[]; tall?: boolean; comp
         {weeks.map((w) => (
           <div key={w.week} className="flex-1 text-center min-w-0">
             <span className={`block text-[10px] font-semibold font-mono tabular-nums ${w.load ? 'text-slate-300' : 'text-v-muted opacity-50'}`}>{w.load || '-'}</span>
-            <span className="block text-[9px] text-v-muted truncate">
+            <span className={`block text-[9px] text-v-muted ${compact ? 'leading-tight' : 'truncate'}`}>
               {w.partial ? t('This wk') : formatDateShort(w.week)}
             </span>
           </div>
@@ -166,6 +169,8 @@ export const TrainingStatusBlock: React.FC<{ full?: boolean; compact?: boolean; 
   const weeks = useMemo(() => weeklyLoads(activities, wellness, full ? 12 : compact ? 4 : 6), [activities, wellness, full, compact]);
   const rampText = status.ramp7 === null ? '--' : `${status.ramp7 > 0 ? '+' : ''}${status.ramp7.toFixed(1)}`;
   const formText = status.tsb === null ? '--' : `${status.tsb > 0 ? '+' : ''}${Math.round(status.tsb)}`;
+  // Half a phone row is too narrow for three columns: one row per number there.
+  const Value = compact ? CompactFigure : Figure;
 
   return (
     <Clickable onOpen={onOpen}>
@@ -180,15 +185,15 @@ export const TrainingStatusBlock: React.FC<{ full?: boolean; compact?: boolean; 
         <p className={`text-xs text-v-muted leading-relaxed mb-5 ${full ? 'max-w-3xl' : ''}`}>{status.comment}</p>
       )}
 
-      <div className={`grid mb-5 ${full ? 'gap-3 grid-cols-2 sm:grid-cols-4' : compact ? 'gap-1.5 grid-cols-3' : 'gap-3 grid-cols-3'}`}>
-        <Figure label={t('Fitness 7d')} value={rampText} sub={status.ctl !== null ? t('CTL {n}', { n: Math.round(status.ctl) }) : undefined} color="#5B8CFF" />
-        <Figure
+      <div className={`grid mb-5 ${full ? 'gap-3 grid-cols-2 sm:grid-cols-4' : compact ? 'gap-2.5 grid-cols-1' : 'gap-3 grid-cols-3'}`}>
+        <Value label={t('Fitness 7d')} value={rampText} sub={status.ctl !== null ? t('CTL {n}', { n: Math.round(status.ctl) }) : undefined} color="#5B8CFF" />
+        <Value
           label={t('Load 7d')}
           value={status.load7}
           sub={status.range7 ? `${status.range7.low}-${status.range7.high}` : undefined}
           color={status.load7State ? LOAD_STATE_COLORS[status.load7State] : '#64748B'}
         />
-        <Figure label={t('Form')} value={formText} sub={status.atl !== null ? t('ATL {n}', { n: Math.round(status.atl) }) : undefined} color="#FBBF24" />
+        <Value label={t('Form')} value={formText} sub={status.atl !== null ? t('ATL {n}', { n: Math.round(status.atl) }) : undefined} color="#FBBF24" />
         {full && (
           <Figure
             label={t('Fitness 28d')}

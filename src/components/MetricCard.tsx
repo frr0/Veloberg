@@ -42,22 +42,22 @@ export const MetricCard: React.FC<MetricCardProps> = ({
       return (
         <div
           onClick={onClick}
-          className={`relative overflow-hidden rounded-xl sm:rounded-2xl bg-v-card/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
+          className={`relative overflow-clip rounded-xl sm:rounded-2xl bg-v-card/95 border p-2.5 sm:p-3.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between aspect-[16/11] w-full ${
             highlight
               ? 'border-v-mint/60 shadow-[0_0_20px_-3px_rgba(0,229,163,0.35)]'
               : 'border-v-line hover:border-slate-700 shadow-md'
           } ${onClick ? 'cursor-pointer hover:border-white/20' : ''}`}
         >
           {/* Top Header */}
-          <div className="flex items-center justify-between gap-1 leading-none mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 leading-none mb-1">
             <div className="flex items-center gap-1.5 min-w-0">
               {icon && <span style={{ color: accentColor }} className="shrink-0">{icon}</span>}
-              <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300 truncate">
+              <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-300">
                 {label}
               </span>
             </div>
             {subValue && (
-              <div className="text-[11px] sm:text-xs font-semibold text-slate-300 truncate text-right">
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-300 text-right ml-auto min-w-0">
                 {subValue}
               </div>
             )}
@@ -93,7 +93,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             )}
 
             {footer && (
-              <div className="pt-1 border-t border-v-line/80 text-[11px] sm:text-xs leading-tight text-slate-400">
+              <div className="pt-1 border-t border-v-line/80 text-[11px] sm:text-xs leading-tight text-slate-400 [&>div]:flex-wrap [&>div]:gap-x-2">
                 {footer}
               </div>
             )}

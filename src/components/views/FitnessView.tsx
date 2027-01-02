@@ -657,9 +657,9 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
       {/* Filter: every block is on the page; the menu narrows it down. */}
       <div className="sticky top-[var(--header-h)] z-20 -mx-page px-page py-2.5 bg-v-page/90 backdrop-blur-md border-b border-white/10">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
           {view === 'charts' && (
-          <div ref={menuRef} className="relative min-w-0">
+          <div ref={menuRef} className="relative min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
@@ -717,7 +717,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                           {on && <Check className="w-3 h-3 text-ink" strokeWidth={3} />}
                         </span>
                         <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: section.color }} />
-                        <span className={`truncate ${on ? 'text-white' : 'text-slate-400'}`}>{section.label}</span>
+                        <span className={`sm:truncate ${on ? 'text-white' : 'text-slate-400'}`}>{section.label}</span>
                       </button>
                       <button
                         type="button"
@@ -787,7 +787,7 @@ export const FitnessView: React.FC<FitnessViewProps> = ({ focus = null, onSelect
                     active ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" style={{ color: active ? part.color : undefined }} />
+                  <Icon className="w-3.5 h-3.5 max-sm:hidden" style={{ color: active ? part.color : undefined }} />
                   <span>{part.label}</span>
                 </button>
               );

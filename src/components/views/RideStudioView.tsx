@@ -1282,12 +1282,12 @@ export const RideStudioView: React.FC<RideStudioViewProps> = ({
           <div className="flex items-center justify-between gap-2 shrink-0">
             {currentWorkout && engineState.currentInterval ? (
               <div className="flex-1 rounded-xl sm:rounded-2xl bg-v-card/95 border border-v-line px-3.5 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm min-w-0">
-                <div className="flex items-center gap-2.5 truncate">
+                <div className="flex items-center gap-2.5 min-w-0 sm:truncate">
                   <div
                     className="w-3 h-7 rounded-full shrink-0"
                     style={{ backgroundColor: currentPowerZone.color }}
                   />
-                  <div className="truncate">
+                  <div className="min-w-0 sm:truncate">
                     <span className="font-black text-slate-100">
                       {t(engineState.currentInterval.type)} ({engineState.currentIntervalIndex + 1}/{currentWorkout.intervals.length})
                     </span>
